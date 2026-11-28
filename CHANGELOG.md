@@ -5,6 +5,11 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.5.4] - 2026-11-28
+
+### Fixed
+- fix(web): start the generate schedule at its first game (e69ecb4; apps/web/src/legacy/components/generate/ScheduleComponents.test.tsx, apps/web/src/legacy/components/generate/ScheduleComponents.tsx)
+
 ## [2.5.3] - 2026-11-28
 
 ### Changed
