@@ -121,7 +121,17 @@ export function ScheduleView({
   slotsPerCourt: number[]
   courtNames: string[]
 }) {
-  const maxSlots = Math.max(...slotsPerCourt)
+  const maxSlots = Math.max(
+    Math.max(...slotsPerCourt),
+    ...result.schedule.map((game) => game.slot + 1),
+  )
+  // A session saved before the court hours moved keeps the old origin: a 19:00
+  // court on a 09:00 start puts the first game at slot 30, and the view used to
+  // draw hours of rows where everyone "sits out" above it. Rows before the
+  // first game are not a schedule, so the view starts where play does.
+  const firstSlot = result.schedule.length === 0
+    ? 0
+    : result.schedule.reduce((min, game) => Math.min(min, game.slot), maxSlots)
   const players = [...playerMap.values()]
 
   const bySlot = new Map<number, ScheduleSlot[]>()
@@ -145,13 +155,14 @@ export function ScheduleView({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
-        {Array.from({ length: maxSlots }, (_, slot) => {
+        {Array.from({ length: maxSlots - firstSlot }, (_, i) => {
+          const slot = firstSlot + i
           const games = bySlot.get(slot) ?? []
           const out = sittingOut(slot)
           return (
             <div key={slot} className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-slate-400 w-12 shrink-0">{t('legacy.schedule.slot', { slot: slot + 1 })}</span>
+                <span className="text-xs font-semibold text-slate-400 w-12 shrink-0">{t('legacy.schedule.slot', { slot: i + 1 })}</span>
                 <div className="flex-1 h-px bg-slate-800" />
               </div>
               <div className="flex flex-col gap-2 pl-2">
