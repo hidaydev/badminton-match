@@ -895,7 +895,7 @@ jobs:
           echo "published $IMAGE:sha-$SHORT@$digest"
       - name: "Image: install cosign"
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       # The same key the release uses. A published digest without a signature is
       # only a registry write, so a missing key fails the job instead of leaving
       # an unsigned tag behind for the host to reject at deploy time.
