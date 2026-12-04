@@ -56,6 +56,8 @@
 #     C6  buildx uses context: . with file: apps/<part>/Dockerfile
 #     C7  a ghcr pull in a deploy script fails closed: only manifest-unknown is
 #         "this side did not change"
+#     C8  every FROM names a digest (tag@sha256 or ARG default), never a bare tag:
+#         the base image is a build input this repo does not own
 #
 # Usage: ./ops/scripts/contract-check.sh [repo-dir ...]
 #        (default: every git repo directly under ~/Projects)
@@ -251,6 +253,34 @@ check_dockerfile() {
   if [ -z "$stray" ] && [ -z "$inapps" ] && [ -n "$has" ]; then
     ok "container file naming: apps/<part>/Dockerfile only"
   fi
+}
+
+# A FROM that names a tag instead of a digest is a build input nobody in this
+# repository controls: the upstream can repoint the tag and every signature we
+# check still validates, because cosign signs the output, not the base. Pinning
+# to @sha256 makes a base bump a commit — Dependabot opens it, the gate reviews
+# it. `ARG X=sha256:...` followed by `@${X}` stays legal: the default carries the
+# digest, and a missing default would fail the build loudly rather than silently
+# pull a moving tag.
+check_base_image_pins() { # C8
+  local d="$1" f=""
+  for f in "$d"/apps/*/Dockerfile; do
+    [ -f "$f" ] || continue
+    local unpinned
+    unpinned=$(awk '
+      /^[[:space:]]*FROM[[:space:]]/ {
+        l=$0
+        sub(/^[[:space:]]*FROM[[:space:]]+/,"",l)
+        sub(/[[:space:]]+[Aa][Ss][[:space:]].*$/,"",l)
+        sub(/[[:space:]]+$/,"",l)
+        if (l ~ /^scratch$/) next
+        if (l ~ /@sha256:[0-9a-f]{64}$/) next
+        if (l ~ /@\$/) next
+        print l
+      }' "$f")
+    [ -n "$unpinned" ] &&
+      badid C8 "$(basename "$(dirname "$f")")/Dockerfile: FROM tanpa digest -> $(echo $unpinned | tr '\n' ' ')"
+  done
 }
 
 check_build_call() {
@@ -597,6 +627,7 @@ check_repo() {
 
   # container file naming is a repo-wide rule, independent of CI
   check_dockerfile "$d"
+  check_base_image_pins "$d"
 
   # W4 secret scan
   if [ -n "$wf" ] && grep -liE 'gitleaks|trufflehog|secret-scan' $wf 2>/dev/null | grep -q .; then
