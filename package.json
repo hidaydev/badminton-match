@@ -11,7 +11,7 @@
     "check:e2e": "./task e2e visual.spec.ts"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "playwright": "^1.65.1"
+    "@axe-core/playwright": "^4.14.1",
+    "playwright": "^1.65.2"
   }
 }
