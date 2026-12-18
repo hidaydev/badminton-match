@@ -415,6 +415,11 @@ if [ "$DEPLOYED" = "$NEW_REV" ]; then
   elif [ "$(container_revision)" != "$NEW_REV" ]; then
     log "$SHORT is recorded as live but $SERVICE does not carry revision $NEW_REV; deploying again"
   else
+    LOCAL_DIGEST="$(podman image inspect --format '{{.Digest}}' "$LOCAL_IMAGE:local" 2>/dev/null || true)"
+    printf '%s\n' "$NEW_REV" | atomic_write "$APP_DIR/.deployed_rev"
+    if [ -n "$LOCAL_DIGEST" ]; then
+      printf '%s %s\n' "$NEW_REV" "$LOCAL_DIGEST" | atomic_write "$APP_DIR/.deployed_image"
+    fi
     log "commit $SHORT is already live; nothing to do"
     exit 0
   fi
@@ -760,9 +765,17 @@ LOCAL_ID=$(podman image inspect --format '{{.Id}}' "$LOCAL_IMAGE:local")
 if [ -n "$CONTAINER_IMAGE" ] && [ "$CONTAINER_IMAGE" != "$LOCAL_ID" ]; then
   fail "container is not running the :local image"
 fi
+CONTAINER_REV=$(podman inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$SERVICE" 2>/dev/null || true)
+if [ "$CONTAINER_REV" != "$NEW_REV" ]; then
+  fail "container revision '$CONTAINER_REV' is not $NEW_REV"
+fi
 
 printf '%s\n' "$VERSION" | atomic_write "$STATE_DIR/deployed-version"
 printf '%s\n' "$NEW_REV" | atomic_write "$STATE_DIR/deployed-rev"
+# Host-wide readers (deploy-drift-watch, tg-bot, alert-notify) look for
+# .deployed_rev at the app root, same as every other app. Keep both paths.
+printf '%s\n' "$NEW_REV" | atomic_write "$APP_DIR/.deployed_rev"
+printf '%s %s\n' "$NEW_REV" "$DIGEST" | atomic_write "$APP_DIR/.deployed_image"
 # release-rollback.sh needs the previous release's identity after this record is
 # replaced; the image label is not guaranteed to carry it.
 if [ -f "$STATE_DIR/last-release.json" ]; then
