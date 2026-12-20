@@ -1,7 +1,7 @@
 # Build stage: the exact Nim version is pinned by tag and by deps.lock. The
 # digest is the multi-arch manifest list published on 2026-11-01; Dependabot
 # bumps it and ./task deps-check refuses a Dockerfile that drifts from deps.lock.
-FROM docker.io/nimlang/nim:2.4.0@sha256:e35e49da9bb8a5d4562f9c4f8afc1945c9cdeb525b2a9b3e76431d0556ac0c8f AS build
+FROM docker.io/nimlang/nim:2.4.4@sha256:b1a122dab489df93c0d16aaf3875933f756f8241e3e4932296d7727b26b0a127 AS build
 # The API talks to Google over https, which needs `-d:ssl` and therefore the
 # OpenSSL headers at compile time. The tools above do not, so the flag stays on
 # the API line only.
