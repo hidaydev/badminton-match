@@ -155,13 +155,9 @@ proc realFile(): string =
 
 suite "osv-scanner.toml exceptions":
   test "the repository exception file carries no permanent or malformed entry":
-    let text = realFile()
-    let entries = parseEntries(text)
-    # A parser that reads nothing would pass every rule below, so the suite
-    # proves it saw the dated picomatch exception before judging the file.
-    check entries.len > 0
-    check text.contains("GHSA-fc5q-39xc-vjpf")
-    let problems = validate(text, today())
+    # An empty file is a valid state. The parser itself is proven by the
+    # hermetic cases below, which feed it fixtures with known defects.
+    let problems = validate(realFile(), today())
     for problem in problems:
       checkpoint(problem)
     check problems.len == 0

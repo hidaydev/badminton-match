@@ -205,5 +205,10 @@ reason = "why this is acceptable, and what reopens it"
   `ignoreUntil` passes, the finding returns on its own; a stale exception is a red build,
   not a forgotten one.
 - A new entry is a security decision: it needs a reason that names the dependency path
-  and whether the package can reach the shipped bundle. `osvgate` still blocks everything
-  the scanner reports, so an exception written here is the one place a HIGH can pass.
+  and whether the package can reach the shipped bundle. `osvgate` blocks a HIGH or
+  CRITICAL finding, and any finding whose severity the database does not name. A MODERATE
+  or LOW finding is reported but does not fail the job, so it needs no entry. An
+  exception written here is the one way a HIGH can pass.
+- An advisory the database withdraws needs no entry. The scanner stops reporting it, so
+  remove the entry rather than letting it expire. The picomatch entry was removed this way
+  on 2026-12-22, after GHSA-fc5q-39xc-vjpf was withdrawn on 2026-11-18.
