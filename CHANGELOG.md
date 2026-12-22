@@ -5,6 +5,11 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.6.1] - 2026-12-22
+
+### Fixed
+- fix(release): push the image from buildx instead of load then docker push (ab26aa1; .github/workflows/release.yml)
+
 ## [2.6.0] - 2026-12-22
 
 ### Added
