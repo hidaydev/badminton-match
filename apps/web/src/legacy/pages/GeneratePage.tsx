@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { timeToMinutes, timeToSlotIndex } from '../utils/time'
 import { selectSlotsPerCourt, selectTotalGames } from '../store/selectors'
 import { qualityScore as calcQualityScore, isGoodQuality } from '../utils/quality'
-import { MAX_GENERATION_ATTEMPTS } from '../config/generator'
+import { MAX_GENERATION_ATTEMPTS, scoringWeightsFrom } from '../config/generator'
 import { generate, type GeneratorResult, type GenerateContext } from '../generator'
 import type { PlayerId } from '../types'
 import { toPlayerId } from '../types'
@@ -15,6 +15,8 @@ import { applySlotSwap, type SlotSwapTarget } from '../utils/slotSwap'
 import { ScheduleView, QualityBanner } from '../components/generate/ScheduleComponents'
 import { useDebouncedPublish } from '../hooks/useDebouncedPublish'
 import { isVersionMismatch } from '../queries/errors'
+import { useLegacySlug } from '../router'
+import { useCommunityConfig } from '../../community/useCommunityConfig'
 import { reloadPage } from '../utils/reload'
 import { collectAmbiguousBaseNames } from '../utils/nameParser'
 import { AmbiguousNamesProvider, combineAmbiguous, useAmbiguousNames } from '../context/AmbiguousNamesContext'
@@ -24,6 +26,10 @@ import { Toast } from '../../components/Toast'
 import { ErrorText } from '../../components/ErrorText'
 
 export default function GeneratePage() {
+  // The generator's scoring weights are community settings; generation waits
+  // until the effective config has loaded rather than using values in code.
+  const slug = useLegacySlug()
+  const communityConfig = useCommunityConfig(slug)
   const { isSharedView, snapshot, exitSharedView } = useSharedView()
 
   const storePlayers = useStore((s) => s.players)
@@ -197,7 +203,7 @@ export default function GeneratePage() {
   }
 
   async function handleRetryUntilGood() {
-    if (isGenerating) return
+    if (isGenerating || communityConfig.config === null) return
     setError(null)
     const err = validatePlayers()
     if (err) { setError(err); return }
@@ -210,6 +216,7 @@ export default function GeneratePage() {
         fixMatches,
         courtOffsets: offsets,
         timeToSlotIndex: (time) => timeToSlotIndex(session, time),
+        options: { scoring: scoringWeightsFrom(communityConfig.config) },
       }
       let best = generate(ctx)
       let attempts = 1
@@ -336,7 +343,7 @@ export default function GeneratePage() {
           className="w-full font-bold"
           loading={isGenerating}
           onClick={handleRetryUntilGood}
-          disabled={players.length < 4}
+          disabled={players.length < 4 || communityConfig.config === null}
         >
           {t('wizard.generate.generate')}</Button>
       ) : (

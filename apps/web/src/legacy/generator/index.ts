@@ -2,25 +2,52 @@ import type { Player, MatchConstraint, MatchConstraintPinned, ScheduleSlot, Play
 import { toPlayerId } from '../types'
 import { bumpCoOccurrence } from '../utils/counter'
 import { shuffle, combinations } from '../utils/array'
-import { DEFAULT_SCORING, DEFAULT_TIER, GROUPING_TRIES, FILL_CANDIDATES, type ScoringWeights } from '../config/generator'
+import { DEFAULT_TIER, GROUPING_TRIES, FILL_CANDIDATES, type ScoringWeights } from '../config/generator'
 
-interface GeneratorState {
+export interface GeneratorState {
   playCount: Record<PlayerId, number>
   sitCount: Record<PlayerId, number>
   partnerWith: Record<PlayerId, Record<PlayerId, number>>
   facedBy: Record<PlayerId, Record<PlayerId, number>>
+  /** Times the player was the higher tier of a mixed team (carries the partner up). */
+  carryGivenCount: Record<PlayerId, number>
+  /** Times the player was the lower tier of a mixed team (is carried up). */
+  carriedByCount: Record<PlayerId, number>
 }
 
-function initState(ids: string[]): GeneratorState {
+/** Exported for unit tests of the carry rules; the generator itself calls it. */
+export function initState(ids: string[]): GeneratorState {
   return {
     playCount: Object.fromEntries(ids.map((id) => [toPlayerId(id), 0])) as Record<PlayerId, number>,
     sitCount: Object.fromEntries(ids.map((id) => [toPlayerId(id), 0])) as Record<PlayerId, number>,
     partnerWith: {} as Record<PlayerId, Record<PlayerId, number>>,
     facedBy: {} as Record<PlayerId, Record<PlayerId, number>>,
+    carryGivenCount: Object.fromEntries(ids.map((id) => [toPlayerId(id), 0])) as Record<PlayerId, number>,
+    carriedByCount: Object.fromEntries(ids.map((id) => [toPlayerId(id), 0])) as Record<PlayerId, number>,
   }
 }
 
-function recordScheduledGame(a1: string, a2: string, b1: string, b2: string, state: GeneratorState) {
+/** Who carries whom inside one team; null when both players share a tier. */
+function carryRoles(
+  first: string,
+  second: string,
+  tierMap: Record<string, number>,
+): { higher: string; lower: string } | null {
+  const firstTier = tierMap[first] ?? DEFAULT_TIER
+  const secondTier = tierMap[second] ?? DEFAULT_TIER
+  if (firstTier === secondTier) return null
+  return firstTier > secondTier ? { higher: first, lower: second } : { higher: second, lower: first }
+}
+
+function recordCarryRoles(first: string, second: string, tierMap: Record<string, number>, state: GeneratorState) {
+  const roles = carryRoles(first, second, tierMap)
+  if (roles === null) return
+  state.carryGivenCount[toPlayerId(roles.higher)]++
+  state.carriedByCount[toPlayerId(roles.lower)]++
+}
+
+/** Exported for unit tests of the carry rules; the generator itself calls it. */
+export function recordScheduledGame(a1: string, a2: string, b1: string, b2: string, tierMap: Record<string, number>, state: GeneratorState) {
   const id1 = toPlayerId(a1), id2 = toPlayerId(a2), id3 = toPlayerId(b1), id4 = toPlayerId(b2)
   state.playCount[id1]++; state.playCount[id2]++
   state.playCount[id3]++; state.playCount[id4]++
@@ -28,6 +55,8 @@ function recordScheduledGame(a1: string, a2: string, b1: string, b2: string, sta
   bumpCoOccurrence(state.partnerWith, id3, id4)
   bumpCoOccurrence(state.facedBy, id1, id3); bumpCoOccurrence(state.facedBy, id1, id4)
   bumpCoOccurrence(state.facedBy, id2, id3); bumpCoOccurrence(state.facedBy, id2, id4)
+  recordCarryRoles(a1, a2, tierMap, state)
+  recordCarryRoles(b1, b2, tierMap, state)
 }
 
 interface ScoreGameOptions {
@@ -35,11 +64,40 @@ interface ScoreGameOptions {
   teamB: [string, string]
   state: GeneratorState
   tierMap: Record<string, number>
-  scoring?: ScoringWeights
+  scoring: ScoringWeights
+}
+
+/**
+ * Score adjustment for one team: negative is a bonus, positive is a penalty.
+ * A mixed team gives its higher player a carry-up and its lower player a
+ * carry-down. Each role is rewarded once; a repeat costs the over-carry
+ * penalty. A same-tier team is rewarded only once both players have had both
+ * roles, so "rest same tier" comes after the carry targets.
+ */
+export function teamAdjustment(
+  team: [string, string],
+  state: GeneratorState,
+  tierMap: Record<string, number>,
+  scoring: ScoringWeights,
+): number {
+  const [first, second] = team
+  const roles = carryRoles(first, second, tierMap)
+  if (roles === null) {
+    const settled = [first, second].every((name) => {
+      const id = toPlayerId(name)
+      return (state.carryGivenCount[id] ?? 0) >= 1 && (state.carriedByCount[id] ?? 0) >= 1
+    })
+    return settled ? -scoring.sameTierBonus : 0
+  }
+  const higher = toPlayerId(roles.higher)
+  const lower = toPlayerId(roles.lower)
+  const carryUp = (state.carryGivenCount[higher] ?? 0) === 0 ? -scoring.carryBonus : scoring.overCarryPenalty
+  const carryDown = (state.carriedByCount[lower] ?? 0) === 0 ? -scoring.carryBonus : scoring.overCarryPenalty
+  return carryUp + carryDown
 }
 
 function scoreScheduledGame(options: ScoreGameOptions): number {
-  const { teamA, teamB, state, tierMap, scoring = DEFAULT_SCORING } = options
+  const { teamA, teamB, state, tierMap, scoring } = options
   const [a1, a2] = teamA
   const [b1, b2] = teamB
   const partners = state.partnerWith
@@ -54,7 +112,9 @@ function scoreScheduledGame(options: ScoreGameOptions): number {
     (partners[id3]?.[id4] ?? 0) * scoring.partnerPenalty +
     (opponents[id1]?.[id3] ?? 0) * scoring.opponentPenalty + (opponents[id1]?.[id4] ?? 0) * scoring.opponentPenalty +
     (opponents[id2]?.[id3] ?? 0) * scoring.opponentPenalty + (opponents[id2]?.[id4] ?? 0) * scoring.opponentPenalty +
-    tierDiff * scoring.tierDiffWeight
+    tierDiff * scoring.tierDiffWeight +
+    teamAdjustment(teamA, state, tierMap, scoring) +
+    teamAdjustment(teamB, state, tierMap, scoring)
   )
 }
 
@@ -62,7 +122,7 @@ function bestPairing(
   players: [string, string, string, string],
   state: GeneratorState,
   tierMap: Record<string, number>,
-  scoring: ScoringWeights = DEFAULT_SCORING,
+  scoring: ScoringWeights,
 ): [string, string, string, string] {
   const options: [string, string, string, string][] = [
     [players[0], players[1], players[2], players[3]],
@@ -76,7 +136,7 @@ function bestPairing(
   )
 }
 
-function bestGrouping(players: string[], courts: number, state: GeneratorState, tierMap: Record<string, number>, tries = GROUPING_TRIES, scoring: ScoringWeights = DEFAULT_SCORING): string[][] {
+function bestGrouping(players: string[], courts: number, state: GeneratorState, tierMap: Record<string, number>, scoring: ScoringWeights, tries = GROUPING_TRIES): string[][] {
   let best: string[][] = []
   let bestScore = Infinity
   for (let t = 0; t < tries; t++) {
@@ -114,7 +174,7 @@ function fillScheduledGame(
   tierMap: Record<string, number>,
   totalFixCommitments: Record<string, number> = {},
   fixPlayCount: Record<string, number> = {},
-  scoring: ScoringWeights = DEFAULT_SCORING,
+  scoring: ScoringWeights,
 ): [string, string, string, string] | null {
   const [a1, a2, b1, b2] = slots
   const fixed = [a1, a2, b1, b2].filter(Boolean)
@@ -155,7 +215,8 @@ export interface GeneratorResult {
 }
 
 interface GeneratorOptions {
-  scoring?: ScoringWeights
+  /** Community scoring weights; the caller reads them from the effective config. */
+  scoring: ScoringWeights
 }
 
 export interface GenerateContext {
@@ -164,7 +225,7 @@ export interface GenerateContext {
   fixMatches: MatchConstraint[]
   courtOffsets?: number[]
   timeToSlotIndex: (time: string) => number
-  options?: GeneratorOptions
+  options: GeneratorOptions
 }
 
 // ── Phase result types ────────────────────────────────────────────────────────
@@ -268,7 +329,7 @@ function placePinnedMatches(
     }
 
     grid[c][t] = { teamA: [game[0], game[1]], teamB: [game[2], game[3]] }
-    recordScheduledGame(game[0], game[1], game[2], game[3], state)
+    recordScheduledGame(game[0], game[1], game[2], game[3], tierMap, state)
     fm.slots.filter(Boolean).forEach(id => { if (id) fixPlayCount[id]++ })
   }
 
@@ -417,7 +478,7 @@ function placeFlexibleFixMatches(
         if (!game) continue
 
         grid[c][t] = { teamA: [game[0], game[1]], teamB: [game[2], game[3]] }
-        recordScheduledGame(game[0], game[1], game[2], game[3], state)
+        recordScheduledGame(game[0], game[1], game[2], game[3], tierMap, state)
         fm.slots.filter(Boolean).forEach((id) => { if (id) fixPlayCount[id]++ })
         placed = true
         break outer
@@ -489,12 +550,12 @@ function greedyFillRemaining(
     const sittingOut = sortedAvail.slice(need)
     for (const id of sittingOut) state.sitCount[toPlayerId(id)]++
 
-    const groups = bestGrouping(playing, unfilledCourts.length, state, tierMap, GROUPING_TRIES, scoring)
+    const groups = bestGrouping(playing, unfilledCourts.length, state, tierMap, scoring)
     for (let i = 0; i < unfilledCourts.length; i++) {
       const group = groups[i] as [string, string, string, string]
       const [a1, a2, b1, b2] = bestPairing(group, state, tierMap, scoring)
       grid[unfilledCourts[i]][t] = { teamA: [a1, a2], teamB: [b1, b2] }
-      recordScheduledGame(a1, a2, b1, b2, state)
+      recordScheduledGame(a1, a2, b1, b2, tierMap, state)
     }
   }
 }
@@ -504,7 +565,7 @@ function greedyFillRemaining(
 export function generate(ctx: GenerateContext): GeneratorResult {
   const { players, slotsPerCourt, fixMatches, timeToSlotIndex, options } = ctx
   const courtOffsets = ctx.courtOffsets ?? []
-  const scoring = options?.scoring ?? DEFAULT_SCORING
+  const scoring = options.scoring
   const ids = players.map((p) => p.id)
   const tierMap: Record<string, number> = Object.fromEntries(players.map((p) => [p.id, p.tier]))
   const numCourts = slotsPerCourt.length

@@ -46,6 +46,12 @@ type
     keySessionSlotMinutesDefault = "session.slot_minutes_default"
     keySessionScoringPresets = "session.scoring_presets"
     keySessionDefaultScoringPreset = "session.default_scoring_preset"
+    keySessionGeneratorPartnerPenalty = "session.generator_partner_penalty"
+    keySessionGeneratorOpponentPenalty = "session.generator_opponent_penalty"
+    keySessionGeneratorTierDiffWeight = "session.generator_tier_diff_weight"
+    keySessionGeneratorCarryBonus = "session.generator_carry_bonus"
+    keySessionGeneratorSameTierBonus = "session.generator_same_tier_bonus"
+    keySessionGeneratorOverCarryPenalty = "session.generator_over_carry_penalty"
     keyAuthFlowTtlMinutes = "auth.flow_ttl_minutes"
     keyJanitorRetentionDays = "janitor.retention_days"
     keyAuditRetentionDays = "audit.retention_days"
@@ -99,6 +105,18 @@ const allKeys* = [
   spec(keySessionSlotMinutesDefault, ctInt, 1, 240, true),
   spec(keySessionScoringPresets, ctJson),
   spec(keySessionDefaultScoringPreset, ctString, scope = csCommunity),
+  spec(keySessionGeneratorPartnerPenalty, ctInt, 0, 100, true,
+    scope = csCommunity),
+  spec(keySessionGeneratorOpponentPenalty, ctInt, 0, 100, true,
+    scope = csCommunity),
+  spec(keySessionGeneratorTierDiffWeight, ctInt, 0, 100, true,
+    scope = csCommunity),
+  spec(keySessionGeneratorCarryBonus, ctInt, 0, 100, true,
+    scope = csCommunity),
+  spec(keySessionGeneratorSameTierBonus, ctInt, 0, 100, true,
+    scope = csCommunity),
+  spec(keySessionGeneratorOverCarryPenalty, ctInt, 0, 100, true,
+    scope = csCommunity),
   spec(keyAuthFlowTtlMinutes, ctInt, 1, 60, true),
   spec(keyJanitorRetentionDays, ctInt, 1, 3650, true),
   spec(keyAuditRetentionDays, ctInt, 1, 3650, true),
