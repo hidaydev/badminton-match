@@ -486,19 +486,31 @@ jobs:
           # the compile of ten Nim binaries is exactly what it truncates. The
           # build output is kept in a file so the failure step can upload it.
           # `pipefail` keeps the build's exit code: `tee` alone would report 0.
+          # BuildKit pushes the image itself (`--push`) and reports the digest in
+          # its metadata file. The earlier `--load` followed by `docker push` failed
+          # on 2026-12-22 with "unknown blob": two layers never reached the registry
+          # and the manifest that names them was refused. `--provenance=false` and
+          # `--sbom=false` keep the single-manifest image that `--load` produced, so
+          # the deploy and the SBOM step see the same shape as before.
           set -o pipefail
+          metadata="$RUNNER_TEMP/image-metadata.json"
           docker buildx build \
             --cache-from type=gha \
             --cache-to type=gha,mode=max \
-            --load \
+            --push \
+            --provenance=false \
+            --sbom=false \
+            --metadata-file "$metadata" \
             -f apps/api/Dockerfile \
             --build-arg APP_VERSION="${TAG#v}" \
             --build-arg APP_COMMIT="$COMMIT" \
             --label "org.opencontainers.image.revision=$COMMIT" \
             -t "$IMAGE:$TAG" . 2>&1 | tee "$RUNNER_TEMP/image-build.log"
-          docker push "$IMAGE:$TAG"
-          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$TAG")
-          digest=${digest#*@}
+          digest=$(jq -r '.["containerimage.digest"] // empty' "$metadata")
+          if ! printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "::error::buildx reported no pushed digest"
+            exit 1
+          fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "published $IMAGE@$digest"
       # REL-CI-10: the build log, only when the job fails, with a short
