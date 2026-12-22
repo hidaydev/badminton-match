@@ -5,6 +5,20 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.6.0] - 2026-12-22
+
+### Added
+- feat(generator): read carry scoring weights from community config (2736310; README.md, apps/web/src/legacy/config/generator.ts, apps/web/src/legacy/generator/carryRules.test.ts (+7 more))
+
+### Changed
+- chore(security): drop the picomatch exception, its advisory was withdrawn (8252dc3; docs/handbook/deps-format.md, osv-scanner.toml, tools/shelltests/tests/osv_exception_test.nim)
+- ci: drop mutation and parity jobs from the release workflow (a9a4c9b; .github/workflows/release.yml)
+- ci: contract-check C8 — a FROM must name a digest (#114) (948a67d; ops/scripts/contract-check.sh, pnpm-lock.yaml)
+
+### Fixed
+- fix(web): keep the poster photo in this tab and list sessions without a search (97d79cf; apps/web/src/auth/AuthProvider.test.tsx, apps/web/src/auth/AuthProvider.tsx, apps/web/src/i18n/en.ts (+4 more))
+- fix(deploy): record root deployed rev and verify container revision (e9993e5; ops/scripts/deploy-vps.sh)
+
 ## [2.5.4] - 2026-11-28
 
 ### Fixed
