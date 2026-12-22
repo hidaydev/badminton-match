@@ -19,6 +19,7 @@ import { IconButton } from '../../components/Button'
 import { Card } from '../../components/Card'
 import Icon from '../../components/Icon'
 import { t } from '../../i18n'
+import { recallPosterPhoto, rememberPosterPhoto } from '../store/posterPhoto'
 
 const TEMPLATE = instagramTemplates[ACTIVE_TEMPLATE - 1]
 
@@ -31,9 +32,12 @@ export default function InstagramPostPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [userPhoto, setUserPhoto] = useState<HTMLImageElement | null>(null)
-  const [photoOffset, setPhotoOffset] = useState({ x: 0, y: 0 })
-  const [photoZoom, setPhotoZoom] = useState(1)
+  // A photo picked earlier in this tab comes back with its framing, so leaving
+  // the page and returning does not make the host upload it again.
+  const [remembered] = useState(recallPosterPhoto)
+  const [userPhoto, setUserPhoto] = useState<HTMLImageElement | null>(remembered?.image ?? null)
+  const [photoOffset, setPhotoOffset] = useState(remembered?.offset ?? { x: 0, y: 0 })
+  const [photoZoom, setPhotoZoom] = useState(remembered?.zoom ?? 1)
   const [overlays, setOverlays] = useState<OverlayImages>({})
   const [isDragging, setIsDragging] = useState(false)
   const [fontReady, setFontReady] = useState(false) // true once browser fonts are loaded
@@ -98,6 +102,11 @@ export default function InstagramPostPage() {
     if (!canvas) return
     drawPostCanvas({ canvas, userPhoto, photoOffset, photoZoom, overlays, date: parsedDate })
   }, [userPhoto, photoOffset, photoZoom, overlays, parsedDate, fontReady])
+
+  // Mirror the photo into the in-memory copy so the next visit in this tab restores it.
+  useEffect(() => {
+    if (userPhoto) rememberPosterPhoto({ image: userPhoto, offset: photoOffset, zoom: photoZoom })
+  }, [userPhoto, photoOffset, photoZoom])
 
   const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -232,9 +241,10 @@ export default function InstagramPostPage() {
   const [pendingStandingMode, setPendingStandingMode] = useState<StandingMode | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [sessionQuery, setSessionQuery] = useState('')
-  const { data: sessions } = useListSessions({
+  // The picker lists the latest sessions as soon as it opens; typing narrows them.
+  const { data: sessions, isLoading: sessionsLoading } = useListSessions({
     q: sessionQuery.trim() || undefined,
-    enabled: sheetScreen === 'session-picker' && sessionQuery.trim().length > 0,
+    enabled: sheetScreen === 'session-picker',
   })
   const fetchSession = useFetchSession()
 
@@ -622,16 +632,13 @@ export default function InstagramPostPage() {
 
               {!isGenerating && (
                 <div className="flex flex-col gap-2 max-h-72 overflow-y-auto">
-                  {!sessionQuery.trim() && (
-                    <p className="text-sm text-slate-400 text-center py-4">{t('legacy.instagram.searchHint')}</p>
-                  )}
-                  {sessionQuery.trim() && !sessions && (
+                  {sessionsLoading && (
                     <p className="text-sm text-slate-400 text-center py-4">{t('legacy.instagram.loadingSessions')}</p>
                   )}
-                  {sessionQuery.trim() && sessions?.length === 0 && (
+                  {!sessionsLoading && sessions.length === 0 && (
                     <p className="text-sm text-slate-400 text-center py-4">{t('legacy.instagram.noSessions')}</p>
                   )}
-                  {sessionQuery.trim() && sessions?.map(s => (
+                  {sessions.map(s => (
                     <Card
                       as="button"
                       variant="interactive"

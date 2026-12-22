@@ -1143,7 +1143,6 @@ export const en = {
   'legacy.instagram.leaderboardPost': 'Leaderboard Post',
   'legacy.instagram.leaderboardStory': 'Leaderboard Story',
   'legacy.instagram.generating': 'Generating…',
-  'legacy.instagram.searchHint': 'Search session by title to select',
   'legacy.instagram.loadingSessions': 'Loading sessions…',
   'legacy.instagram.noSessions': 'No sessions found',
   'legacy.instagram.sessionMeta': '{date} · {players} players',

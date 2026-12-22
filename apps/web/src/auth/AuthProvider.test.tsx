@@ -7,6 +7,7 @@ vi.mock('./redirect', () => ({ redirectTo: vi.fn() }))
 import { SESSION_EXPIRED_EVENT } from '../api/errors'
 import { currentCommunitySlug, setCommunitySlug } from '../legacy/queries/endpoints'
 import { clearStoreDraft, prepareCommunityDraft, useStore } from '../legacy/store'
+import { recallPosterPhoto, rememberPosterPhoto } from '../legacy/store/posterPhoto'
 import { mockFetch } from '../test/fetchMock'
 import { PRIVATE_IMAGE_CACHE } from '../pwa/cache'
 import { AuthProvider } from './AuthProvider'
@@ -187,6 +188,23 @@ describe('AuthProvider session lifecycle', () => {
       if (original) Object.defineProperty(globalThis, 'caches', original)
       else Reflect.deleteProperty(globalThis, 'caches')
     }
+  })
+
+  it('forgets the poster photo the previous host left in memory', async () => {
+    rememberPosterPhoto({ image: document.createElement('img'), offset: { x: 0, y: 0 }, zoom: 1 })
+    mockFetch({
+      'GET /api/auth/me': () => ({ body: FIRST_HOST }),
+      'GET /api/communities': () => ({ body: MEMBERSHIPS }),
+    })
+    renderAuth(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+    expect(await screen.findByText('Host One')).toBeInTheDocument()
+
+    act(() => {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    })
+
+    expect(await screen.findByText('signed out')).toBeInTheDocument()
+    expect(recallPosterPhoto()).toBeNull()
   })
 })
 

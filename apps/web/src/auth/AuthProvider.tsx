@@ -20,6 +20,7 @@ import { clearStoreDraft } from '../legacy/store'
 import { setCommunitySlug } from '../legacy/queries/endpoints'
 import { settled } from '../api/settled'
 import { purgePrivateImageCaches } from '../pwa/cache'
+import { forgetPosterPhoto } from '../legacy/store/posterPhoto'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -37,10 +38,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // One teardown for both ways a session ends. Logout and expiry must leave
   // the device in the same state: the next account must not inherit the
-  // previous host's draft, cached community data or adapter slug.
+  // previous host's draft, cached community data, adapter slug or poster photo.
   const endLocalSession = useCallback(() => {
     queryClient.clear()
     clearStoreDraft()
+    forgetPosterPhoto()
     // Clears the adapter's module caches (player names) as well as the slug.
     setCommunitySlug('')
     // Cache Storage is shared by every account on this origin.
