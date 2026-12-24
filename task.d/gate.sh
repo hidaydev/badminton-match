@@ -8,7 +8,8 @@
 #                             install a toolchain, and for a laptop without one)
 #   ./task gate-full          gate, then the repo's test hook
 #
-# CI runs this file in the `preflight` job, so "green on my machine" and "green
+# Class A workflows run this file in their `preflight` job (rule W26 in
+# docs/architecture/QOUVER_CICD_STANDARD.md), so "green on my machine" and "green
 # in CI" stop being two different claims. Repo-specific commands live in two
 # optional hooks:
 #
