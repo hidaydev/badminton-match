@@ -5,6 +5,14 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.7.0] - 2026-12-26
+
+### Added
+- feat(recap): personal year recap for claimed players (ca08eed; README.md, apps/api/src/app.nim, apps/web/src/i18n/en.ts (+17 more))
+
+### Changed
+- chore(ci): sync release and gate scripts from server repo (4477028; task.d/gate.sh)
+
 ## [2.6.1] - 2026-12-22
 
 ### Fixed
