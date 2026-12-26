@@ -332,10 +332,10 @@ proc snapshotRows*(db: Db, communityId, asOf: string): seq[BoardRow] =
     result.add(BoardRow(playerId: row.getUuid("player_id"), name: row.get("canonical_name"),
       tier: row.get("tier"), points: row.getInt("points")))
 
-const playedGameFilter =
+const playedGameFilter* =
   """g.status = 'played' and g.winner <> ''"""
 
-const approvedSessionFilter =
+const approvedSessionFilter* =
   """s.approved_at is not null
      and s.status in """ & approvedStatuses
 

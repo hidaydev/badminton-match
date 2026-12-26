@@ -94,5 +94,9 @@ insert into platform.config (key, value_type, value, min_value, max_value, scope
   ('audit.retention_days', 'int', '365', 1, 3650, 'platform',
    'Retention of audit rows'),
   ('share.link_ttl_days', 'int', '30', 1, 365, 'platform',
-   'Lifetime of a public share link')
+   'Lifetime of a public share link'),
+  ('recap.year', 'int', '2026', 2000, 2100, 'community',
+   'Calendar year the personal recap reads'),
+  ('recap.open_until', 'string', '"2026-12-31"', null, null, 'community',
+   'Last community-local day the personal recap is served; the day itself is included')
 on conflict (key) do nothing;

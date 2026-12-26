@@ -6,6 +6,7 @@ import { useRatingPlayer, useRatingPlayerAchievements, usePlayerRankPoints } fro
 import { useGetPlayerStats } from '../queries'
 import RatingTierBadge from '../components/ratings/RatingTierBadge'
 import CareerStats from '../components/ratings/CareerStats'
+import PlayerRecapCard from '../components/ratings/PlayerRecapCard'
 import AchievementBadge from '../components/ratings/AchievementBadge'
 import AchievementDetailModal from '../components/ratings/AchievementDetailModal'
 import MedalHoneycomb from '../components/ratings/MedalHoneycomb'
@@ -330,6 +331,9 @@ export default function RatingPlayerPage() {
             </div>
           )}
         </section>
+
+        {/* The year recap: the API serves it only to the account that owns this player. */}
+        {playerId && data && <PlayerRecapCard playerId={playerId} name={data.name} />}
 
         {/* Section: Career History */}
         <section className="flex flex-col gap-2">
