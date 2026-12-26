@@ -56,6 +56,8 @@ type
     keyJanitorRetentionDays = "janitor.retention_days"
     keyAuditRetentionDays = "audit.retention_days"
     keyShareLinkTtlDays = "share.link_ttl_days"
+    keyRecapYear = "recap.year"
+    keyRecapOpenUntil = "recap.open_until"
 
   KeySpec* = object
     key*: ConfigKey
@@ -121,6 +123,8 @@ const allKeys* = [
   spec(keyJanitorRetentionDays, ctInt, 1, 3650, true),
   spec(keyAuditRetentionDays, ctInt, 1, 3650, true),
   spec(keyShareLinkTtlDays, ctInt, 1, 365, true),
+  spec(keyRecapYear, ctInt, 2000, 2100, true, scope = csCommunity),
+  spec(keyRecapOpenUntil, ctString, scope = csCommunity),
 ]
 
 proc mayWiden*(key: ConfigKey): bool =

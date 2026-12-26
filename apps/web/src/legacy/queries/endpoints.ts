@@ -872,6 +872,29 @@ export type V2PlayerStats = {
   topPartners?: PlayerStats['topPartners']
   topOpponents?: PlayerStats['topOpponents']
   tournamentStats?: PlayerStats['tournamentStats']
+  /** Present only for the account that owns this player, and only while the recap window is open. */
+  recap?: PlayerRecap | null
+}
+
+export type RecapPairing = {
+  name: string
+  games: number
+  wins: number
+}
+
+/** The personal year recap: one calendar year of approved, played, not skipped games. */
+export type PlayerRecap = {
+  year: number
+  sessions: number
+  games: number
+  wins: number
+  losses: number
+  topPartner: RecapPairing | null
+  topOpponent: RecapPairing | null
+  tournaments: number
+  tournamentWins: number
+  badges: number
+  bestStreak: number
 }
 
 async function fetchPlayerStats(playerId: string, signal?: AbortSignal): Promise<V2PlayerStats> {

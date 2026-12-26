@@ -47,6 +47,8 @@ import rating/infrastructure/tournament as ratingTournament
 import rating/infrastructure/params as ratingParams
 import rating/infrastructure/sources as ratingSources
 import rating/read as ratingRead
+import rating/recap as ratingRecap
+import rating/domain/recap as recapDomain
 import achievement/infrastructure/backfill as achievementBackfill
 import account/domain/lifecycle as accountLifecycle
 import account/domain/audit
@@ -3029,8 +3031,8 @@ proc boardPoints(communityId, timezone, playerId: string,
     tier: ""), playerId)
   if row.isSome: row.get.points else: 0
 
-proc playerStats(request: Request, ctx: CommunityContext, playerId: string,
-                 snapshot: Snapshot) =
+proc playerStats(request: Request, ctx: CommunityContext, user: AuthUser,
+                 playerId: string, snapshot: Snapshot) =
   let found = ratingRead.stats(database(), ctx.communityId, playerId)
   if found.isNone:
     problem(request, 404, "NOT_FOUND", "player not found")
@@ -3038,6 +3040,15 @@ proc playerStats(request: Request, ctx: CommunityContext, playerId: string,
   var body = found.get
   body["points"] = %boardPoints(ctx.communityId, ctx.timezone, playerId,
     snapshot, ctx.settings)
+  # The year recap is for the account that owns this player and only while the
+  # community's window is open. Both checks happen here, not in the client.
+  let owned = playerStore.ownedBy(database(), ctx.communityId, user.id)
+  if owned.isSome and owned.get["id"].getStr == playerId:
+    let openUntil = snapshot.stringValue(ctx.settings, keyRecapOpenUntil)
+    if recapDomain.recapOpen(communityToday(database(), ctx.timezone), openUntil):
+      let year = snapshot.intValue(ctx.settings, keyRecapYear)
+      body["recap"] = ratingRecap.recapFor(database(), ctx.communityId,
+        ctx.timezone, playerId, year)
   jsonResponse(request, 200, body)
 
 proc sessionPlayerIds(communityId, sessionId: string): seq[string] =
@@ -3546,7 +3557,7 @@ proc dispatchPlayers(request: Request, parts: seq[string], verb: string,
   elif parts.len == 6 and parts[5] == "achievements" and verb == "GET":
     playerAchievements(request, ctx, parts[4], snapshot)
   elif parts.len == 6 and parts[5] == "stats" and verb == "GET":
-    playerStats(request, ctx, parts[4], snapshot)
+    playerStats(request, ctx, user, parts[4], snapshot)
   elif parts.len == 6 and parts[5] == "merge" and verb == "POST":
     mergePlayerRoute(request, ctx, user, parts[4], snapshot)
   elif parts.len == 6 and parts[5] == "claims" and verb == "GET":

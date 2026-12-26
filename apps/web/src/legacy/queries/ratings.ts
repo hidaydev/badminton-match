@@ -1,7 +1,7 @@
 // src/queries/ratings.ts — hooks rating (plan RATINGS_FRONTEND_PLAN.md §6.3)
 import { useQuery } from '@tanstack/react-query'
 import { getPlayerAchievements, getRankings, getPlayerRankPoints, getPlayerStatsRaw, request, communityApiPath, toRatingPlayer } from './endpoints'
-import type { V2PlayerStats, RatingPlayer, AchievementRow, RankPointsBoard, PlayerRankPoints } from './endpoints'
+import type { V2PlayerStats, RatingPlayer, AchievementRow, RankPointsBoard, PlayerRankPoints, PlayerRecap } from './endpoints'
 import { communityQueryKey } from './keys'
 import { collectPages } from '../../api/paged'
 import type { RatingSource, RatingSourcePage } from '@majadu/web-client'
@@ -35,6 +35,20 @@ export function useRatingPlayer(playerId: string | undefined) {
     queryKey: communityQueryKey('playerStats', id),
     queryFn: ({ signal }) => getPlayerStatsRaw(id, signal),
     select: toRatingPlayer,
+    enabled: id !== '',
+    staleTime: 1000 * 60,
+  })
+}
+
+// useMyRecap — the year recap for this player, or null when the API does not
+// serve one (not the owner, window closed, or nothing to show). It reads the
+// same `/players/{id}/stats` key as the career card, so no extra request.
+export function useMyRecap(playerId: string | undefined) {
+  const id = playerId ?? ''
+  return useQuery<V2PlayerStats, Error, PlayerRecap | null>({
+    queryKey: communityQueryKey('playerStats', id),
+    queryFn: ({ signal }) => getPlayerStatsRaw(id, signal),
+    select: (stats) => stats.recap ?? null,
     enabled: id !== '',
     staleTime: 1000 * 60,
   })
