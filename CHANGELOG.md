@@ -5,6 +5,16 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.8.2] - 2026-12-27
+
+### Fixed
+- fix(web): drop the medal next box, the thin evidence badge and dead strings (11893f3; apps/web/src/i18n/en.ts, apps/web/src/legacy/components/ratings/AchievementDetailModal.test.tsx, apps/web/src/legacy/components/ratings/AchievementDetailModal.tsx (+1 more))
+- fix(web): leave the parenthesised note out of player initials (8d64157; apps/web/src/utils/initials.test.ts, apps/web/src/utils/initials.ts)
+- fix(web): keep the rankings page when returning from a player (61c62bf; apps/web/src/legacy/pages/RankingsPage.tsx, apps/web/src/legacy/pages/__tests__/RankingsPage.test.tsx)
+- fix(web): keep focus on the players search while the query is written (d6bf37a; apps/web/src/components/RouteChange.test.tsx, apps/web/src/components/RouteChange.tsx, apps/web/src/pages/__tests__/players.test.tsx)
+- fix(web): restore the v2.8.0 points breakdown and the 2.7.1 milestone medals (3d207e0; apps/web/src/legacy/components/ratings/AchievementDetailModal.test.tsx, apps/web/src/legacy/components/ratings/AchievementDetailModal.tsx, apps/web/src/legacy/pages/RatingPlayerPage.tsx (+1 more))
+- fix(web): restore player tier as text and the v2.8.0 label palette (095e921; apps/web/src/components/tierLadder.ts, apps/web/src/legacy/config/tiers.test.ts, apps/web/src/legacy/config/tiers.ts (+2 more))
+
 ## [2.8.1] - 2026-12-27
 
 ### Changed
