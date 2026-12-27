@@ -338,13 +338,17 @@ export default function PlayersPage() {
                   >
                     <span className="min-w-0 flex flex-col gap-0.5">
                       <span className="flex items-center gap-2 min-w-0">
-                        <span className="truncate text-sm font-medium text-fg">
+                        <span className="min-w-0 break-words text-sm font-medium text-fg">
                           {player.name}
                         </span>
-                        {player.tier && <TierBadge tier={player.tier} size="sm" />}
+                        {player.tier && (
+                          <span className="shrink-0">
+                            <TierBadge tier={player.tier} size="sm" />
+                          </span>
+                        )}
                       </span>
                       {player.aliases && player.aliases.length > 0 && (
-                        <span className="truncate text-2xs text-fg-dim">
+                        <span className="line-clamp-2 break-words text-2xs text-fg-dim">
                           {player.aliases.join(', ')}
                         </span>
                       )}

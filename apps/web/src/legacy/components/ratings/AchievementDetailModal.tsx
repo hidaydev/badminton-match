@@ -1,10 +1,10 @@
 // src/components/ratings/AchievementDetailModal.tsx — FigCraft 04.3 minimalist
-// achievement detail sheet (no blur glow blobs, no metallic rainbow gradients).
+// achievement detail sheet. The hero is the hexagonal medal from the v2.7.1 badge
+// art (one metal tone per rank, no blur glow blobs, no rainbow gradients).
 import { Overlay } from '@/components/Overlay'
 import { Button } from '@/components/Button'
-import Icon from '../../../components/Icon'
-import { isEventKey, seedFromKey } from '../../utils/achievementBadge'
-import { MEDAL_TIER_NAMES } from '../../config/achievements'
+import AchievementBadge from './AchievementBadge'
+import { isEventKey, MEDAL_TIER_COUNT, medalIcon, medalTierName, seedFromKey } from '../../utils/achievementBadge'
 import type { AchievementRow } from '../../queries/endpoints'
 import { t } from '../../../i18n'
 
@@ -25,7 +25,6 @@ export default function AchievementDetailModal({
   const isEvent = isEventKey(a.key)
   const seed = seedFromKey(a.key)
 
-  const tierIdx = Math.max(0, Math.min(MEDAL_TIER_NAMES.length - 1, tierLevel - 1))
   const showsCount = a.key === 'medal:rank_streak' && a.value != null
   const nextTarget = a.nextTarget ?? (tierLevel < thresholds.length ? thresholds[tierLevel] : null)
   const prevTarget = tierLevel > 1 && thresholds[tierLevel - 2] ? thresholds[tierLevel - 2] : 0
@@ -41,7 +40,7 @@ export default function AchievementDetailModal({
   const tierSummary = isEvent
     ? t('legacy.achievement.tournamentMedal')
     : isMilestone
-      ? t('legacy.achievement.tierPill', { tier: MEDAL_TIER_NAMES[tierIdx], level: tierLevel, total: thresholds.length })
+      ? t('legacy.achievement.tierPill', { tier: medalTierName(tierLevel), level: tierLevel, total: thresholds.length })
       : t('legacy.achievement.achievement')
 
   return (
@@ -57,10 +56,16 @@ export default function AchievementDetailModal({
       }
     >
       <div className="flex flex-col">
-        {/* Clean centered emblem & details */}
+        {/* Centered hero medal & details */}
         <div className="flex flex-col items-center py-4 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border-subtle bg-elevated text-accent">
-            <Icon name={isEvent ? 'tournament' : 'ratings'} size={28} />
+          <div className="mb-1">
+            <AchievementBadge
+              icon={medalIcon(a.key)}
+              tierLevel={tierLevel || undefined}
+              seed={seed}
+              title={a.title}
+              width={96}
+            />
           </div>
 
           {a.detail && (
@@ -114,12 +119,13 @@ export default function AchievementDetailModal({
                   const level = i + 1
                   const achieved = level <= tierLevel
                   const isCurrent = level === tierLevel
-                  const tierName = MEDAL_TIER_NAMES[i] ?? `T${level}`
+                  const tierName = level <= MEDAL_TIER_COUNT ? medalTierName(level) : t('legacy.achievement.tierLevel', { level })
                   const label = a.key === 'medal:rank' ? `#${target}` : `${target}`
 
                   return (
                     <div
                       key={level}
+                      role="group"
                       className="flex flex-col items-center gap-1 px-0.5"
                       aria-label={`${tierName} ${label}`}
                     >
@@ -152,7 +158,7 @@ export default function AchievementDetailModal({
                   <span className="text-fg-dim">
                     {t('legacy.achievement.next')}{' '}
                     <span className="font-semibold text-fg">
-                      {MEDAL_TIER_NAMES[tierLevel]}{' '}
+                      {medalTierName(tierLevel + 1)}{' '}
                       <span className="font-mono tabular-nums">
                         ({a.key === 'medal:rank' ? `#${nextTarget}` : nextTarget})
                       </span>

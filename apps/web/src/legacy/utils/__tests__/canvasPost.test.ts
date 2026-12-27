@@ -388,7 +388,7 @@ describe('drawDate', () => {
     expect(days).toHaveLength(2)
     expect(days[0].fillStyle).toBe(C.black)
     expect(days[1].fillStyle).toBe(C.brand)
-    expect(days[0].font).toBe('200px Granesta, Impact, sans-serif')
+    expect(days[0].font).toBe('200px "Road Rage", Impact, sans-serif')
     expect(days[0].x).toBeCloseTo(days[1].x + 5, 6)
     expect(days[0].y).toBeCloseTo(days[1].y + 5, 6)
 

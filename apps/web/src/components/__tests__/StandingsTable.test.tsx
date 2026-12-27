@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { StandingsTable } from '../StandingsTable'
-import type { StandingsRow } from '../StandingsTable'
+import type { StandingsLabels, StandingsLayout, StandingsRow } from '../StandingsTable'
 
 const labels = { name: 'Player', winsLosses: 'W-L', diff: 'Diff', points: 'Pts' }
 
@@ -91,17 +91,16 @@ describe('StandingsTable', () => {
             pointsFor: 61,
             pointsAgainst: 40,
             highlighted: true,
-            details: <span>Aziz</span>,
           },
         ]}
       />,
     )
 
+    expect(screen.getByText('Tim Satu')).toBeInTheDocument()
     expect(screen.getByText('7pt')).toBeInTheDocument()
     expect(screen.getByText('2-0')).toBeInTheDocument()
     expect(screen.getByText('61-40')).toBeInTheDocument()
     expect(screen.getByText('👑')).toBeInTheDocument()
-    expect(screen.getByText('Aziz')).toBeInTheDocument()
   })
 
   it('renders the classic ledger with a stage line and a record pill', () => {
@@ -178,6 +177,27 @@ describe('StandingsTable', () => {
     expect(screen.getByText('#4')).toBeInTheDocument()
     expect(screen.getByText('Citra')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
+  })
+
+  it.each<[StandingsLayout, StandingsLabels | undefined]>([
+    ['ledger', labels],
+    ['compact', { wins: 'W', losses: 'L' }],
+    ['team', { pointsSuffix: 'pt' }],
+    ['record', { wins: 'W', losses: 'L' }],
+    ['rank', undefined],
+  ])('wraps a long name in the %s layout instead of truncating it', (layout, layoutLabels) => {
+    const longName = 'Ani Budi Citra Dewi Eka Fajar Gita Hana Ika Joko'
+    render(
+      <StandingsTable
+        layout={layout}
+        labels={layoutLabels}
+        rows={[{ key: 'a', name: longName, rank: 1, wins: 1, losses: 0, diff: 1, pointsFor: 10, points: 3, pointsAgainst: 5 }]}
+      />,
+    )
+
+    const name = screen.getByText(longName)
+    expect(name).toHaveClass('line-clamp-2', 'break-words')
+    expect(name).not.toHaveClass('truncate')
   })
 
   it('refuses a layout whose words the caller did not supply', () => {

@@ -89,7 +89,7 @@ export default function PlayerChipRenderer({
         type="button"
         onClick={() => onSkipToggle?.(gameKey, playerId)}
         aria-pressed={isSkipped}
-        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
+        className={`inline-flex items-center max-w-full min-w-0 break-words text-xs font-medium min-h-11 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
           isSkipped
             ? 'bg-warning/15 border-warning text-warning line-through decoration-warning'
             : isAbsent
@@ -98,7 +98,7 @@ export default function PlayerChipRenderer({
         }`}
         title={isSkipped ? 'Skipped in this game — tap to un-skip' : 'Tap to skip in this game (excludes from rating)'}
       >
-        <AnnotatedPlayerName name={playerName} className="truncate" />
+        <AnnotatedPlayerName name={playerName} className="min-w-0 break-words" />
         {isSkipped && <span className="ml-1 shrink-0" aria-hidden="true">⊘</span>}
       </button>
     )
@@ -112,13 +112,13 @@ export default function PlayerChipRenderer({
         type="button"
         aria-pressed={isActive}
         onClick={() => onReplaceToggle(playerId)}
-        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
+        className={`inline-flex items-center max-w-full min-w-0 break-words text-xs font-medium min-h-11 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
           isActive
             ? 'bg-accent/15 border-accent text-accent font-semibold'
             : 'bg-elevated border-border text-fg hover:border-accent/60 hover:text-accent'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} className="truncate" />
+        <AnnotatedPlayerName name={playerName} className="min-w-0 break-words" />
       </button>
     )
   }
@@ -140,13 +140,13 @@ export default function PlayerChipRenderer({
           if (hasScore) return
           onChangeSelect(changeTargetForChip)
         }}
-        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring disabled-dim disabled:cursor-not-allowed ${
+        className={`inline-flex items-center max-w-full min-w-0 break-words text-xs font-medium min-h-11 px-2.5 py-1 rounded-lg border transition-colors focus-ring disabled-dim disabled:cursor-not-allowed ${
           isActive
             ? 'bg-accent/15 border-accent text-accent font-semibold'
             : 'bg-elevated border-border text-fg hover:border-accent/60 hover:text-accent'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} className="truncate" />
+        <AnnotatedPlayerName name={playerName} className="min-w-0 break-words" />
       </button>
     )
   }
@@ -158,13 +158,13 @@ export default function PlayerChipRenderer({
         type="button"
         aria-pressed={isSelected}
         onClick={() => onChipClick(target)}
-        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
+        className={`inline-flex items-center max-w-full min-w-0 break-words text-xs font-medium min-h-11 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
           isSelected
             ? 'bg-accent/15 border-accent text-accent font-semibold'
             : 'bg-elevated border-border text-fg hover:border-accent/60 hover:text-accent'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} className="truncate" />
+        <AnnotatedPlayerName name={playerName} className="min-w-0 break-words" />
       </button>
     )
   }
@@ -173,7 +173,7 @@ export default function PlayerChipRenderer({
   if (mode === 'swap' && !done && pendingSwap) {
     return (
       <span
-        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border ${
+        className={`inline-flex items-center max-w-full min-w-0 break-words text-xs font-medium min-h-11 px-2.5 py-1 rounded-lg border ${
           isSelected
             ? 'bg-accent/15 border-accent text-accent font-semibold'
             : isAbsent
@@ -181,7 +181,7 @@ export default function PlayerChipRenderer({
               : 'border-transparent text-fg'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} className="truncate" />
+        <AnnotatedPlayerName name={playerName} className="min-w-0 break-words" />
       </span>
     )
   }

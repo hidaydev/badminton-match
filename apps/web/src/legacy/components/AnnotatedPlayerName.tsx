@@ -30,7 +30,7 @@ export default function AnnotatedPlayerName({
       className={`inline-flex items-baseline gap-1 min-w-0 max-w-full ${className}`}
       title={name}
     >
-      <span className="truncate">{baseName}</span>
+      <span className="min-w-0 break-words">{baseName}</span>
       <span className={`shrink-0 ${annotationClassName}`}>{annotation}</span>
     </span>
   )

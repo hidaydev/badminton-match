@@ -38,7 +38,7 @@ export function GeneratedPlayerStats({ schedule, playerMap }: GeneratedPlayerSta
             const under = plays < Math.floor(idealPlays)
             return (
               <div key={p.id} className="flex items-center gap-2 py-1.5">
-                <span className="text-xs font-medium text-fg flex-1 min-w-0 truncate"><AnnotatedPlayerName name={p.name} /></span>
+                <span className="text-xs font-medium text-fg flex-1 min-w-0 break-words"><AnnotatedPlayerName name={p.name} /></span>
                 <span className={`text-xs font-mono font-bold w-8 text-right tabular-nums shrink-0 ${over ? 'text-warning' : under ? 'text-info' : 'text-success'}`}>
                   {plays}×
                 </span>
@@ -129,7 +129,7 @@ export default function PlayerStatsPanel({
               >
                 <span className={`min-w-0 flex-1 inline-flex items-center gap-1 text-xs ${isAbsent ? 'text-fg-dim line-through' : isSelected && !teamTheme ? 'text-accent font-semibold' : 'text-fg'}`}
                   style={isSelected && teamTheme ? { color: teamTheme.color } : undefined}>
-                  <AnnotatedPlayerName name={name} className="min-w-0 truncate" />
+                  <AnnotatedPlayerName name={name} className="min-w-0 break-words" />
                   {teamTheme && <img src={teamTheme.logo} alt="" style={{ width: teamKey === 'Green Grove' ? 18 : 15, height: teamKey === 'Green Grove' ? 18 : 15, objectFit: 'contain', flexShrink: 0 }} />}
                 </span>
                 {isAbsent && <span className="text-meta font-mono text-fg-dim bg-elevated rounded-lg px-1 py-0.5 shrink-0">{t('session.absent')}</span>}

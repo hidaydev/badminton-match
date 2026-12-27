@@ -6,10 +6,11 @@ import { communityQueryKey } from '../../queries/keys'
 import { adminRequest } from '../../queries/admin'
 import { t } from '@/i18n'
 import AdminPageShell from '../../components/admin/AdminPageShell'
-import ActionButton from '../../components/admin/ActionButton'
+import AdminRow from '../../components/admin/AdminRow'
 import Pager, { ADMIN_PAGE_SIZE } from '../../components/admin/Pager'
 import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
+import { ConfirmButton } from '../../../components/ConfirmButton'
 import { EmptyState } from '../../../components/EmptyState'
 import { ErrorText } from '../../../components/ErrorText'
 import { LoadingState } from '../../../components/LoadingState'
@@ -70,36 +71,39 @@ export default function AdminTournamentsPage() {
                 ) : (
                   <Card variant="flush" radius="xl" className="divide-y divide-border-subtle">
                     {slice.map((t2) => (
-                      <div key={t2.id} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-elevated/30 transition-colors">
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-sm font-medium text-fg truncate">{t2.name || 'Untitled Tournament'}</span>
-                          <div className="flex items-center gap-2 text-2xs text-fg-dim font-mono tabular-nums mt-0.5">
-                            <span>{t2.date}</span>
-                            <span>·</span>
-                            <span className={t2.format === 'team' ? 'text-accent font-medium font-sans' : 'text-fg-dim font-sans'}>
-                              {t2.format === 'team' ? 'Team Cup' : 'Classic'}
+                      <AdminRow
+                        key={t2.id}
+                        name={
+                          <>
+                            <span className="text-sm font-medium text-fg truncate">{t2.name || t('admin.untitledTournament')}</span>
+                            <div className="flex items-center gap-2 text-2xs text-fg-dim font-mono tabular-nums mt-0.5">
+                              <span>{t2.date}</span>
+                              <span>·</span>
+                              <span className={t2.format === 'team' ? 'text-accent font-medium font-sans' : 'text-fg-dim font-sans'}>
+                                {t2.format === 'team' ? t('tournaments.formatTeam') : t('tournaments.formatClassic')}
+                              </span>
+                            </div>
+                            <span id={`admin-tournament-delete-warning-${t2.id}`} className="text-2xs text-fg-dim mt-0.5">
+                              {t('admin.tournamentDeleteWarning')}
                             </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <ActionButton
-                            tone="red"
+                          </>
+                        }
+                        actions={
+                          <ConfirmButton
+                            variant="danger"
+                            aria-describedby={`admin-tournament-delete-warning-${t2.id}`}
+                            confirmLabel={t('admin.deleteConfirm')}
                             disabled={busy}
-                            onClick={() => {
-                              if (window.confirm(t('admin.tournamentDeleteConfirm', { name: t2.name || 'Untitled Tournament' }))) {
-                                void run(
-                                  () => adminRequest('POST', `/tournaments/${t2.id}/delete`),
-                                  t('admin.tournamentDeleted'),
-                                  refreshTournaments,
-                                )
-                              }
-                            }}
+                            onConfirm={() => void run(
+                              () => adminRequest('POST', `/tournaments/${t2.id}/delete`),
+                              t('admin.tournamentDeleted'),
+                              refreshTournaments,
+                            )}
                           >
                             {t('legacy.delete')}
-                          </ActionButton>
-                        </div>
-                      </div>
+                          </ConfirmButton>
+                        }
+                      />
                     ))}
                   </Card>
                 )}

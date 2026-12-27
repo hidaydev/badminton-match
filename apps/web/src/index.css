@@ -12,8 +12,9 @@
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'SF Mono', 'IBM Plex Mono', ui-monospace, monospace;
 
-  /* Type scale. Everything below 12px is a single tracked label, never data;
-     `text-2xs` is the floor. Paired line-heights keep the steps readable. */
+  /* Type scale. `text-2xs` (11px) is the floor for body copy. `text-meta` (10px)
+     is the only step below it, and only for a tracked label (`label-meta`),
+     never for data. Paired line-heights keep the steps readable. */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
   --text-meta: 0.625rem;

@@ -167,7 +167,7 @@ export default function RankingsPage() {
         </CollapsiblePanel>
 
         {/* Filter Tier Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 -my-0.5 no-scrollbar text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1 -my-1 no-scrollbar text-xs">
           <Chip
             variant="pill"
             size="sm"

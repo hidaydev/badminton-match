@@ -42,8 +42,8 @@ export default function SessionLayout() {
   return (
     <div className="min-h-screen bg-ground text-fg flex flex-col">
       <SkipLink />
+      {/* The step's own <h1> carries the title; the bar keeps back, status and the step indicator. */}
       <TopBar
-        title={t(pageTitleKey)}
         onBack={() => (window.history.length <= 1 ? navigate('/') : navigate(-1))}
         right={
           locked ? (
@@ -113,7 +113,7 @@ export default function SessionLayout() {
                   />
                   <span
                     className={`text-2xs truncate ${
-                      active ? 'font-semibold text-fg' : done ? 'font-medium text-fg-dim' : 'text-fg-dim/60'
+                      active ? 'font-semibold text-fg' : done ? 'font-medium text-fg-dim' : 'text-fg-dim'
                     }`}
                   >
                     <span className="font-mono tabular-nums">{i + 1}.</span> {t(s.labelKey)}
@@ -125,7 +125,9 @@ export default function SessionLayout() {
         </nav>
       </TopBar>
 
-      <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+      {/* No bottom padding here: the step's WizardCta is sticky inside its own
+          parent, and padding outside that parent would stop the bar short of the bottom. */}
+      <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4`}>
         <Outlet />
       </main>
     </div>

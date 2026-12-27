@@ -30,10 +30,9 @@ describe('invitation acceptance', () => {
 
     renderAt('/invites/tok_1')
 
-    expect(
-      await screen.findByRole('heading', { name: t('invite.title') }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(t('invite.signedOutHint'))).toBeInTheDocument()
+    // The loading state names the page too, so wait for the signed-out card itself.
+    expect(await screen.findByText(t('invite.signedOutHint'))).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: t('invite.title') })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: t('invite.signIn') }))
 
@@ -85,6 +84,46 @@ describe('invitation acceptance', () => {
     expect(membershipReads).toBe(2)
   })
 
+  it('signs out from the wrong account and returns to the sign-in step', async () => {
+    let signedIn = true
+    const fetchMock = mockFetch({
+      'GET /api/auth/me': () =>
+        signedIn ? { body: sessionUser } : { status: 401, body: { code: 'UNAUTHENTICATED' } },
+      'GET /api/communities': () => ({ body: { items: [] } }),
+      'POST /api/auth/logout': () => {
+        signedIn = false
+        return { body: {} }
+      },
+    })
+
+    renderAt('/invites/tok_1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Not you? Sign out' }))
+
+    expect(
+      await screen.findByRole('button', { name: t('invite.signIn') }),
+    ).toBeInTheDocument()
+    const logoutCall = fetchMock.mock.calls.find(([url]) => String(url) === '/api/auth/logout')
+    expect((logoutCall as [string, RequestInit])[1].method).toBe('POST')
+  })
+
+  it('keeps the account and says so when sign-out fails', async () => {
+    mockFetch({
+      'GET /api/auth/me': () => ({ body: sessionUser }),
+      'GET /api/communities': () => ({ body: { items: [] } }),
+      'POST /api/auth/logout': () => ({ status: 500, body: { code: 'INTERNAL' } }),
+    })
+
+    renderAt('/invites/tok_1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Not you? Sign out' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(t('invite.error.signOut'))
+    expect(screen.getByText(t('invite.signedInHint'))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('invite.signIn') })).not.toBeInTheDocument()
+  })
+
   it.each([
     { status: 410, code: 'INVITE_USED', key: 'invite.error.used' as const },
     { status: 410, code: 'INVITE_EXPIRED', key: 'invite.error.expired' as const },
@@ -102,5 +141,15 @@ describe('invitation acceptance', () => {
     fireEvent.click(await screen.findByRole('button', { name: t('invite.accept') }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(t(key))
+  })
+})
+
+describe('invitation loading', () => {
+  it('names the page while the session is still loading', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)))
+    renderAt('/invites/tok_1')
+
+    expect(screen.getByText(t('app.loading'))).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: t('invite.title') })).toBeInTheDocument()
   })
 })

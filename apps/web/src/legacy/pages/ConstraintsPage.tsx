@@ -2,6 +2,7 @@ import { toPlayerId } from '../types'
 import { useStore } from '../store'
 import { useNavigate } from '../router'
 import { FixMatchCard, ValidationPanel, useValidation } from '../components/constraints'
+import { WizardCta } from '../components/wizard/WizardCta'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -33,8 +34,7 @@ export default function ConstraintsPage() {
         )}
       </div>
 
-      <ValidationPanel players={players} matches={fixMatches} />
-
+      {/* Match list first: Match #1 is the first thing under the header. */}
       {fixMatches.length > 0 && (
         <div className="flex flex-col gap-3">
           {fixMatches.map((m, i) => (
@@ -68,13 +68,17 @@ export default function ConstraintsPage() {
         <p className="text-xs text-center text-fg-dim">{t('wizard.constraints.minPlayers')}</p>
       )}
 
-      <Button
-        className="w-full"
-        onClick={() => navigate('/session/generate')}
-        disabled={hasErrors}
-      >
-        {hasErrors ? 'Fix errors above to continue' : 'Next: Generate →'}
-      </Button>
+      <ValidationPanel players={players} matches={fixMatches} />
+
+      <WizardCta>
+        <Button
+          className="w-full"
+          onClick={() => navigate('/session/generate')}
+          disabled={hasErrors}
+        >
+          {hasErrors ? t('wizard.constraints.fixErrors') : t('wizard.constraints.next')}
+        </Button>
+      </WizardCta>
     </div>
   )
 }

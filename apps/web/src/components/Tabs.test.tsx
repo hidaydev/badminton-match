@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Tabs } from './Tabs'
 
@@ -52,6 +52,46 @@ describe('Tabs', () => {
 
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Rules' }), { key: 'Home' })
     expect(screen.getByRole('tab', { name: 'Games' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('centers the label of every underline tab so the rule and the text share a middle', () => {
+    render(
+      <Tabs
+        items={ITEMS}
+        value="games"
+        onChange={() => undefined}
+        panelId="panel"
+        label="Session"
+        variant="underline"
+        tabClassName={() => 'flex-1'}
+      />,
+    )
+
+    for (const name of ['Games', 'Standings', 'Rules']) {
+      const tab = screen.getByRole('tab', { name })
+      expect(tab).toHaveClass('justify-center', 'text-center', 'flex-1', 'min-h-11')
+    }
+  })
+
+  it('keeps the keyboard roving focus on the underline variant', () => {
+    const onChange = vi.fn()
+    render(
+      <Tabs
+        items={ITEMS}
+        value="games"
+        onChange={onChange}
+        panelId="panel"
+        label="Session"
+        variant="underline"
+      />,
+    )
+    const games = screen.getByRole('tab', { name: 'Games' })
+    games.focus()
+    fireEvent.keyDown(games, { key: 'End' })
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith('rules')
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Rules' }))
   })
 
   it('points every tab at the panel and lets the caller pick the chip style', () => {

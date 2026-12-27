@@ -24,6 +24,7 @@ import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Toast } from '../../components/Toast'
 import { ErrorText } from '../../components/ErrorText'
+import { WizardCta } from '../components/wizard/WizardCta'
 
 export default function GeneratePage() {
   // The generator's scoring weights are community settings; generation waits
@@ -256,14 +257,6 @@ export default function GeneratePage() {
         </div>
         {result && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowSummary(true)}
-              className="whitespace-nowrap"
-            >
-              {t('legacy.summary')}
-            </Button>
             {!isSharedView && (
               <>
                 {!cloudSessionId && (
@@ -336,15 +329,7 @@ export default function GeneratePage() {
         </>
       )}
 
-      {!result ? (
-        <Button
-          className="w-full font-bold"
-          loading={isGenerating}
-          onClick={handleRetryUntilGood}
-          disabled={players.length < 4 || communityConfig.config === null}
-        >
-          {t('wizard.generate.generate')}</Button>
-      ) : (
+      {result && (
         <ScheduleView
           result={result}
           playerMap={playerMap}
@@ -352,6 +337,21 @@ export default function GeneratePage() {
           courtNames={session.courtNames ?? []}
         />
       )}
+
+      <WizardCta>
+        {!result ? (
+          <Button
+            className="w-full font-bold"
+            loading={isGenerating}
+            onClick={handleRetryUntilGood}
+            disabled={players.length < 4 || communityConfig.config === null}
+          >
+            {t('wizard.generate.generate')}</Button>
+        ) : (
+          <Button className="w-full font-bold" onClick={() => setShowSummary(true)}>
+            {t('legacy.summary')}</Button>
+        )}
+      </WizardCta>
 
       {showSummary && result && (
         <SummaryModal

@@ -1,5 +1,6 @@
-// src/utils/achievementBadge.ts, pemetaan data medal ke visual badge.
-import { EVENT_TONES, MEDAL_TONES } from '../config/achievements'
+// src/utils/achievementBadge.ts: maps medal data to its visual badge.
+import { EVENT_TONES } from '../config/achievements'
+import { t, type MessageKey } from '../../i18n'
 
 // MedalIcon: the glyph name. Every medal has its own icon so none repeat; the
 // badge carries no text, so the icon plus the colour are the only markers.
@@ -52,13 +53,26 @@ export function isEventKey(key: string): boolean {
   return key.startsWith('tournament:')
 }
 
-// medalTone: the rank colour for levels 1..5 (Bronze..Onyx).
-export function medalTone(level: number | undefined): string | undefined {
-  if (!level || level < 1 || level > MEDAL_TONES.length) return undefined
-  return MEDAL_TONES[level - 1]
+// Milestone rung names, Bronze (level 1) to Onyx (level 5), from the dictionary.
+const MEDAL_TIER_KEYS: readonly MessageKey[] = [
+  'legacy.achievement.tierBronze',
+  'legacy.achievement.tierSilver',
+  'legacy.achievement.tierGold',
+  'legacy.achievement.tierPlatinum',
+  'legacy.achievement.tierOnyx',
+]
+
+/** Number of milestone rungs on the ladder. */
+export const MEDAL_TIER_COUNT = MEDAL_TIER_KEYS.length
+
+// medalTierName: the localized name of milestone rung `level` (1..5). Levels
+// outside the ladder clamp to the nearest rung.
+export function medalTierName(level: number): string {
+  const idx = Math.max(0, Math.min(MEDAL_TIER_COUNT - 1, level - 1))
+  return t(MEDAL_TIER_KEYS[idx])
 }
 
-// hashSeed — hash deterministik sederhana (FNV-1a) dari id.
+// hashSeed: a simple deterministic hash (FNV-1a) of an id.
 export function hashSeed(s: string): number {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) {

@@ -25,17 +25,28 @@ export const playerKeys = {
 }
 
 /**
- * The player this account owns, for the home shortcut. A failed read hides the
- * card instead of blocking the page: the shortcut is a convenience.
+ * The player this account owns, with the read's state. A failed read hides the
+ * card instead of blocking the page: the shortcut is a convenience. `isPending`
+ * tells "not known yet" apart from "not linked", and `isError` tells "failed"
+ * apart from both, so a caller never shows a link prompt for either.
  */
-export function useMyPlayer(slug: string | null): Player | null {
-  const { data } = useQuery({
+export function useMyPlayerRead(slug: string | null): {
+  player: Player | null
+  isPending: boolean
+  isError: boolean
+} {
+  const { data, isPending, isError } = useQuery({
     queryKey: playerKeys.mine(slug),
     // `skipToken` keeps the key and the function in one place: the read is idle
     // until there is a community, and the types narrow without a cast.
     queryFn: slug === null ? skipToken : () => getMyPlayer(slug),
   })
-  return data ?? null
+  return { player: data ?? null, isPending, isError }
+}
+
+/** The player this account owns, or null while unknown, unlinked or failed. */
+export function useMyPlayer(slug: string | null): Player | null {
+  return useMyPlayerRead(slug).player
 }
 
 /**
@@ -99,6 +110,8 @@ export function usePlayerDetail(
   claims: PlayerClaim[] | null
   loading: boolean
   error: PlayersError | null
+  claimsLoading: boolean
+  claimsError: boolean
   reload: () => void
 } {
   const enabled = slug !== null && id !== null
@@ -118,6 +131,10 @@ export function usePlayerDetail(
     claims: claims.data ?? null,
     loading: enabled && player.isPending,
     error: player.error === null ? null : settleError(player.error),
+    // The claims have their own pending and failure states, so the page can say
+    // "loading" or offer a retry instead of "nobody has claimed this player".
+    claimsLoading: enabled && claims.isPending,
+    claimsError: claims.isError,
     reload: () => {
       settled(player.refetch())
       settled(claims.refetch())

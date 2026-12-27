@@ -16,8 +16,18 @@
 //   colour.
 
 import { useId } from 'react'
+import {
+  hexPath,
+  hexPoints,
+  MEDAL_CX as CX,
+  MEDAL_CY as CY,
+  MEDAL_HEX_RATIO as HEX_RATIO,
+  MEDAL_VIEW_HEIGHT,
+  MEDAL_VIEW_WIDTH,
+} from '../../../components/medalHexagon'
+import { t } from '../../../i18n'
 import type { MedalIcon } from '../../utils/achievementBadge'
-import { eventTone, hashSeed } from '../../utils/achievementBadge'
+import { eventTone, hashSeed, medalTierName } from '../../utils/achievementBadge'
 import {
   getEventMedalStyle,
   MEDAL_TIER_STYLES,
@@ -29,39 +39,16 @@ export type AchievementState = 'earned' | 'locked'
 
 export interface AchievementBadgeProps {
   icon: MedalIcon
-  /** Dipakai untuk aria-label, bukan dirender. */
+  /** Used for the accessible name; the badge renders no visible text. */
   title: string
-  /** Milestone: tingkat 1..5 (Bronze..Onyx) → warna pangkat. */
+  /** Milestone: level 1..5 (Bronze..Onyx), selects the rank colour. */
   tierLevel?: number
-  /** Event: id untuk memilih tone + ornamen deterministik. */
+  /** Event: id that picks the tone and the deterministic emblem. */
   seed?: string
   state?: AchievementState
-  /** Lebar heksagon dalam px; tinggi dihitung dari rasio √3:2. */
+  /** Hexagon width in px; height follows the √3 : 2 ratio. Default 64, the honeycomb cell. */
   width?: number
   onSelect?: () => void
-}
-
-const HEX_RATIO = 54 / 46.8
-const CX = 23.4
-const CY = 27
-const COS30 = 0.8660254037844386
-
-// Computes the coordinates of the 6 corners of a pointy-top hexagon for a given
-// radius r
-function hexPoints(r: number, cx = CX, cy = CY): [number, number][] {
-  return [
-    [cx, cy - r],                  // 0: atas
-    [cx + r * COS30, cy - r * 0.5], // 1: kanan atas
-    [cx + r * COS30, cy + r * 0.5], // 2: kanan bawah
-    [cx, cy + r],                  // 3: bawah
-    [cx - r * COS30, cy + r * 0.5], // 4: kiri bawah
-    [cx - r * COS30, cy - r * 0.5], // 5: kiri atas
-  ]
-}
-
-function hexPath(r: number, cx = CX, cy = CY): string {
-  const p = hexPoints(r, cx, cy)
-  return `M${p[0][0].toFixed(2)} ${p[0][1].toFixed(2)} L${p[1][0].toFixed(2)} ${p[1][1].toFixed(2)} L${p[2][0].toFixed(2)} ${p[2][1].toFixed(2)} L${p[3][0].toFixed(2)} ${p[3][1].toFixed(2)} L${p[4][0].toFixed(2)} ${p[4][1].toFixed(2)} L${p[5][0].toFixed(2)} ${p[5][1].toFixed(2)} Z`
 }
 
 // ── Dimensional Event Seals (Procedural Geometric Emblems) ────────────────
@@ -396,7 +383,7 @@ export default function AchievementBadge({
   tierLevel,
   seed,
   state = 'earned',
-  width = 60,
+  width = 64,
   onSelect,
 }: AchievementBadgeProps) {
   const rawId = useId()
@@ -406,7 +393,7 @@ export default function AchievementBadge({
   const isMedal = !!tierLevel && tierLevel > 0
   const isEvent = !!seed && !isMedal
 
-  // Mendapatkan palet gaya metalik berdasarkan tier atau event
+  // Pick the metal style from the tier or the event tone
   let style: MedalTierStyle
   if (locked) {
     style = {
@@ -435,9 +422,17 @@ export default function AchievementBadge({
     style = UNKNOWN_MEDAL_STYLE
   }
 
+  // Accessible name: the title, the tier name for milestones (so a screen
+  // reader hears "Silver" as well), and "(locked)" for a locked medal.
+  const label = locked
+    ? t('legacy.achievement.lockedName', { title })
+    : isMedal
+      ? t('legacy.achievement.milestoneName', { title, tier: medalTierName(style.level) })
+      : title
+
   const height = Math.round(width * HEX_RATIO)
 
-  // Geometri cincin konsentris heksagon
+  // Concentric geometry rings of the hexagon
   const pOuter = hexPoints(26.2)
   const pathOuter = hexPath(26.2)
   const pathBevel = hexPath(22.8)
@@ -445,9 +440,9 @@ export default function AchievementBadge({
   const pathFace = hexPath(21.0)
   const pathInnerGroove = hexPath(19.4)
 
-  // Highlight facet atas (pantulan cahaya specular)
+  // Upper highlight facet (specular light reflection)
   const upperFacetPath = `M${pOuter[4][0].toFixed(2)} ${pOuter[4][1].toFixed(2)} L${pOuter[5][0].toFixed(2)} ${pOuter[5][1].toFixed(2)} L${pOuter[0][0].toFixed(2)} ${pOuter[0][1].toFixed(2)} L${pOuter[1][0].toFixed(2)} ${pOuter[1][1].toFixed(2)}`
-  // Shadow facet bawah (bayangan tebal bevel rim)
+  // Lower shadow facet (thick shadow of the rim bevel)
   const lowerFacetPath = `M${pOuter[1][0].toFixed(2)} ${pOuter[1][1].toFixed(2)} L${pOuter[2][0].toFixed(2)} ${pOuter[2][1].toFixed(2)} L${pOuter[3][0].toFixed(2)} ${pOuter[3][1].toFixed(2)} L${pOuter[4][0].toFixed(2)} ${pOuter[4][1].toFixed(2)}`
 
   // Inner face recessed shadow & highlight
@@ -456,11 +451,11 @@ export default function AchievementBadge({
 
   const innerSvg = (
     <svg
-      viewBox="0 0 46.8 54"
+      viewBox={`0 0 ${MEDAL_VIEW_WIDTH} ${MEDAL_VIEW_HEIGHT}`}
       width={width}
       height={height}
       role="img"
-      aria-label={locked ? `${title} (locked)` : title}
+      aria-label={label}
       style={{ display: 'block', overflow: 'visible' }}
     >
       <defs>
@@ -637,7 +632,7 @@ export default function AchievementBadge({
       <button
         type="button"
         onClick={onSelect}
-        aria-label={`View ${title} details`}
+        aria-label={t('legacy.achievement.viewDetails', { label })}
         className="medal-badge-btn cursor-pointer select-none rounded-lg hit44"
         style={{
           width,

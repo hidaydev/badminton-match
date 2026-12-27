@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { drawPostCanvas } from '../canvas-templates/template2/drawPostCanvas'
+import { POSTER_FONT_SPECS, loadPosterFonts } from '../canvas-templates/posterFonts'
 import { fakeImage, imageLabelOf, installRecordingContext } from '@/test/recordingContext'
 
 function newCanvas() {
@@ -81,5 +82,58 @@ describe('drawPostCanvas (template 2)', () => {
     expect(rec.images()).toEqual(['frame'])
     expect(rec.texts()).toHaveLength(0)
     expect(rec.callsOf('stroke')).toHaveLength(0)
+  })
+})
+
+describe('loadPosterFonts', () => {
+  const loadedAnton = { family: 'Anton' } as FontFace
+
+  it('asks the font set for the Anton face by its exact shorthand and resolves once it is loaded', async () => {
+    const requested: string[] = []
+    await loadPosterFonts({
+      load: async (spec) => {
+        requested.push(spec)
+        return [loadedAnton]
+      },
+    })
+
+    expect(POSTER_FONT_SPECS).toEqual(['400 190px Anton'])
+    expect(requested).toEqual(['400 190px Anton'])
+  })
+
+  it('does not resolve until the face has finished loading, so the draw comes after', async () => {
+    let finishAnton: (faces: FontFace[]) => void = () => undefined
+    const anton = new Promise<FontFace[]>((resolve) => {
+      finishAnton = resolve
+    })
+    const pending = loadPosterFonts({ load: () => anton })
+
+    let settled = false
+    const observed = pending.then(() => {
+      settled = true
+    })
+    await Promise.resolve()
+    expect(settled).toBe(false)
+
+    finishAnton([loadedAnton])
+    await observed
+    expect(settled).toBe(true)
+  })
+
+  it('rejects with the failure when a face cannot load, so an export never draws a fallback', async () => {
+    const failure = new Error('font request failed')
+    await expect(
+      loadPosterFonts({
+        load: async () => {
+          throw failure
+        },
+      }),
+    ).rejects.toBe(failure)
+  })
+
+  it('rejects naming the face when the font set has no @font-face for it', async () => {
+    await expect(loadPosterFonts({ load: async () => [] })).rejects.toThrow(
+      'Poster font did not load: 400 190px Anton',
+    )
   })
 })

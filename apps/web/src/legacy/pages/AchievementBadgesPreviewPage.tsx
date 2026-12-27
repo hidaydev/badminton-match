@@ -7,6 +7,8 @@ import { useState } from 'react'
 import AchievementBadge from '../components/ratings/AchievementBadge'
 import AchievementDetailModal from '../components/ratings/AchievementDetailModal'
 import MedalHoneycomb from '../components/ratings/MedalHoneycomb'
+import { TierBadge } from '../../components/TierBadge'
+import { TIER_CODES } from '../../components/tierLadder'
 import { MEDAL_TIER_NAMES } from '../config/achievements'
 import type { MedalIcon } from '../utils/achievementBadge'
 import type { AchievementRow } from '../queries/endpoints'
@@ -79,8 +81,8 @@ export default function AchievementBadgesPreviewPage() {
 
       {/* ── 1. Milestones by Tier ─────────────────────────────────── */}
       <section className="flex flex-col gap-3">
-        <h3 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
-          {t('legacy.badgesPreview.milestones')}</h3>
+        <h2 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
+          {t('legacy.badgesPreview.milestones')}</h2>
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border-subtle bg-surface px-5 py-5">
           {MEDAL_TIER_NAMES.map((name, i) => (
             <div key={name} className="flex flex-col items-center gap-1.5">
@@ -99,8 +101,8 @@ export default function AchievementBadgesPreviewPage() {
 
       {/* ── 2. All 9 Glyph Icons ───────────────────────────────────── */}
       <section className="flex flex-col gap-3">
-        <h3 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
-          {t('legacy.badgesPreview.icons')}</h3>
+        <h2 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
+          {t('legacy.badgesPreview.icons')}</h2>
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border-subtle bg-surface px-5 py-5">
           {ALL_MEDAL_ICONS.map((icon) => (
             <div key={icon} className="flex flex-col items-center gap-1.5">
@@ -119,8 +121,8 @@ export default function AchievementBadgesPreviewPage() {
 
       {/* ── 3. Event & Tournament Seals ─────────────────────────────── */}
       <section className="flex flex-col gap-3">
-        <h3 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
-          {t('legacy.badgesPreview.events')}</h3>
+        <h2 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
+          {t('legacy.badgesPreview.events')}</h2>
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border-subtle bg-surface px-5 py-5">
           {EVENT_SEEDS.map((seed) => (
             <div key={seed} className="flex flex-col items-center gap-1.5">
@@ -139,8 +141,8 @@ export default function AchievementBadgesPreviewPage() {
 
       {/* ── 4. Locked State ────────────────────────────────────────── */}
       <section className="flex flex-col gap-3">
-        <h3 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
-          {t('legacy.badgesPreview.locked')}</h3>
+        <h2 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
+          {t('legacy.badgesPreview.locked')}</h2>
         <div className="flex flex-wrap items-center gap-5 rounded-xl border border-border-subtle bg-surface px-5 py-5">
           <div className="flex flex-col items-center gap-1.5">
             <AchievementBadge
@@ -169,8 +171,8 @@ export default function AchievementBadgesPreviewPage() {
 
       {/* ── 5. Honeycomb Shelf Layout ───────────────────────────────── */}
       <section className="flex flex-col gap-3">
-        <h3 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
-          {t('legacy.badgesPreview.shelf')}</h3>
+        <h2 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
+          {t('legacy.badgesPreview.shelf')}</h2>
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-6">
           <MedalHoneycomb
             width={60}
@@ -193,7 +195,21 @@ export default function AchievementBadgesPreviewPage() {
         </div>
       </section>
 
-      {/* Detail Modal saat badge diklik */}
+      {/* ── 6. Tier Medals at List and Header Sizes ────────────────── */}
+      <section className="flex flex-col gap-3">
+        <h2 className="px-1 text-2xs font-semibold label-meta text-fg-dim">
+          {t('legacy.badgesPreview.tiers')}</h2>
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border-subtle bg-surface px-5 py-5">
+          {TIER_CODES.map((code) => (
+            <div key={code} className="flex flex-col items-center gap-2">
+              <TierBadge tier={code} size="md" />
+              <TierBadge tier={code} size="sm" />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Detail modal, opened when a medal is clicked */}
       <AchievementDetailModal
         achievement={selected}
         onClose={() => setSelected(null)}

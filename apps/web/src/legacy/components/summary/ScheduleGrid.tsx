@@ -259,8 +259,8 @@ export default function ScheduleGrid({
                           } ${teamIsDimmed ? 'opacity-30' : ''}`}
                         >
                           {ids.map((id, idx) => (
-                            <span key={idx} className="text-xs font-medium text-fg truncate max-w-full">
-                              <AnnotatedPlayerName name={name(id)} className="truncate" />
+                            <span key={idx} className="text-xs font-medium text-fg min-w-0 max-w-full break-words">
+                              <AnnotatedPlayerName name={name(id)} className="min-w-0 break-words" />
                             </span>
                           ))}
                         </button>

@@ -61,7 +61,7 @@ if (missing.length > 0) {
 
 // PWA-23: the canvas social export draws with these faces. A missing font does
 // not fail a build, it silently renders a different PNG offline.
-const requiredFonts = ['road-rage.ttf', 'edosz.ttf']
+const requiredFonts = ['fonts/anton.ttf', 'road-rage.ttf', 'edosz.ttf']
 const missingFonts = requiredFonts.filter(url => !precached.has(url))
 if (missingFonts.length > 0) {
   console.error('precache: the canvas export fonts are not precached:')

@@ -64,7 +64,7 @@ export default defineConfig({
         // The API shares this origin under /api: a navigation there (the OIDC
         // callback) must reach the server, never the cached app shell.
         navigateFallbackDenylist: [/^\/api\//],
-        globPatterns: ['**/*.{js,css,html,ico,svg,webmanifest}', 'logo-*.png', 'fonts/*.woff2', '*.ttf'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,webmanifest}', 'logo-*.png', 'fonts/*.woff2', 'fonts/*.ttf', '*.ttf'],
         // The manifest body is injected by vite-plugin-pwa itself; ignoring it
         // here keeps one precache entry instead of two.
         globIgnores: ['anniv-*.png', 'manifest.webmanifest'],

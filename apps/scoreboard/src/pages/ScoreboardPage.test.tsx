@@ -10,10 +10,10 @@ function renderPage(store: Record<string, string> = {}) {
 }
 
 const halfOf = (name: string) =>
-  screen.getByRole('button', { name: new RegExp(`^${name}, \\d+, tap to score$`) })
+  screen.getByRole('button', { name: new RegExp(`^${name}, \\d+, (game point, )?tap to score$`) })
 
 const scoreFaces = () =>
-  screen.getAllByRole('button', { name: /, \d+, tap to score$/ })
+  screen.getAllByRole('button', { name: /, \d+, (game point, )?tap to score$/ })
 
 beforeEach(() => {
   resetStorageStatus()

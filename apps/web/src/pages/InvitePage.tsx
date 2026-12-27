@@ -49,8 +49,9 @@ export default function InvitePage() {
   usePageTitle('invite.title')
   const { token = '' } = useParams<{ token: string }>()
   const navigate = useNavigate()
-  const { user, loading, loggingIn, login, refreshMemberships } = useAuth()
+  const { user, loading, loggingIn, login, logout, refreshMemberships } = useAuth()
   const [accepting, setAccepting] = useState(false)
+  const [switching, setSwitching] = useState(false)
   const [accepted, setAccepted] = useState<CommunityRole | null>(null)
   const [slug, setSlug] = useState<string | null>(null)
   const [error, setError] = useState<MessageKey | null>(null)
@@ -76,9 +77,25 @@ export default function InvitePage() {
     }
   }
 
+  // Signing out returns the card to its signed-out state, whose sign-in button
+  // comes back to this invitation. The title already sits in the card's h1, so
+  // the top bar carries only the back control.
+  const switchAccount = async () => {
+    setSwitching(true)
+    setError(null)
+    try {
+      await logout()
+    } catch {
+      // The session is still open, so the card stays on the same account and a
+      // second tap retries. The message says so instead of failing silently.
+      setError('invite.error.signOut')
+    } finally {
+      setSwitching(false)
+    }
+  }
+
   const topBar = (
     <TopBar
-      title={t('invite.title')}
       onBack={() => (window.history.length <= 1 ? navigate('/') : navigate(-1))}
     />
   )
@@ -93,6 +110,8 @@ export default function InvitePage() {
           className="flex-1 flex items-center justify-center px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))]"
         >
           <div className="w-full max-w-sm">
+            {/* The title is not drawn while loading, but the page still names itself. */}
+            <h1 className="sr-only">{t('invite.title')}</h1>
             <LoadingState label={t('app.loading')} />
           </div>
         </main>
@@ -162,6 +181,17 @@ export default function InvitePage() {
                 {slug === null ? t('nav.home') : t('invite.open')}
               </ButtonLink>
             </div>
+          )}
+
+          {accepted === null && (
+            <Button
+              variant="ghost"
+              className="mt-2 w-full"
+              onClick={() => switchAccount()}
+              disabled={accepting || switching}
+            >
+              {t('invite.switchAccount')}
+            </Button>
           )}
 
           {error !== null && (

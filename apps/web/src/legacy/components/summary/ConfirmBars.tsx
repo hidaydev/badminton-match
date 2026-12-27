@@ -2,6 +2,7 @@ import type { Player, ScheduleSlot } from '../../types'
 import type { SwapTarget, TeamSwapTarget } from '../../utils/swap'
 import type { SlotSwapTarget } from '../../utils/slotSwap'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
+import { BOTTOM_BAR_CHROME } from '@/components/bottomBar'
 import { Card } from '@/components/Card'
 import Icon from '@/components/Icon'
 import { Spinner } from '@/components/Spinner'
@@ -38,7 +39,7 @@ function ConfirmActionBar({
   const c = TONE_MAP[tone]
   useEscapeKey(onCancel)
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-overlay bg-ground/95 backdrop-blur-sm border-t border-border-subtle px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className={BOTTOM_BAR_CHROME}>
       <div className="max-w-3xl mx-auto">
         <Card padding="sm" radius="xl" className="border-border flex flex-col gap-3">
           {children}

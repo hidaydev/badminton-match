@@ -39,11 +39,26 @@ export const ScoreboardSide = memo(function ScoreboardSide({
     : side === 'red'
       ? ' pl-[env(safe-area-inset-left)]'
       : ' pr-[env(safe-area-inset-right)]'
-  const headerHorizontalPadding = isPortrait
-    ? 'px-4'
+  const gamePointTop = isPortrait && safeTop
+    ? 'top-[calc(0.5rem+env(safe-area-inset-top))]'
+    : 'top-2'
+  const gamePointSide = isPortrait
+    ? 'right-4'
     : side === 'red'
-      ? 'pl-[calc(1rem+env(safe-area-inset-left))] pr-4'
-      : 'pl-4 pr-[calc(1rem+env(safe-area-inset-right))]'
+      ? 'left-[calc(1rem+env(safe-area-inset-left))]'
+      : 'right-[calc(1rem+env(safe-area-inset-right))]'
+  // The game-point badge sits 1rem in from its outer edge and is about 2.1rem
+  // wide. A game-point half reserves 3.5rem on both sides, so the name stays
+  // centred and a long name truncates before it reaches the badge.
+  const headerHorizontalPadding = isPortrait
+    ? (isGamePoint ? 'px-14' : 'px-4')
+    : side === 'red'
+      ? (isGamePoint
+        ? 'pl-[calc(3.5rem+env(safe-area-inset-left))] pr-14'
+        : 'pl-[calc(1rem+env(safe-area-inset-left))] pr-4')
+      : (isGamePoint
+        ? 'pl-14 pr-[calc(3.5rem+env(safe-area-inset-right))]'
+        : 'pl-4 pr-[calc(1rem+env(safe-area-inset-right))]')
 
   return (
     <div
@@ -58,7 +73,7 @@ export const ScoreboardSide = memo(function ScoreboardSide({
               aria-hidden="true"
               className="w-2 h-2 rounded-full bg-white shrink-0"
             />
-            <span className="sr-only">Serving</span>
+            <span className="sr-only">{labels.serving}</span>
           </>
         )}
         {isOverlay ? (
@@ -94,18 +109,24 @@ export const ScoreboardSide = memo(function ScoreboardSide({
             className="pointer-events-auto inline-flex items-center justify-center min-h-11 min-w-11 px-2 uppercase font-bold border-b border-transparent transition-colors text-center max-w-full truncate focus-ring cursor-text hover:border-white/25 text-white"
             style={{ fontSize: 'clamp(0.7rem,2vmax,1rem)', letterSpacing: '0.18em' }}
           >
-            {displayName}
+            {/* truncate on the flex button itself does not ellipsize its bare text
+                child; the block span is what takes the ellipsis. */}
+            <span className="block truncate">{displayName}</span>
           </button>
         )}
-        {isGamePoint && (
-          <span
-            aria-hidden="true"
-            className="rounded-full bg-black/35 border border-white/25 px-2 py-0.5 text-2xs font-mono font-bold uppercase tracking-wider text-white shrink-0"
-          >
-            GP
-          </span>
-        )}
       </div>
+
+      {/* Game point sits in the outer top corner, outside the name row, so a
+          long name keeps its centre and the badge never shifts it. The corner
+          mirrors the safe-area padding the header uses for each half. */}
+      {isGamePoint && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute ${gamePointTop} ${gamePointSide} rounded-lg bg-black/40 border border-white/35 px-2 py-1 text-xs font-mono font-bold uppercase leading-none tracking-wider text-white`}
+        >
+          GP
+        </span>
+      )}
 
       {/* Score face. This is a real button rather than a role="button" wrapper:
           it is the only control that adds a point, so keydown from the name
@@ -114,7 +135,7 @@ export const ScoreboardSide = memo(function ScoreboardSide({
         type="button"
         onClick={onScore}
         disabled={readOnly}
-        aria-label={labels.score(displayName, score)}
+        aria-label={labels.score(displayName, score, isGamePoint)}
         className={`score-face w-full flex-1 flex flex-col items-center justify-center duration-75 ${readOnly ? 'cursor-default' : 'cursor-pointer active:brightness-125'}`}
         style={{ transitionProperty: 'filter' }}
       >

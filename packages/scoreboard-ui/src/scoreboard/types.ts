@@ -8,7 +8,10 @@ export interface SideLabels {
   teamName: string
   decrease: string
   tapToScore: string
-  score: (displayName: string, score: number) => string
+  /** Announced next to the team name while this side is serving. */
+  serving: string
+  /** Name of the score button. `gamePoint` is true while this side is on game point. */
+  score: (displayName: string, score: number, gamePoint?: boolean) => string
 }
 
 /**

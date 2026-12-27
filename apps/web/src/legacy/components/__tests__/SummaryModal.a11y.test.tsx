@@ -81,6 +81,16 @@ describe('SummaryModal a11y wiring', () => {
     expect(region).not.toHaveAttribute('aria-modal')
   })
 
+  // The shared page shows the session title in its sticky top bar, so the
+  // heading inside the sheet is the page's only h1 and is hidden visually to
+  // avoid showing the title twice.
+  it('keeps the session title as a visually hidden h1 when it is the page', () => {
+    renderModal({ standalone: true, title: 'Sabtu Pagi' })
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Sabtu Pagi' })
+    expect(heading).toHaveClass('sr-only')
+  })
+
   it('shows the points, not the set count, in a single-set format', () => {
     renderModal({
       playedGames: ['0-0'],

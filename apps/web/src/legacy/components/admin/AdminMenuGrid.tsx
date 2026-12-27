@@ -3,16 +3,18 @@
 // community admins only; a host gets sessions and tournaments.
 import { useNavigate } from '../../router'
 import { useAdmin } from '../../context/AdminContext'
+import { t } from '@/i18n'
+import type { MessageKey } from '@/i18n/en'
 import Icon, { type IconName } from '../../../components/Icon'
 import { Card } from '../../../components/Card'
 
-type Item = { icon: IconName; label: string; desc: string; to: string; adminOnly?: boolean }
+type Item = { icon: IconName; label: MessageKey; desc: MessageKey; to: string; adminOnly?: boolean }
 
 const ITEMS: Item[] = [
-  { icon: 'unlock', label: 'Unlock Session', desc: 'Unlock & delete sessions', to: '/admin/sessions' },
-  { icon: 'tournament', label: 'Tournament', desc: 'Delete tournaments', to: '/admin/tournaments' },
-  { icon: 'ratings', label: 'Ratings', desc: 'Ingest, revert, rebuild', to: '/admin/ratings', adminOnly: true },
-  { icon: 'admin', label: 'Settings', desc: 'Members, invites, join requests', to: '/settings', adminOnly: true },
+  { icon: 'unlock', label: 'admin.menu.unlock', desc: 'admin.menu.unlockDesc', to: '/admin/sessions' },
+  { icon: 'tournament', label: 'admin.menu.tournament', desc: 'admin.menu.tournamentDesc', to: '/admin/tournaments' },
+  { icon: 'ratings', label: 'admin.menu.ratings', desc: 'admin.menu.ratingsDesc', to: '/admin/ratings', adminOnly: true },
+  { icon: 'admin', label: 'admin.menu.settings', desc: 'admin.menu.settingsDesc', to: '/settings', adminOnly: true },
 ]
 
 export default function AdminMenuGrid() {
@@ -33,8 +35,8 @@ export default function AdminMenuGrid() {
             <div className="flex items-center gap-3 min-w-0">
               <Icon name={it.icon} size={18} className="text-fg-dim shrink-0" />
               <div className="flex flex-col min-w-0">
-                <span className="text-sm font-medium text-fg leading-snug">{it.label}</span>
-                <span className="text-xs text-fg-dim leading-snug truncate">{it.desc}</span>
+                <span className="text-sm font-medium text-fg leading-snug">{t(it.label)}</span>
+                <span className="text-xs text-fg-dim leading-snug truncate">{t(it.desc)}</span>
               </div>
             </div>
             <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />

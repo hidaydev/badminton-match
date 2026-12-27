@@ -31,8 +31,10 @@ const VARIANT: Record<TabVariant, (active: boolean) => string> = {
         ? 'bg-elevated text-fg border border-border shadow-sm'
         : 'text-fg-dim border border-transparent hover:text-fg'
     }`,
+  // Centered inside its share of the strip: the rule spans the whole tab, so the
+  // label must sit in the middle of it, not at the start.
   underline: (active) =>
-    `focus-ring inline-flex min-h-11 items-center text-sm font-semibold border-b-2 transition-colors ${
+    `focus-ring inline-flex min-h-11 items-center justify-center text-center text-sm font-semibold border-b-2 transition-colors ${
       active ? 'text-fg border-accent' : 'text-fg-dim border-transparent hover:text-fg'
     }`,
 }

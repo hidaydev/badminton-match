@@ -1,4 +1,6 @@
 // src/components/ratings/CareerStats.tsx — player career stats.
+// Points breakdown lives in its own section on the rating page; these rows only
+// describe what the player did, not what it was worth.
 import { useState } from 'react'
 import { Link } from '../../router'
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
@@ -13,7 +15,7 @@ const PAGE_SIZE_COMPACT = 5
 function PairRow({ name, wins, losses, count }: { name: string; wins: number; losses: number; count: number }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 border-b border-border-subtle/50 last:border-0">
-      <span className="text-xs text-fg truncate min-w-0 font-medium">
+      <span className="min-w-0 flex-1 break-words text-xs font-medium text-fg">
         <AnnotatedPlayerName name={name} />
       </span>
       <div className="flex items-center gap-1.5 font-mono text-2xs shrink-0 tabular-nums">
@@ -25,11 +27,7 @@ function PairRow({ name, wins, losses, count }: { name: string; wins: number; lo
   )
 }
 
-export default function CareerStats({ stats, countedPoints }: {
-  stats: PlayerStats
-  // source_id (session share_code) -> points contributed to ranking.
-  countedPoints?: Map<string, number>
-}) {
+export default function CareerStats({ stats }: { stats: PlayerStats }) {
   const tWinRate = stats.tournamentStats.gamesPlayed > 0
     ? Math.round((stats.tournamentStats.wins / stats.tournamentStats.gamesPlayed) * 100)
     : 0
@@ -54,42 +52,30 @@ export default function CareerStats({ stats, countedPoints }: {
               </p>
             </div>
             <div className="divide-y divide-border-subtle">
-              {stats.sessions.slice(safePage * PAGE_SIZE_COMPACT, (safePage + 1) * PAGE_SIZE_COMPACT).map((s) => {
-                const pts = s.share_code ? countedPoints?.get(s.share_code) : undefined
-                const counted = pts !== undefined
-                return (
-                  <Link
-                    key={s.id}
-                    to={`/s/${s.id}`}
-                    className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className={s.absent ? 'text-sm text-fg-dim line-through truncate font-medium' : 'text-sm text-fg truncate font-medium'}>
-                        {s.title || s.date}
-                      </p>
-                      <p className="mt-0.5 text-2xs font-mono text-fg-dim tabular-nums">
-                        {s.date.split('-').reverse().join('-')}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {counted && (
-                        <span
-                          className="text-2xs font-mono text-accent bg-accent/10 border border-accent/30 rounded-lg px-1.5 py-0.5 font-bold tabular-nums"
-                          title={`Rank points contributed: +${Math.round(pts).toLocaleString('en-US')}`}
-                        >
-                          {t('legacy.career.rankPoints', { points: Math.round(pts).toLocaleString('en-US') })}
-                        </span>
-                      )}
-                      {s.absent && (
-                        <span className="text-2xs font-sans text-fg-dim bg-elevated px-1.5 py-0.5 rounded-lg border border-border-subtle">
-                          {t('career.absent')}
-                        </span>
-                      )}
-                      <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
-                    </div>
-                  </Link>
-                )
-              })}
+              {stats.sessions.slice(safePage * PAGE_SIZE_COMPACT, (safePage + 1) * PAGE_SIZE_COMPACT).map((s) => (
+                <Link
+                  key={s.id}
+                  to={`/s/${s.id}`}
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className={s.absent ? 'text-sm text-fg-dim line-through line-clamp-2 break-words font-medium' : 'text-sm text-fg line-clamp-2 break-words font-medium'}>
+                      {s.title || s.date}
+                    </p>
+                    <p className="mt-0.5 text-2xs font-mono text-fg-dim tabular-nums">
+                      {s.date.split('-').reverse().join('-')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {s.absent && (
+                      <span className="text-2xs font-sans text-fg-dim bg-elevated px-1.5 py-0.5 rounded-lg border border-border-subtle">
+                        {t('career.absent')}
+                      </span>
+                    )}
+                    <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                  </div>
+                </Link>
+              ))}
             </div>
           </Card>
 
@@ -185,12 +171,13 @@ export default function CareerStats({ stats, countedPoints }: {
                   {tournaments
                     .slice(safeTournamentsPage * PAGE_SIZE_COMPACT, (safeTournamentsPage + 1) * PAGE_SIZE_COMPACT)
                     .map((tItem) => {
-                      const tPts = tItem.share_code ? countedPoints?.get(tItem.share_code) : undefined
+                      // The route key is the tournament id, the same key the points breakdown uses.
+                      const tournamentId = tItem.id ?? ''
                       const rowContent = (
                         <>
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm text-fg font-medium truncate">{tItem.name}</p>
-                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-2xs text-fg-dim tabular-nums">
+                            <p className="text-sm text-fg font-medium line-clamp-2 break-words">{tItem.name}</p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-2xs text-fg-dim tabular-nums">
                               <span>{tItem.date.split('-').reverse().join('-')}</span>
                               <span aria-hidden="true">·</span>
                               <span className="text-success font-semibold">{t('legacy.career.winsShort', { wins: tItem.wins })}</span>
@@ -199,23 +186,17 @@ export default function CareerStats({ stats, countedPoints }: {
                               <span>{tItem.games} {t('career.games')}</span>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {tPts !== undefined && (
-                              <span
-                                className="text-2xs font-mono text-accent bg-accent/10 border border-accent/30 rounded-lg px-1.5 py-0.5 font-bold tabular-nums"
-                                title={`Rank points contributed: +${Math.round(tPts).toLocaleString('en-US')}`}
-                              >
-                                {t('legacy.career.rankPoints', { points: Math.round(tPts).toLocaleString('en-US') })}
-                              </span>
-                            )}
-                            {tItem.share_code && <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />}
-                          </div>
+                          {tournamentId !== '' && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                            </div>
+                          )}
                         </>
                       )
-                      return tItem.share_code ? (
+                      return tournamentId !== '' ? (
                         <Link
-                          key={tItem.share_code}
-                          to={`/tournaments/${tItem.share_code}`}
+                          key={tournamentId}
+                          to={`/tournaments/${tournamentId}`}
                           className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
                         >
                           {rowContent}

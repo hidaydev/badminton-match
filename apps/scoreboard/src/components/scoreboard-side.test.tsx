@@ -83,6 +83,17 @@ describe('ScoreboardSide', () => {
     expect(label).toHaveClass('sr-only')
   })
 
+  it('takes the serving announcement from the labels, not from a fixed English string', () => {
+    render(
+      <ScoreboardSide
+        {...props({ isServing: true, labels: { ...SCOREBOARD_LABELS.red, serving: 'Sedang servis' } })}
+      />,
+    )
+
+    expect(screen.getByText('Sedang servis')).toHaveClass('sr-only')
+    expect(screen.queryByText('Serving')).toBeNull()
+  })
+
   it('applies portrait and landscape safe-area padding cleanly', () => {
     const { container, rerender } = render(<ScoreboardSide {...props({ orientation: 'portrait' })} />)
     expect(container.firstElementChild?.className).not.toContain('safe-area-inset-left')
