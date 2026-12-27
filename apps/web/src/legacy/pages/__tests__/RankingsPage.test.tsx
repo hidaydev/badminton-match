@@ -29,12 +29,22 @@ function SearchProbe() {
   return <span data-testid="search">{useLocation().search}</span>
 }
 
-function renderRankings() {
+// Three full pages at PAGE_SIZE 20, so paging has somewhere to go.
+const manyRows: ApiRankRow[] = Array.from({ length: 45 }, (_, i) => ({
+  rank: i + 1,
+  playerId: `q${i + 1}`,
+  name: `Player ${String(i + 1).padStart(2, '0')}`,
+  tier: 'C',
+  points: 1000 - i,
+  games: 5,
+}))
+
+function renderRankings(path = '/c/acme/rankings') {
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/c/acme/rankings']}>
+      <MemoryRouter initialEntries={[path]}>
         <LegacySlugProvider slug="acme">
           <Routes>
             <Route
@@ -86,6 +96,51 @@ describe('RankingsPage', () => {
     expect(tierChip).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByPlaceholderText(t('rankings.searchTier', { tier: 'A+' }))).toBeInTheDocument()
     expect(screen.getByTestId('search')).toHaveTextContent('tier=A%2B')
+  })
+
+  it('keeps the page in the URL, so Back from a player detail returns to the same page', async () => {
+    mockFetch({
+      [BOARD]: () => ({
+        body: { windowWeeks: 12, bestN: 5, minSessions: 0, asOf: '2026-11-08', items: manyRows },
+      }),
+    })
+
+    renderRankings()
+    expect(await screen.findByText('Player 01')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: t('common.next') }))
+
+    expect(screen.getByText('Player 21')).toBeInTheDocument()
+    expect(screen.queryByText('Player 01')).not.toBeInTheDocument()
+    expect(screen.getByTestId('search')).toHaveTextContent('page=2')
+  })
+
+  it('shows the page named in the URL, which is what Back restores', async () => {
+    mockFetch({
+      [BOARD]: () => ({
+        body: { windowWeeks: 12, bestN: 5, minSessions: 0, asOf: '2026-11-08', items: manyRows },
+      }),
+    })
+
+    renderRankings('/c/acme/rankings?page=3')
+
+    expect(await screen.findByText('Player 41')).toBeInTheDocument()
+    expect(screen.queryByText('Player 21')).not.toBeInTheDocument()
+  })
+
+  it('starts a new search on the first page', async () => {
+    mockFetch({
+      [BOARD]: () => ({
+        body: { windowWeeks: 12, bestN: 5, minSessions: 0, asOf: '2026-11-08', items: manyRows },
+      }),
+    })
+
+    renderRankings('/c/acme/rankings?page=3')
+    expect(await screen.findByText('Player 41')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText(t('rankings.searchAll')), { target: { value: 'Player 4' } })
+
+    expect(screen.getByTestId('search')).not.toHaveTextContent('page=')
   })
 
   it('gives tied rows the same intra-tier rank while their global rank stays apart', async () => {

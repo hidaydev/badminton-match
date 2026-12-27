@@ -60,25 +60,40 @@ export default function RankingsPage() {
   const myPlayer = useMyPlayer(community?.current?.slug ?? null)
 
   const selectedTier = searchParams.get('tier') || 'all'
+  // The page lives in the URL (1-based, `?page=2`), so Back from a player's
+  // detail returns to the same page instead of the first one.
+  const pageParam = Number.parseInt(searchParams.get('page') ?? '', 10)
+  const page = Number.isFinite(pageParam) && pageParam > 1 ? pageParam - 1 : 0
   const [query, setQuery] = useState('')
-  const [page, setPage] = useState(0)
   const q = query.trim().toLowerCase()
-  const [filterKey, setFilterKey] = useState(`${selectedTier}|${q}`)
 
-  const currentFilterKey = `${selectedTier}|${q}`
-  if (filterKey !== currentFilterKey) {
-    setFilterKey(currentFilterKey)
-    setPage(0)
+  // Replaces the entry in place: paging must not push history entries, or Back
+  // from a detail page would step through pages instead of leaving the list.
+  const updateParams = (edit: (next: URLSearchParams) => void) => {
+    const next = new URLSearchParams(searchParams)
+    edit(next)
+    setSearchParams(next, { replace: true })
   }
 
   const handleTierChange = (tier: string) => {
-    const next = new URLSearchParams(searchParams)
-    if (tier === 'all') {
-      next.delete('tier')
-    } else {
-      next.set('tier', tier)
+    updateParams((next) => {
+      if (tier === 'all') {
+        next.delete('tier')
+      } else {
+        next.set('tier', tier)
+      }
+      next.delete('page')
+    })
+  }
+
+  const handleQueryChange = (value: string) => {
+    setQuery(value)
+    // A new search starts again on its first page.
+    if (searchParams.has('page')) {
+      updateParams((next) => {
+        next.delete('page')
+      })
     }
-    setSearchParams(next, { replace: true })
   }
 
   // Fetch all active players in 12-week window (min_sessions=0).
@@ -132,7 +147,13 @@ export default function RankingsPage() {
   const pageRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
 
   const goToPage = (nextPage: number) => {
-    setPage(nextPage)
+    updateParams((next) => {
+      if (nextPage === 0) {
+        next.delete('page')
+      } else {
+        next.set('page', String(nextPage + 1))
+      }
+    })
     if (typeof listTopRef.current?.scrollIntoView === 'function') {
       listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }
@@ -206,7 +227,7 @@ export default function RankingsPage() {
             id={searchId}
             containerClassName="flex-1 min-w-0"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => handleQueryChange(e.target.value)}
             placeholder={selectedTier === 'all' ? t('rankings.searchAll') : t('rankings.searchTier', { tier: selectedTier })}
           />
           {myRowIndex >= 0 && (
@@ -306,7 +327,10 @@ export default function RankingsPage() {
                     size="sm"
                     onClick={() => {
                       setQuery('')
-                      if (selectedTier !== 'all') handleTierChange('all')
+                      updateParams((next) => {
+                        next.delete('tier')
+                        next.delete('page')
+                      })
                     }}
                   >
                     {t('legacy.clear')}
