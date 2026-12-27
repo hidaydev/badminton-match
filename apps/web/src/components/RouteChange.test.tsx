@@ -14,6 +14,22 @@ function Screen({ title }: { title: string }) {
   )
 }
 
+function Search() {
+  const navigate = useNavigate()
+  return (
+    <main>
+      <h1>Players</h1>
+      <input aria-label="Search" />
+      <button type="button" onClick={() => navigate('?q=Ani', { replace: true })}>
+        search
+      </button>
+      <button type="button" onClick={() => navigate('/elsewhere', { replace: true })}>
+        replace elsewhere
+      </button>
+    </main>
+  )
+}
+
 function Nav() {
   const navigate = useNavigate()
   return (
@@ -88,6 +104,44 @@ describe('RouteChange', () => {
     fireEvent.click(screen.getByRole('button', { name: 'back' }))
 
     expect(scrollTo).toHaveBeenCalledWith(0, 240)
+  })
+
+  // Players search writes the query with a replace after a debounce. Moving
+  // focus then closes the mobile keyboard after the first keystroke.
+  it('keeps focus and scroll on the same screen when a replace only changes the query', () => {
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <RouteChange />
+        <Routes>
+          <Route path="*" element={<Search />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const input = screen.getByRole('textbox', { name: 'Search' })
+    input.focus()
+    scrollTo.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'search' }))
+
+    expect(document.activeElement).toBe(input)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('still moves focus to the screen when a replace lands on another path', () => {
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <RouteChange />
+        <Routes>
+          <Route path="*" element={<Search />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const input = screen.getByRole('textbox', { name: 'Search' })
+    input.focus()
+
+    fireEvent.click(screen.getByRole('button', { name: 'replace elsewhere' }))
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Players' }))
   })
 
   it('falls back to the layout main when the screen has no heading', () => {

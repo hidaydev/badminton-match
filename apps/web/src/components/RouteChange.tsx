@@ -38,6 +38,9 @@ export function RouteChange() {
   // is what keeps a Back from a short screen landing at the wrong row.
   const departure = useRef<number | null>(null)
   const first = useRef(true)
+  // The path of the screen on display, so a replace that only changes the query
+  // can be told apart from a move to another screen.
+  const screenPath = useRef(location.pathname)
 
   // Track the offset of the entry currently on screen. The cleanup runs when
   // the key changes, before the next effect, so it records where the user was
@@ -82,6 +85,8 @@ export function RouteChange() {
   }, [location.key])
 
   useEffect(() => {
+    const samePath = screenPath.current === location.pathname
+    screenPath.current = location.pathname
     // The first render is a page load, not a navigation: the browser's own
     // restoration decides where to land, and moving focus then would skip the
     // skip link before anyone could use it.
@@ -89,12 +94,16 @@ export function RouteChange() {
       first.current = false
       return
     }
+    // A replace onto the same path is the same screen with a new query, such as
+    // the debounced Players search. Scrolling or moving focus there would take
+    // focus off the search field and close the mobile keyboard after one letter.
+    if (navigation === 'REPLACE' && samePath) return
     window.scrollTo(0, navigation === 'POP' ? offsets.get(location.key) ?? 0 : 0)
     const target = focusTarget()
     if (target === null) return
     target.setAttribute('tabindex', '-1')
     target.focus({ preventScroll: true })
-  }, [location.key, navigation])
+  }, [location.key, location.pathname, navigation])
 
   return null
 }

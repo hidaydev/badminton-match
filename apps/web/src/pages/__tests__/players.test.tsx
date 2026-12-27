@@ -287,10 +287,13 @@ describe('players', () => {
     renderAt('/c/acme/players')
 
     const search = await screen.findByLabelText(t('players.search'))
+    search.focus()
     fireEvent.change(search, { target: { value: 'Ani' } })
 
     expect(await screen.findByRole('link', { name: /Anita/ })).toBeInTheDocument()
     expect(window.location.search).toBe('?q=Ani')
+    // The debounced URL write must not move focus: a focus change closes the mobile keyboard mid-search.
+    expect(search).toHaveFocus()
   })
 
   it('wraps a long player name onto a second line instead of cutting it to an ellipsis', async () => {
