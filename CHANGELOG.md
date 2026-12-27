@@ -5,6 +5,16 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.8.0] - 2026-12-27
+
+### Added
+- feat(scoreboard): redesign kiosk UI with portrait split and high-contrast controls (d4912bb; apps/scoreboard/src/components/ErrorBoundary.tsx, apps/scoreboard/src/components/InstallModal.tsx, apps/scoreboard/src/components/UpdatePrompt.tsx (+13 more))
+- feat(ui): redesign mobile-first Majadu v4.1 web interface (99b4c86; apps/web/index.html, apps/web/src/App.tsx, apps/web/src/community/DirectoryList.tsx (+122 more))
+
+### Changed
+- test(e2e): update linux visual baselines for v4.1 redesign (193ccc1; e2e/__screenshots__/linux/community-desktop.png, e2e/__screenshots__/linux/community-iphone-17.png, e2e/__screenshots__/linux/community-poco-f5.png (+38 more))
+- test(e2e): update darwin visual baselines and add v4.1 redesign assertions (f0c675c; e2e/__screenshots__/darwin/community-desktop.png, e2e/__screenshots__/darwin/community-iphone-17.png, e2e/__screenshots__/darwin/community-poco-f5.png (+39 more))
+
 ## [2.7.1] - 2026-12-27
 
 ### Fixed
