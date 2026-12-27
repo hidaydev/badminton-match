@@ -37,17 +37,10 @@ export default function AchievementDetailModal({
     )
   }
 
-  const tierSummary = isEvent
-    ? t('legacy.achievement.tournamentMedal')
-    : isMilestone
-      ? t('legacy.achievement.tierPill', { tier: medalTierName(tierLevel), level: tierLevel, total: thresholds.length })
-      : t('legacy.achievement.achievement')
-
   return (
     <Overlay
       onClose={onClose}
       title={a.title}
-      description={<span className="text-2xs font-mono font-medium tabular-nums">{tierSummary}</span>}
       closeLabel={t('common.close')}
       footer={
         <Button variant="secondary" className="w-full" onClick={onClose}>
@@ -68,7 +61,7 @@ export default function AchievementDetailModal({
             />
           </div>
 
-          {a.detail && (
+          {a.detail && !isEvent && (
             <p className="mt-3 text-xs font-mono font-semibold text-accent tabular-nums">
               {a.detail}
             </p>
@@ -84,17 +77,10 @@ export default function AchievementDetailModal({
         {/* Matte Milestone Ladder */}
         {isMilestone && (
           <div className="flex flex-col gap-3 border-t border-border-subtle py-4">
-            <div className="flex items-center justify-between text-2xs font-mono text-fg-dim tabular-nums">
-              <span>{t('legacy.achievement.milestoneLadder')}</span>
-              <span className="text-fg font-semibold">
-                {t('legacy.achievement.completed', { level: tierLevel, total: thresholds.length })}
-              </span>
-            </div>
-
             <div className="relative pt-1">
               {thresholds.length > 1 && (
                 <div
-                  className="pointer-events-none absolute top-4 -translate-y-1/2 h-0.5 bg-border-subtle"
+                  className="pointer-events-none absolute top-[22px] h-0.5 bg-border-subtle"
                   style={{
                     left: `calc(50% / ${thresholds.length})`,
                     right: `calc(50% / ${thresholds.length})`,
@@ -129,17 +115,18 @@ export default function AchievementDetailModal({
                       className="flex flex-col items-center gap-1 px-0.5"
                       aria-label={`${tierName} ${label}`}
                     >
-                      <span
-                        className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border text-2xs font-mono font-bold tabular-nums ${
-                          isCurrent
-                            ? 'border-accent bg-accent text-ground'
-                            : achieved
-                              ? 'border-accent/60 bg-elevated text-accent'
-                              : 'border-border-subtle bg-elevated text-fg-dim'
-                        }`}
-                      >
-                        {level}
-                      </span>
+                      <div className="relative z-10">
+                        <AchievementBadge
+                          icon={medalIcon(a.key)}
+                          tierLevel={level}
+                          title={`${tierName} ${label}`}
+                          state={achieved ? 'earned' : 'locked'}
+                          width={44}
+                        />
+                        {isCurrent && (
+                          <div className="absolute -bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-accent ring-2 ring-surface" />
+                        )}
+                      </div>
                       <span className={`text-2xs leading-none ${achieved ? 'text-fg' : 'text-fg-dim'}`}>
                         {tierName}
                       </span>
@@ -184,7 +171,7 @@ export default function AchievementDetailModal({
         )}
 
         {/* Metadata rows */}
-        {(a.earnedAt || seed) && (
+        {a.earnedAt && (
           <dl className="divide-y divide-border-subtle border-t border-border-subtle text-xs">
             {a.earnedAt && (
               <div className="flex items-center justify-between gap-3 py-2.5">
@@ -192,12 +179,6 @@ export default function AchievementDetailModal({
                 <dd className="font-mono font-medium text-fg tabular-nums">
                   {a.earnedAt.slice(0, 10).split('-').reverse().join('-')}
                 </dd>
-              </div>
-            )}
-            {seed && (
-              <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-fg-dim">{t('legacy.achievement.tournamentId')}</dt>
-                <dd className="font-mono text-2xs text-fg-dim truncate">{seed}</dd>
               </div>
             )}
           </dl>

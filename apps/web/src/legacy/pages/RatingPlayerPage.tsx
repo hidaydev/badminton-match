@@ -25,9 +25,9 @@ import { EmptyState } from '../../components/EmptyState'
 import { ErrorText } from '../../components/ErrorText'
 import { LoadingState } from '../../components/LoadingState'
 import { PaginationBar } from '../../components/PaginationBar'
+import Icon from '../../components/Icon'
 
 const MATCHES_PER_PAGE = 5
-const BREAKDOWN_PER_PAGE = 5
 
 /** Human label for a points entry kind: a session, a tournament format, or anything else. */
 function pointsKindLabel(kind: string): string {
@@ -51,14 +51,14 @@ export default function RatingPlayerPage() {
   } = usePlayerRankPoints(playerId)
   const [prevPlayerId, setPrevPlayerId] = useState(playerId)
   const [matchesPage, setMatchesPage] = useState(0)
-  const [breakdownPage, setBreakdownPage] = useState(0)
+  const [breakdownOpen, setBreakdownOpen] = useState(false)
   const [selectedAchievement, setSelectedAchievement] = useState<AchievementRow | null>(null)
   const globalAmbiguous = useAmbiguousNames()
 
   if (prevPlayerId !== playerId) {
     setPrevPlayerId(playerId)
     setMatchesPage(0)
-    setBreakdownPage(0)
+    setBreakdownOpen(false)
     setSelectedAchievement(null)
   }
 
@@ -101,12 +101,6 @@ export default function RatingPlayerPage() {
   const winRate = games > 0 ? Math.round((wins / games) * 100) : 0
 
   const breakdown = rankRow?.breakdown ?? []
-  const breakdownTotalPages = Math.max(1, Math.ceil(breakdown.length / BREAKDOWN_PER_PAGE))
-  const safeBreakdownPage = Math.min(breakdownPage, breakdownTotalPages - 1)
-  const pageBreakdown = breakdown.slice(
-    safeBreakdownPage * BREAKDOWN_PER_PAGE,
-    (safeBreakdownPage + 1) * BREAKDOWN_PER_PAGE,
-  )
 
   // Map source_id -> { title, to } for human-readable clickable points breakdown rows.
   const sourceLabels = new Map<string, { title: string; to: string }>()
@@ -200,9 +194,6 @@ export default function RatingPlayerPage() {
           {/* Rank points headline */}
           <div className="flex flex-col gap-2 border-t border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <span className="text-xs font-medium text-fg-dim block">
-                {t('player.rankPointsTitle')}
-              </span>
               {rankPending ? (
                 <div className="h-7 w-24 bg-elevated rounded-lg animate-pulse mt-1" />
               ) : rankError ? (
@@ -228,9 +219,6 @@ export default function RatingPlayerPage() {
 
             {rankRow && (
               <div className="text-left sm:text-right">
-                <p className="text-xs font-mono tabular-nums text-fg-dim">
-                  {t(rankRow.entries_available > rankRow.counted_entries ? 'player.countedSessionsOf' : 'player.countedSessions', { counted: rankRow.counted_entries, total: rankRow.entries_available })}
-                </p>
                 {rankRow.thin_evidence && (
                   <span className="inline-block mt-1 text-2xs font-sans text-warning bg-warning/10 px-2 py-0.5 rounded-lg border border-warning/25 font-medium">
                     {t('player.thinEvidence')}
@@ -272,71 +260,78 @@ export default function RatingPlayerPage() {
               </span>
             </div>
           </div>
-        </Card>
+          {/* Points breakdown disclosure, as in v2.8.0: collapsed until opened */}
+          {rankRow && breakdown.length > 0 && (
+            <div className="border-t border-border-subtle p-3">
+              <div className="rounded-xl border border-border-subtle bg-elevated/40 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setBreakdownOpen((open) => !open)}
+                  aria-expanded={breakdownOpen}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-elevated/80 focus-ring"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>{t('player.pointsBreakdown')}</span>
+                    <span className="text-2xs font-mono text-fg-dim tabular-nums">
+                      ({t('player.pointsBreakdownCount', { counted: breakdown.length })})
+                    </span>
+                  </span>
+                  <Icon
+                    name="chevron-right"
+                    size={14}
+                    className={`text-fg-dim transition-transform duration-150 ${breakdownOpen ? 'rotate-90' : ''}`}
+                  />
+                </button>
 
-        {/* Section: Points breakdown — every counted session and tournament */}
-        {rankRow && breakdown.length > 0 && (
-          <section aria-labelledby="rating-breakdown-heading" className="flex flex-col gap-2">
-            <div className="flex items-center justify-between px-1">
-              <h2 id="rating-breakdown-heading" className="text-xs font-sans font-medium text-fg-dim">
-                {t('player.pointsBreakdown')}
-                <span className="font-mono tabular-nums text-2xs"> · {t('player.pointsBreakdownCount', { counted: breakdown.length })}</span>
-              </h2>
-            </div>
-            <Card variant="flush" radius="xl">
-              <div className="divide-y divide-border-subtle">
-                {pageBreakdown.map((entry) => {
-                  const resolved = sourceLabels.get(entry.source_id)
-                  const label = resolved?.title ?? pointsKindLabel(entry.kind)
-                  const formattedDate = entry.date ? entry.date.split('-').reverse().join('-') : ''
-                  const rowBody = (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-fg line-clamp-2 break-words">{label}</p>
-                        <p className="text-2xs font-mono text-fg-dim tabular-nums mt-0.5">
-                          {formattedDate}
-                          {entry.games > 0 ? ` · ${t('player.pointsBreakdownGames', { games: entry.games })}` : ''}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-mono font-bold text-accent tabular-nums">
-                        {t('legacy.career.rankPoints', { points: Math.round(entry.points).toLocaleString('en-US') })}
+                {breakdownOpen && (
+                  <div className="border-t border-border-subtle divide-y divide-border-subtle">
+                    {breakdown.map((entry) => {
+                      const resolved = sourceLabels.get(entry.source_id)
+                      const label = resolved?.title ?? pointsKindLabel(entry.kind)
+                      const formattedDate = entry.date ? entry.date.split('-').reverse().join('-') : ''
+                      const rowBody = (
+                        <>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-fg line-clamp-2 break-words">{label}</p>
+                            <p className="text-2xs font-mono text-fg-dim tabular-nums mt-0.5">
+                              {formattedDate}
+                              {entry.games > 0 ? ` · ${t('player.pointsBreakdownGames', { games: entry.games })}` : ''}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs font-mono font-bold text-accent tabular-nums">
+                            {t('legacy.career.rankPoints', { points: Math.round(entry.points).toLocaleString('en-US') })}
+                          </span>
+                        </>
+                      )
+                      return resolved ? (
+                        <Link
+                          key={`${entry.source_id}-${entry.date}`}
+                          to={resolved.to}
+                          className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 hover:bg-elevated/70 transition-colors focus-ring"
+                        >
+                          {rowBody}
+                        </Link>
+                      ) : (
+                        <div
+                          key={`${entry.source_id}-${entry.date}`}
+                          className="flex items-center justify-between gap-3 px-3 py-2"
+                        >
+                          {rowBody}
+                        </div>
+                      )
+                    })}
+                    <div className="flex items-center justify-between gap-3 bg-surface/60 px-3 py-2">
+                      <span className="text-xs font-semibold text-fg-dim">{t('player.pointsBreakdownTotal')}</span>
+                      <span className="text-xs font-mono font-bold text-accent tabular-nums">
+                        {Math.round(rankRow.points).toLocaleString('en-US')} {t('legacy.ratingPlayer.pts')}
                       </span>
-                    </>
-                  )
-                  return resolved ? (
-                    <Link
-                      key={`${entry.source_id}-${entry.date}`}
-                      to={resolved.to}
-                      className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-elevated/70 active:bg-elevated transition-colors focus-ring"
-                    >
-                      {rowBody}
-                    </Link>
-                  ) : (
-                    <div
-                      key={`${entry.source_id}-${entry.date}`}
-                      className="flex min-h-11 items-center justify-between gap-3 px-4 py-3"
-                    >
-                      {rowBody}
                     </div>
-                  )
-                })}
+                  </div>
+                )}
               </div>
-              <div className="flex items-center justify-between gap-3 border-t border-border-subtle bg-elevated/40 px-4 py-3">
-                <span className="text-xs font-semibold text-fg-dim">{t('player.pointsBreakdownTotal')}</span>
-                <span className="text-xs font-mono font-bold text-accent tabular-nums">
-                  {Math.round(rankRow.points).toLocaleString('en-US')} {t('legacy.ratingPlayer.pts')}
-                </span>
-              </div>
-            </Card>
-            <PaginationBar
-              page={safeBreakdownPage}
-              totalPages={breakdownTotalPages}
-              totalItems={breakdown.length}
-              onPrev={() => setBreakdownPage(Math.max(0, safeBreakdownPage - 1))}
-              onNext={() => setBreakdownPage(Math.min(breakdownTotalPages - 1, safeBreakdownPage + 1))}
-            />
-          </section>
-        )}
+            </div>
+          )}
+        </Card>
 
         {/* Section: Career History — sessions, partners, tournaments */}
         <section aria-labelledby="rating-career-heading" className="flex flex-col gap-2">

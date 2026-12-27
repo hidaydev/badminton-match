@@ -90,21 +90,41 @@ describe('RatingPlayerPage layout', () => {
     queries.achievements = { data: [], isLoading: false, isError: false }
   })
 
+  // The breakdown is a disclosure inside the hero card, as in v2.8.0. Its box is
+  // the toggle's parent; the rows render only once it is open.
+  function openBreakdown(): HTMLElement {
+    const toggle = screen.getByRole('button', { name: /^Points breakdown/ })
+    fireEvent.click(toggle)
+    return toggle.parentElement as HTMLElement
+  }
+
   it('reads hero, then points breakdown, then career history', () => {
     renderRatingPlayer()
 
     const hero = screen.getByRole('heading', { level: 1 })
-    const breakdown = screen.getByRole('region', { name: /^Points breakdown/ })
+    const toggle = screen.getByRole('button', { name: /^Points breakdown/ })
     const career = screen.getByRole('region', { name: t('player.careerHistory') })
 
-    expect(hero.compareDocumentPosition(breakdown)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(breakdown.compareDocumentPosition(career)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(hero.compareDocumentPosition(toggle)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(toggle.compareDocumentPosition(career)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('keeps the points breakdown collapsed until it is opened', () => {
+    renderRatingPlayer()
+
+    const toggle = screen.getByRole('button', { name: /^Points breakdown/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(t('legacy.career.rankPoints', { points: '70' }))).toBeNull()
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(t('legacy.career.rankPoints', { points: '70' }))).toBeInTheDocument()
   })
 
   it('shows the points only in the breakdown, never as pills in career history', () => {
     renderRatingPlayer()
 
-    const breakdown = screen.getByRole('region', { name: /^Points breakdown/ })
+    const breakdown = openBreakdown()
     const career = screen.getByRole('region', { name: t('player.careerHistory') })
 
     expect(within(career).getByText('Sabtu malam di GOR Utama')).toBeInTheDocument()
@@ -121,7 +141,7 @@ describe('RatingPlayerPage layout', () => {
 
     expect(screen.queryByText(t('player.unranked'))).toBeNull()
     expect(screen.queryByText(t('player.noPointsPeriod'))).toBeNull()
-    expect(screen.queryByRole('region', { name: /^Points breakdown/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Points breakdown/ })).toBeNull()
   })
 
   it('offers a retry, and no Unranked, when the rank points fail to load', () => {
@@ -147,7 +167,7 @@ describe('RatingPlayerPage layout', () => {
     )
   })
 
-  it('pages the points breakdown five rows at a time', () => {
+  it('lists every counted points entry once the breakdown is open, with no pages', () => {
     const breakdown = Array.from({ length: 6 }, (_, index) => ({
       source_id: `X${index + 1}`,
       kind: 'session',
@@ -158,13 +178,11 @@ describe('RatingPlayerPage layout', () => {
     queries.rank = readyRank({ row: { ...rankPoints.row, breakdown, counted_entries: 6, entries_available: 6 } })
     renderRatingPlayer()
 
-    const region = screen.getByRole('region', { name: /^Points breakdown/ })
-    expect(within(region).getByText(t('legacy.career.rankPoints', { points: '50' }))).toBeInTheDocument()
-    expect(within(region).queryByText(t('legacy.career.rankPoints', { points: '60' }))).toBeNull()
-
-    fireEvent.click(within(region).getByRole('button', { name: t('common.next') }))
-    expect(within(region).getByText(t('legacy.career.rankPoints', { points: '60' }))).toBeInTheDocument()
-    expect(within(region).queryByText(t('legacy.career.rankPoints', { points: '10' }))).toBeNull()
+    const region = openBreakdown()
+    for (let points = 10; points <= 60; points += 10) {
+      expect(within(region).getByText(t('legacy.career.rankPoints', { points: String(points) }))).toBeInTheDocument()
+    }
+    expect(within(region).queryByRole('button', { name: t('common.next') })).toBeNull()
   })
 
   it('names an unresolved points entry by its kind, never by the raw enum', () => {
@@ -176,7 +194,7 @@ describe('RatingPlayerPage layout', () => {
     })
     renderRatingPlayer()
 
-    const region = screen.getByRole('region', { name: /^Points breakdown/ })
+    const region = openBreakdown()
     expect(within(region).getByText(t('player.pointsKind.tournament'))).toBeInTheDocument()
     expect(within(region).queryByText(/tournament_classic/)).toBeNull()
   })
