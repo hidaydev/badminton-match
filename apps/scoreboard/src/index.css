@@ -50,9 +50,14 @@
 
 body {
   margin: 0;
+  font-family: var(--font-sans);
   background: var(--color-ground);
   color: var(--color-fg);
   -webkit-font-smoothing: antialiased;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Focus ring global - gold, visible on the dark ground */

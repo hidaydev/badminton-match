@@ -34,15 +34,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <main className="flex flex-col items-center justify-center h-dvh gap-4 bg-[#020617] text-white px-6 text-center select-none">
-        <h1 className="text-xl font-bold">Scoreboard stopped</h1>
-        <p className="text-sm text-white/70">
+      <main className="flex flex-col items-center justify-center h-dvh gap-4 bg-ground text-fg px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center select-none">
+        <h1 className="text-lg sm:text-xl font-bold tracking-tight">Scoreboard stopped</h1>
+        <p className="text-sm text-fg-dim">
           The scores stored on this device are safe. Reload to continue.
         </p>
         <button
           type="button"
           onClick={this.retry}
-          className="px-5 min-h-11 rounded-lg text-sm font-bold text-slate-900 bg-white cursor-pointer active:opacity-80"
+          className="px-5 min-h-11 rounded-lg text-sm font-bold text-ground bg-fg cursor-pointer active:opacity-80"
         >
           Reload
         </button>

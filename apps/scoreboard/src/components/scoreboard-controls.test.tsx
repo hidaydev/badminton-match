@@ -44,7 +44,7 @@ describe('ScoreboardControls', () => {
     renderControls({ isFullscreen: true })
 
     const exit = screen.getByRole('button', { name: 'Exit fullscreen' })
-    expect(exit).toHaveTextContent('⊠')
+    expect(exit.querySelector('svg')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Enter fullscreen' })).not.toBeInTheDocument()
   })
 
@@ -53,7 +53,7 @@ describe('ScoreboardControls', () => {
 
     const reset = screen.getByRole('button', { name: 'Reset scores' })
     expect(reset).toHaveClass('px-3', 'h-9', 'flex', 'items-center')
-    expect(reset).toHaveClass('rounded-lg')
-    expect(reset.getAttribute('style')).toContain('rgba(255, 255, 255, 0.06)')
+    expect(reset).toHaveClass('rounded-xl')
+    expect(reset.getAttribute('style')).toContain('rgba(255, 255, 255, 0.08)')
   })
 })

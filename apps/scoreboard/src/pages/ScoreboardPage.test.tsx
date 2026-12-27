@@ -258,10 +258,10 @@ describe('ScoreboardPage', () => {
     expect(screen.queryByText('Fullscreen not supported on this browser')).not.toBeInTheDocument()
   })
 
-  it('rotates the board when the viewport is taller than it is wide', () => {
+  it('switches to a vertical portrait split when the viewport is taller than it is wide', () => {
     const { container } = renderPage({ 'name-red': 'Arya', 'name-blue': 'Bowo' })
     const board = container.querySelector('main') as HTMLElement
-    expect(board.getAttribute('style')).not.toContain('rotate(90deg)')
+    expect(board).toHaveClass('flex-row')
 
     Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true })
     Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true })
@@ -269,7 +269,8 @@ describe('ScoreboardPage', () => {
       window.dispatchEvent(new Event('resize'))
     })
 
-    expect(board.getAttribute('style')).toContain('rotate(90deg)')
+    expect(board).toHaveClass('flex-col')
+    expect(board.getAttribute('style')).not.toContain('rotate(90deg)')
   })
 
   it('ignores a stored score that is not a number', () => {
@@ -290,7 +291,7 @@ describe('ScoreboardPage', () => {
     await act(async () => {})
 
     expect(persist).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('status')).toHaveTextContent('Scores are saved on this device')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('does not ask for persistent storage on load', () => {
@@ -362,6 +363,26 @@ describe('ScoreboardPage', () => {
 
     expect(within(halfOf('Arya')).getByText('1')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Scores may be cleared by the browser')
+  })
+
+  it('places the persistence notice at the bottom in portrait mode so it does not overlap the top team header', async () => {
+    const origW = window.innerWidth
+    const origH = window.innerHeight
+    Object.defineProperty(window, 'innerWidth', { value: 393, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { value: 852, configurable: true })
+    try {
+      const persist = vi.fn(async () => false)
+      Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+      renderPage()
+      fireEvent.click(halfOf('RED'))
+      await act(async () => {})
+      const notice = screen.getByRole('status')
+      expect(notice.className).toContain('bottom-[calc(1.75rem+env(safe-area-inset-bottom))]')
+      expect(notice.className).not.toContain('top-')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: origW, configurable: true })
+      Object.defineProperty(window, 'innerHeight', { value: origH, configurable: true })
+    }
   })
 
   it('keeps scoring in memory when localStorage is blocked, and says so', () => {

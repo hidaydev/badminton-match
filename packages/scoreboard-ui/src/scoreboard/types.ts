@@ -41,6 +41,16 @@ export interface ScoreboardSideProps {
   isEditing: boolean
   isPop: boolean
   isOverlay: boolean
+  /** Portrait stacks halves vertically; landscape places them side by side. */
+  orientation?: 'portrait' | 'landscape'
+  /** Add top safe-area inset clearance on the header strip (portrait top half). */
+  safeTop?: boolean
+  /** Add bottom safe-area inset clearance on the half (portrait bottom half). */
+  safeBottom?: boolean
+  /** Show a subtle serving dot next to the team name. */
+  isServing?: boolean
+  /** Highlight when this side is on game point. */
+  isGamePoint?: boolean
   /** Another document owns the score; input is ignored and announced. */
   readOnly?: boolean
   onScore: () => void

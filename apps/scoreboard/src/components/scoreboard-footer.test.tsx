@@ -36,11 +36,11 @@ describe('ScoreboardFooter', () => {
     expect(handlers.onToggleFullscreen).toHaveBeenCalledTimes(1)
   })
 
-  it('uses the compact footer sizing rather than the default bar', () => {
+  it('uses the 44px touch-safe footer sizing rather than the compact 36px bar', () => {
     renderFooter()
 
     const reset = screen.getByRole('button', { name: 'Reset scores' })
-    expect(reset).toHaveClass('px-3', 'py-1')
+    expect(reset).toHaveClass('px-3', 'min-w-11', 'h-11')
     expect(reset).not.toHaveClass('h-9')
   })
 

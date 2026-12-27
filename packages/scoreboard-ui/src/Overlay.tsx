@@ -29,9 +29,9 @@ export type OverlayProps = {
   closeLabel?: string
 }
 
-const SCRIM = 'fixed inset-0 z-overlay flex items-end justify-center bg-black/60'
+const SCRIM = 'fixed inset-0 z-overlay flex items-end justify-center bg-ground/75'
 const SHEET =
-  'relative flex w-full max-w-lg max-h-dvh flex-col overflow-hidden rounded-t-3xl border-t border-border-subtle bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl'
+  'relative flex w-full max-w-lg max-h-dvh flex-col overflow-hidden rounded-t-2xl border-t border-border-subtle bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg'
 const HANDLE = 'mx-auto mt-3 mb-1 h-1 w-10 shrink-0 rounded-full bg-border'
 const HEADER = 'shrink-0 pl-5 pr-14 pt-3 pb-2'
 const BODY = 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4'
@@ -150,7 +150,9 @@ export function Overlay({
         <div className={HANDLE} aria-hidden="true" />
         {dismissible && (
           <button type="button" className={CLOSE} aria-label={closeLabel} onClick={onClose}>
-            ✕
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
           </button>
         )}
         {(labelledBy === undefined || description !== undefined) && (

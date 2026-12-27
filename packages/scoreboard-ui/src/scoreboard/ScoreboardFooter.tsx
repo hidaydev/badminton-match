@@ -16,6 +16,8 @@ export interface ScoreboardFooterProps {
   onBack?: () => void
   /** Accent colour for the overlay save button. */
   accentColor?: string
+  /** Portrait split renders the dock inline between top and bottom halves. */
+  inline?: boolean
 }
 
 const FOOTER_STYLE: CSSProperties = {
@@ -32,24 +34,30 @@ export function ScoreboardFooter({
   onExport,
   overlay,
   onBack,
-  accentColor = '#e3b341',
+  accentColor = 'var(--color-accent)',
+  inline = false,
 }: ScoreboardFooterProps) {
   const exportControl: ReactNode = onExport ? (
     <button
       type="button"
       onClick={onExport}
-      className="hit44 px-3 py-1 rounded-lg text-white/90 text-lg cursor-pointer active:bg-white/10 transition-colors pointer-events-auto"
-      style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+      className="hit44 px-3 min-w-11 h-11 flex items-center justify-center rounded-xl text-white/90 cursor-pointer hover:bg-white/10 active:bg-white/15 transition-colors pointer-events-auto"
+      style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
       aria-label={labels.exportMatch}
     >
-      ⤓
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+      </svg>
     </button>
   ) : undefined
 
-  return (
+  const dockInner = (
     <div
-      className="fixed bottom-0 left-0 right-0 flex items-center justify-center gap-4 z-20 pointer-events-none"
-      style={FOOTER_STYLE}
+      className={
+        inline
+          ? `flex items-center justify-center gap-2.5 w-full px-3 py-2 bg-ground border-y border-border${overlay?.pendingClose ? ' flex-wrap' : ''}`
+          : `flex items-center justify-center gap-2.5 px-2.5 py-1.5 rounded-2xl bg-ground border border-border pointer-events-auto${overlay?.pendingClose ? ' flex-wrap' : ''}`
+      }
     >
       {overlay ? (
         overlay.pendingClose ? (
@@ -58,7 +66,7 @@ export function ScoreboardFooter({
             <button
               type="button"
               onClick={overlay.onDiscard}
-              className="px-4 min-h-11 inline-flex items-center rounded-lg text-white/80 text-sm cursor-pointer active:bg-white/10 transition-colors pointer-events-auto"
+              className="px-4 min-h-11 inline-flex items-center rounded-xl text-white/80 text-sm cursor-pointer active:bg-white/10 transition-colors pointer-events-auto"
               style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)' }}
             >
               {labels.discard}
@@ -66,7 +74,7 @@ export function ScoreboardFooter({
             <button
               type="button"
               onClick={overlay.onKeepScoring}
-              className="px-4 min-h-11 inline-flex items-center rounded-lg text-slate-900 font-bold text-sm cursor-pointer active:opacity-80 transition-opacity pointer-events-auto"
+              className="px-4 min-h-11 inline-flex items-center rounded-xl text-ground font-bold text-sm cursor-pointer active:opacity-80 transition-opacity pointer-events-auto"
               style={{ background: accentColor }}
             >
               {labels.keepScoring}
@@ -78,11 +86,13 @@ export function ScoreboardFooter({
               type="button"
               onClick={overlay.onClose}
               disabled={overlay.isSaving}
-              className="px-3 min-w-11 h-11 flex items-center justify-center rounded-lg text-white/90 text-lg cursor-pointer active:bg-white/10 transition-colors pointer-events-auto disabled:opacity-30 disabled:cursor-not-allowed"
-              style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+              className="px-3 min-w-11 h-11 flex items-center justify-center rounded-xl text-white/90 cursor-pointer hover:bg-white/10 active:bg-white/15 transition-colors pointer-events-auto disabled-dim-ghost disabled:cursor-not-allowed"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
               aria-label={labels.close}
             >
-              ✕
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
             </button>
             <ScoreboardControls
               labels={labels}
@@ -95,7 +105,7 @@ export function ScoreboardFooter({
               type="button"
               onClick={overlay.onSave}
               disabled={overlay.isSaving}
-              className="px-4 h-11 flex items-center rounded-lg text-slate-900 font-bold text-sm cursor-pointer active:opacity-80 transition-opacity pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 h-11 flex items-center rounded-xl text-ground font-bold text-sm cursor-pointer active:opacity-80 transition-opacity pointer-events-auto disabled-dim disabled:cursor-not-allowed"
               style={{ background: accentColor }}
             >
               {overlay.isSaving ? (
@@ -116,11 +126,13 @@ export function ScoreboardFooter({
             <button
               type="button"
               onClick={onBack}
-              className="px-3 min-w-11 h-11 flex items-center justify-center rounded-lg text-white/90 text-lg cursor-pointer active:bg-white/10 transition-colors pointer-events-auto"
-              style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+              className="px-3 min-w-11 h-11 flex items-center justify-center rounded-xl text-white/90 cursor-pointer hover:bg-white/10 active:bg-white/15 transition-colors pointer-events-auto"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
               aria-label={labels.home}
             >
-              ←
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
             </button>
           )}
           <ScoreboardControls
@@ -130,14 +142,23 @@ export function ScoreboardFooter({
             onSwap={onSwap}
             onToggleFullscreen={onToggleFullscreen}
             extra={exportControl}
-            buttonClassName={
-              onBack
-                ? 'px-3 min-w-11 h-11 flex items-center justify-center'
-                : 'px-3 py-1 min-w-11 h-11 flex items-center justify-center'
-            }
+            buttonClassName="px-3 min-w-11 h-11 flex items-center justify-center"
           />
         </>
       )}
+    </div>
+  )
+
+  if (inline) {
+    return <div className="shrink-0 z-20">{dockInner}</div>
+  }
+
+  return (
+    <div
+      className="fixed bottom-0 left-0 right-0 flex items-center justify-center z-20 pointer-events-none"
+      style={FOOTER_STYLE}
+    >
+      {dockInner}
     </div>
   )
 }

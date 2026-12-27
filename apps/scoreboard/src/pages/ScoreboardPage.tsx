@@ -70,6 +70,7 @@ export default function ScoreboardPage() {
   const [editingBlue, setEditingBlue] = useState(false)
   const [popRed, setPopRed] = useState(false)
   const [popBlue, setPopBlue] = useState(false)
+  const [servingSide, setServingSide] = useState<'red' | 'blue' | null>(null)
   const [isSwapped, setIsSwapped] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement)
   const [fsError, setFsError] = useState<string | null>(null)
@@ -138,6 +139,7 @@ export default function ScoreboardPage() {
   const addRed = useCallback(() => {
     if (!isWriter) return
     setRed(r => Math.min(99, r + 1))
+    setServingSide('red')
     triggerPop('red')
     requestPersistence()
   }, [isWriter, requestPersistence, triggerPop])
@@ -145,6 +147,7 @@ export default function ScoreboardPage() {
   const addBlue = useCallback(() => {
     if (!isWriter) return
     setBlue(b => Math.min(99, b + 1))
+    setServingSide('blue')
     triggerPop('blue')
     requestPersistence()
   }, [isWriter, requestPersistence, triggerPop])
@@ -169,6 +172,7 @@ export default function ScoreboardPage() {
     if (!isWriter) return
     setRed(0)
     setBlue(0)
+    setServingSide(null)
   }, [isWriter])
 
   const exportMatch = useCallback(async () => {
@@ -199,18 +203,14 @@ export default function ScoreboardPage() {
   const nameA = redName || SCOREBOARD_LABELS.red.displayName
   const nameB = blueName || SCOREBOARD_LABELS.blue.displayName
 
-  const portraitStyle: React.CSSProperties = isPortrait ? {
-    position: 'fixed',
-    top: 0,
-    left: '100vw',
-    width: '100dvh',
-    height: '100dvw',
-    transformOrigin: 'top left',
-    transform: 'rotate(90deg)',
-  } : {
+  // FigCraft 07.5 / 07.6: Native vertical portrait split + landscape kiosk split.
+  const containerStyle: React.CSSProperties = {
     width: '100vw',
     height: '100dvh',
   }
+  const orientation = isPortrait ? 'portrait' : 'landscape'
+  const redGamePoint = (red >= 20 && red > blue) || red >= 29
+  const blueGamePoint = (blue >= 20 && blue > red) || blue >= 29
 
   const redSide: ScoreboardSideProps = useMemo(
     () => ({
@@ -222,6 +222,9 @@ export default function ScoreboardPage() {
       isEditing: isWriter && editingRed,
       isPop: popRed,
       isOverlay: false,
+      orientation,
+      isServing: servingSide === 'red',
+      isGamePoint: redGamePoint,
       readOnly: !isWriter,
       onScore: addRed,
       onMinus: minusRed,
@@ -229,7 +232,7 @@ export default function ScoreboardPage() {
       onStartEditing: () => { if (isWriter) setEditingRed(true) },
       onStopEditing: () => setEditingRed(false),
     }),
-    [red, nameA, redName, editingRed, popRed, addRed, minusRed, isWriter],
+    [red, nameA, redName, editingRed, popRed, orientation, servingSide, redGamePoint, addRed, minusRed, isWriter],
   )
 
   const blueSide: ScoreboardSideProps = useMemo(
@@ -242,6 +245,9 @@ export default function ScoreboardPage() {
       isEditing: isWriter && editingBlue,
       isPop: popBlue,
       isOverlay: false,
+      orientation,
+      isServing: servingSide === 'blue',
+      isGamePoint: blueGamePoint,
       readOnly: !isWriter,
       onScore: addBlue,
       onMinus: minusBlue,
@@ -249,16 +255,14 @@ export default function ScoreboardPage() {
       onStartEditing: () => { if (isWriter) setEditingBlue(true) },
       onStopEditing: () => setEditingBlue(false),
     }),
-    [blue, nameB, blueName, editingBlue, popBlue, addBlue, minusBlue, isWriter],
+    [blue, nameB, blueName, editingBlue, popBlue, orientation, servingSide, blueGamePoint, addBlue, minusBlue, isWriter],
   )
 
   const statusNote = storageUnavailable
     ? 'Scores are not being saved on this device'
-    : persistenceStatus === 'persisted'
-      ? 'Scores are saved on this device'
-      : persistenceStatus === 'not-persisted' || persistenceStatus === 'error'
-        ? 'Scores may be cleared by the browser'
-        : null
+    : persistenceStatus === 'not-persisted' || persistenceStatus === 'error'
+      ? 'Scores may be cleared by the browser'
+      : null
 
   // Keyed by side, not by position: swapping must not give the red half the
   // React identity of the blue one.
@@ -266,19 +270,32 @@ export default function ScoreboardPage() {
     ? [{ id: 'blue', props: blueSide }, { id: 'red', props: redSide }]
     : [{ id: 'red', props: redSide }, { id: 'blue', props: blueSide }]
 
+  const footer = (
+    <ScoreboardFooter
+      labels={SCOREBOARD_LABELS}
+      isFullscreen={isFullscreen}
+      onReset={reset}
+      onSwap={doSwap}
+      onExport={exportMatch}
+      onToggleFullscreen={toggleFullscreen}
+      inline={isPortrait}
+    />
+  )
+
   return (
-    <main className="flex overflow-hidden select-none" style={portraitStyle}>
+    <main className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} overflow-hidden select-none`} style={containerStyle}>
       <h1 className="sr-only">Scoreboard</h1>
       {sides.map((side, i) => (
         <Fragment key={side.id}>
-          {i > 0 && <ScoreboardDivider />}
-          <ScoreboardSide {...side.props} />
+          {i > 0 && (isPortrait ? footer : <ScoreboardDivider />)}
+          <ScoreboardSide {...side.props} safeTop={isPortrait && i === 0} safeBottom={isPortrait && i === 1} />
         </Fragment>
       ))}
       {fsError && (
         <div
-          className="fixed bottom-14 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg text-xs text-white/80 text-center"
-          style={{ maxWidth: '80vw', background: 'rgba(0,0,0,0.75)', border: '1px solid rgba(255,255,255,0.15)' }}
+          role="alert"
+          className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-surface/95 border border-border text-xs text-fg text-center"
+          style={{ maxWidth: '80vw' }}
         >
           {fsError}
         </div>
@@ -286,7 +303,7 @@ export default function ScoreboardPage() {
       {exportNotice && (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg text-xs text-white/80 text-center"
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg text-xs text-white/80 text-center"
           style={{ maxWidth: '80vw', background: 'rgba(0,0,0,0.75)', border: '1px solid rgba(255,255,255,0.15)' }}
         >
           {exportNotice}
@@ -295,8 +312,12 @@ export default function ScoreboardPage() {
       {statusNote && (
         <div
           role="status"
-          className="fixed top-0 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-b-lg text-[0.6rem] text-white/80 text-center pointer-events-none"
-          style={{ background: 'rgba(0,0,0,0.5)', letterSpacing: '0.08em' }}
+          className={
+            isPortrait
+              ? 'fixed bottom-[calc(1.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full text-2xs text-white/85 text-center whitespace-nowrap pointer-events-none'
+              : 'fixed top-[env(safe-area-inset-top)] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-b-lg text-2xs text-white/80 text-center pointer-events-none'
+          }
+          style={{ background: 'rgba(0,0,0,0.55)', letterSpacing: '0.06em' }}
         >
           {statusNote}
         </div>
@@ -304,7 +325,7 @@ export default function ScoreboardPage() {
       {!isWriter && (
         <div
           role="status"
-          className="fixed top-8 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-lg text-[0.65rem] text-white/90 text-center pointer-events-none"
+          className="fixed top-[calc(2rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-lg text-2xs text-white/90 text-center pointer-events-none"
           style={{ background: 'rgba(0,0,0,0.65)', border: '1px solid rgba(255,255,255,0.15)' }}
         >
           Another window is keeping score
@@ -313,26 +334,19 @@ export default function ScoreboardPage() {
       {!isOnline && (
         <div
           role="status"
-          className="fixed bottom-32 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-lg text-[0.6rem] text-white/80 text-center pointer-events-none"
+          className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-lg text-2xs text-white/80 text-center pointer-events-none"
           style={{ background: 'rgba(0,0,0,0.6)', letterSpacing: '0.08em' }}
         >
           Offline, scores stay on this device
         </div>
       )}
-      <ScoreboardFooter
-        labels={SCOREBOARD_LABELS}
-        isFullscreen={isFullscreen}
-        onReset={reset}
-        onSwap={doSwap}
-        onExport={exportMatch}
-        onToggleFullscreen={toggleFullscreen}
-      />
+      {!isPortrait && footer}
       <span
         data-testid="build-stamp"
         // On its own the 8px line at 30 percent white sat at roughly 1.5:1 on
         // the red and blue halves, which axe correctly failed. A dark pill
         // keeps the stamp unobtrusive and readable.
-        className="fixed bottom-1 left-2 z-10 rounded bg-black/60 px-1 py-0.5 text-[0.5rem] text-white/90 pointer-events-none"
+        className="fixed bottom-[calc(0.25rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-10 rounded bg-black/60 px-1 py-0.5 text-meta text-white/90 pointer-events-none"
       >
         {__BUILD_STAMP__}
       </span>
