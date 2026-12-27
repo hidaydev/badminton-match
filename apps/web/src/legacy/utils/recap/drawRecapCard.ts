@@ -30,7 +30,7 @@ export type RecapLabels = {
   record: (wins: number, losses: number) => string
   partnerMeta: (games: number, rate: number | null) => string
   opponentMeta: (games: number, wins: number) => string
-  tournamentMeta: (played: number, wins: number) => string
+  tournamentMeta: (count: number) => string
 }
 
 export type RecapCardInput = {
@@ -180,7 +180,7 @@ export function drawRecapCard(canvas: HTMLCanvasElement, input: RecapCardInput):
 
   if (recap.tournaments > 0) {
     paintText(ctx, labels.tournaments.toUpperCase(), MARGIN, 1700, C.accent, 32, 700)
-    paintText(ctx, labels.tournamentMeta(recap.tournaments, recap.tournamentWins),
+    paintText(ctx, labels.tournamentMeta(recap.tournaments),
       MARGIN, 1760, C.textPrimary, 44, 500)
   }
 

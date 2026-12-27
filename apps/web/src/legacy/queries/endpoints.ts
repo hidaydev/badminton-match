@@ -892,7 +892,6 @@ export type PlayerRecap = {
   topPartner: RecapPairing | null
   topOpponent: RecapPairing | null
   tournaments: number
-  tournamentWins: number
   badges: number
   bestStreak: number
 }

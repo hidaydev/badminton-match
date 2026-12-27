@@ -74,6 +74,55 @@ proc pairingJson(pairing: Pairing, names: Table[string, string]): JsonNode =
     "wins": pairing.wins,
   }
 
+proc tournamentCount(db: Db, scope: seq[DbParam]): int =
+  ## Tournaments the player took part in during the year. A classic tournament
+  ## counts when the player has a played match in it. A team tournament counts
+  ## when the player's class plays a played partai in it: partai 0 is C+/C, 1 is
+  ## A+/A, 2 is B+/B, the same mapping as PartaiClasses in
+  ## modules/tournament/domain/team.nim. The integration test pins it, so a
+  ## change there fails here too.
+  let row = db.queryOne(
+    """with classic as (
+         select m.tournament_id
+         from tournament.matches m
+         join tournament.tournaments t
+           on t.community_id = m.community_id and t.id = m.tournament_id
+         join tournament.pairs pa on pa.community_id = m.community_id
+                                  and pa.id = m.pair_a_id
+         join tournament.pairs pb on pb.community_id = m.community_id
+                                  and pb.id = m.pair_b_id
+         where m.community_id = $1::uuid
+           and t.format = 'classic'
+           and (pa.player_a_id = $2::uuid or pa.player_b_id = $2::uuid
+                or pb.player_a_id = $2::uuid or pb.player_b_id = $2::uuid)
+           and m.score_a is not null and m.score_b is not null
+           and t.event_date >= $3::date and t.event_date < $4::date
+       ),
+       team as (
+         select tm.tournament_id
+         from tournament.team_players mp
+         join tournament.team_matches tm
+           on tm.community_id = mp.community_id
+          and (tm.team_a_id = mp.team_id or tm.team_b_id = mp.team_id)
+         join tournament.team_partai tp
+           on tp.community_id = mp.community_id and tp.team_match_id = tm.id
+         join tournament.tournaments t
+           on t.community_id = mp.community_id and t.id = tm.tournament_id
+         where mp.community_id = $1::uuid
+           and mp.player_id = $2::uuid
+           and t.format = 'team'
+           and (tp.partai_index, mp.cls) in
+               ((0, 'C+'), (0, 'C'), (1, 'A+'), (1, 'A'), (2, 'B+'), (2, 'B'))
+           and tp.score_a is not null and tp.score_b is not null
+           and t.event_date >= $3::date and t.event_date < $4::date
+       )
+       select count(*)::int as tournaments
+       from (select tournament_id from classic
+             union
+             select tournament_id from team) played""",
+    scope)
+  if row.isSome: row.get.getInt("tournaments") else: 0
+
 proc recapFor*(db: Db, communityId, timezone, playerId: string,
                year: int): JsonNode =
   ## The recap payload for one player and one year. The caller decides who may
@@ -107,32 +156,7 @@ proc recapFor*(db: Db, communityId, timezone, playerId: string,
     scope & @[textParam(timezone)]):
     badgeKeys.add(row.get("achievement_key"))
 
-  let tournamentRow = db.queryOne(
-    """with classic as (
-         select m.tournament_id,
-                case when pa.player_a_id = $2::uuid
-                       or pa.player_b_id = $2::uuid
-                     then m.score_a > m.score_b
-                     else m.score_b > m.score_a end as won
-         from tournament.matches m
-         join tournament.tournaments t
-           on t.community_id = m.community_id and t.id = m.tournament_id
-         join tournament.pairs pa on pa.community_id = m.community_id
-                                  and pa.id = m.pair_a_id
-         join tournament.pairs pb on pb.community_id = m.community_id
-                                  and pb.id = m.pair_b_id
-         where m.community_id = $1::uuid
-           and (pa.player_a_id = $2::uuid or pa.player_b_id = $2::uuid
-                or pb.player_a_id = $2::uuid or pb.player_b_id = $2::uuid)
-           and m.score_a is not null and m.score_b is not null
-           and t.event_date >= $3::date and t.event_date < $4::date
-       )
-       select count(distinct tournament_id)::int as tournaments,
-              count(*) filter (where won)::int as wins
-       from classic""",
-    scope)
-  let tournaments = if tournamentRow.isSome: tournamentRow.get.getInt("tournaments") else: 0
-  let tournamentWins = if tournamentRow.isSome: tournamentRow.get.getInt("wins") else: 0
+  let tournaments = tournamentCount(db, scope)
 
   let topPartner =
     if tally.partners.len > 0: pairingJson(tally.partners[0], names)
@@ -150,7 +174,6 @@ proc recapFor*(db: Db, communityId, timezone, playerId: string,
     "topPartner": topPartner,
     "topOpponent": topOpponent,
     "tournaments": tournaments,
-    "tournamentWins": tournamentWins,
     "badges": badgeKeys.len,
     "bestStreak": bestStreak(badgeKeys),
   }

@@ -11,7 +11,6 @@ const base: PlayerRecap = {
   topPartner: null,
   topOpponent: null,
   tournaments: 0,
-  tournamentWins: 0,
   badges: 2,
   bestStreak: 3,
 }
@@ -44,6 +43,6 @@ describe('recapHasActivity', () => {
 describe('recapHasTournaments', () => {
   it('shows the tournament block only when a tournament was played', () => {
     expect(recapHasTournaments(base)).toBe(false)
-    expect(recapHasTournaments({ ...base, tournaments: 1, tournamentWins: 2 })).toBe(true)
+    expect(recapHasTournaments({ ...base, tournaments: 1 })).toBe(true)
   })
 })

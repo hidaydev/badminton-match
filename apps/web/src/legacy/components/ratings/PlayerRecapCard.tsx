@@ -83,7 +83,10 @@ function buildLabels(recap: PlayerRecap): RecapLabels {
     partnerMeta: (games, rate) =>
       t('recap.canvas.partnerMeta', { games, rate: rate === null ? '-' : `${rate}%` }),
     opponentMeta: (games, wins) => t('recap.canvas.opponentMeta', { games, wins }),
-    tournamentMeta: (played, wins) => t('recap.canvas.tournamentMeta', { played, wins }),
+    tournamentMeta: (count) =>
+      count === 1
+        ? t('recap.canvas.tournamentMetaOne')
+        : t('recap.canvas.tournamentMeta', { count }),
   }
 }
 
