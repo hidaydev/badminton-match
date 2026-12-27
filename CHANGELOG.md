@@ -5,6 +5,11 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.7.1] - 2026-12-27
+
+### Fixed
+- fix(recap): count team tournaments and show the tournament count (b502b70; apps/web/src/i18n/en.ts, apps/web/src/legacy/components/ratings/PlayerRecapCard.tsx, apps/web/src/legacy/queries/endpoints.ts (+4 more))
+
 ## [2.7.0] - 2026-12-26
 
 ### Added
