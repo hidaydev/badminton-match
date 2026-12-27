@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
+import { settled } from '../api/settled'
 import { ApiError } from '../auth/api'
 import type { CommunityRole } from '../auth/api'
 import { updateCommunityConfig } from '../community/api'
@@ -23,7 +25,6 @@ import type { MessageKey } from '../i18n/en'
 import { formatInstantDate } from '../utils/day'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
-import { EmptyState } from '../components/EmptyState'
 import { CollapsiblePanel } from '../components/CollapsiblePanel'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import { Checkbox } from '../components/Checkbox'
@@ -31,6 +32,11 @@ import { ErrorText } from '../components/ErrorText'
 import { Field, Input, Select } from '../components/Field'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
+import {
+  PAGE_SIZE_COMPACT,
+  PAGE_SIZE_DEFAULT,
+  PaginationBar,
+} from '../components/PaginationBar'
 
 /**
  * A read failure, as opposed to a refused write. `describe` answers "that change
@@ -83,11 +89,18 @@ const ROLE_LABEL: Record<CommunityRole, MessageKey> = {
 export default function SettingsPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const { membership, can } = useMembership(slug)
+  const queryClient = useQueryClient()
 
   // One config read for the whole screen: the settings block edits it and the
   // audit rows below render their instants in the community's zone.
   const { config, presets, loading: configLoading, error: configError } = useCommunityConfig(slug)
   const timeZone = communityTimeZone(config)
+  const reloadConfig = useCallback(() => {
+    settled(
+      queryClient.refetchQueries({ queryKey: ['communityConfig', slug] }),
+      'community config retry failed',
+    )
+  }, [queryClient, slug])
 
   const [data, setData] = useState<Data | null>(null)
   const [sectionFailures, setSectionFailures] = useState<SectionFailure>({})
@@ -157,44 +170,46 @@ export default function SettingsPage() {
    */
   const sectionError = (
     key: keyof SectionFailure,
-    heading: { as: 'h2' | 'h3'; title: string },
+    title: string,
   ) => {
     const message = sectionFailures[key]
     if (message === undefined) return null
     return (
-      <section className="mt-8">
-        {heading.as === 'h2' ? (
-          <h2 className="text-sm font-semibold text-fg">{heading.title}</h2>
-        ) : (
-          <h3 className="text-sm font-semibold text-fg">{heading.title}</h3>
-        )}
-        <ErrorText className="mt-2">{message}</ErrorText>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xs font-medium text-fg-dim px-1">{title}</h2>
+        <div className="flex items-center gap-3">
+          <ErrorText>{message}</ErrorText>
+          <Button variant="ghost" size="sm" onClick={reload}>
+            {t('legacy.retry')}
+          </Button>
+        </div>
       </section>
     )
   }
 
   return (
-    <section className="mx-auto w-full max-w-3xl">
+    <section className="flex flex-col gap-4">
       <PageHeader title={t('admin.title')} subtitle={membership?.name ?? slug} />
 
       {loading && <LoadingState label={t('app.loading')} rows={1} />}
       {error !== null && (
-        <ErrorText className="mt-4">{error}</ErrorText>
+        <ErrorText>{error}</ErrorText>
       )}
       {current !== null && (
-        <>
-          {sectionError('members', { as: 'h2', title: t('admin.members') }) ?? (
-            <Members
+        <div className="flex flex-col gap-4">
+          {/* FigCraft 07.1: Priority order — actionable queues first, then Invites, then Members, then Config */}
+          {canEdit && (sectionError('claims', t('admin.claims')) ?? (
+            <PendingClaims
+              key={`claims:${slug}`}
               slug={slug}
-              members={current.members}
-              busy={busy}
-              onRun={run}
+              claims={current.claims}
+              onReload={reload}
               timeZone={timeZone}
             />
-          )}
-          <Invites slug={slug} busy={busy} onRun={run} />
-          {sectionError('requests', { as: 'h3', title: t('admin.requests') }) ?? (
+          ))}
+          {sectionError('requests', t('admin.requests')) ?? (
             <JoinRequests
+              key={`requests:${slug}`}
               slug={slug}
               requests={current.requests}
               busy={busy}
@@ -202,24 +217,28 @@ export default function SettingsPage() {
               timeZone={timeZone}
             />
           )}
-          {canEdit && (sectionError('claims', { as: 'h3', title: t('admin.claims') }) ?? (
-            <PendingClaims
+          <Invites slug={slug} busy={busy} onRun={run} />
+          {sectionError('members', t('admin.members')) ?? (
+            <Members
+              key={`members:${slug}`}
               slug={slug}
-              claims={current.claims}
-              onReload={reload}
+              members={current.members}
+              busy={busy}
+              onRun={run}
               timeZone={timeZone}
             />
-          ))}
+          )}
           <CommunitySettings
-            key={slug}
+            key={`config:${slug}`}
             slug={slug}
             canEdit={canEdit}
             config={config}
             presets={presets}
             loading={configLoading}
             error={configError}
+            onRetry={reloadConfig}
           />
-        </>
+        </div>
       )}
     </section>
   )
@@ -287,6 +306,7 @@ function CommunitySettings({
   presets,
   loading,
   error,
+  onRetry,
 }: {
   slug: string
   canEdit: boolean
@@ -294,6 +314,7 @@ function CommunitySettings({
   presets: ScoringPreset[]
   loading: boolean
   error: 'notFound' | 'failed' | null
+  onRetry: () => void
 }) {
   const [saved, setSaved] = useState<CommunityConfig | null>(null)
   const [edits, setEdits] = useState<Record<string, string | boolean>>({})
@@ -314,7 +335,14 @@ function CommunitySettings({
     return <LoadingState label={t('community.settings')} rows={2} />
   }
   if (error !== null && config === null) {
-    return <ErrorText className="mt-4">{t('community.error.load')}</ErrorText>
+    return (
+      <div className="flex items-center gap-3">
+        <ErrorText>{t('community.error.load')}</ErrorText>
+        <Button variant="ghost" size="sm" onClick={onRetry}>
+          {t('legacy.retry')}
+        </Button>
+      </div>
+    )
   }
   if (config === null) return null
 
@@ -350,12 +378,11 @@ function CommunitySettings({
 
   return (
     <CollapsiblePanel
-      className="mt-8"
       title={t('community.settings')}
       hint={t('community.settingsHint')}
     >
       <form
-        className="mt-3 space-y-3"
+        className="space-y-3"
         onSubmit={async (event) => {
           event.preventDefault()
           await submit()
@@ -367,7 +394,14 @@ function CommunitySettings({
           const pinned = pinnedByPlatform(field, entry)
           const reasonId = `${id}-locked`
           return (
-            <div key={field.key} className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              key={field.key}
+              className={
+                field.kind === 'bool'
+                  ? 'flex flex-wrap items-center justify-between gap-2'
+                  : 'flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2'
+              }
+            >
               <span className="flex items-baseline gap-2">
                 <label htmlFor={id} className="text-sm text-fg">
                   {t(field.label)}
@@ -395,7 +429,7 @@ function CommunitySettings({
                   }}
                 />
               ) : field.kind === 'select' ? (
-                <div className="w-40">
+                <div className="w-full sm:w-40">
                   <Select
                     id={id}
                     value={String(fieldValue(field) ?? '')}
@@ -415,10 +449,12 @@ function CommunitySettings({
                   </Select>
                 </div>
               ) : (
-                <div className="w-40">
+                <div className="w-full sm:w-40">
                   <Input
                     id={id}
                     type={field.kind === 'number' ? 'number' : 'text'}
+                    inputMode={field.kind === 'number' ? 'numeric' : undefined}
+                    className={field.kind === 'number' ? 'font-mono tabular-nums' : undefined}
                     value={String(fieldValue(field) ?? '')}
                     disabled={!canEdit || busy}
                     onChange={(event) =>
@@ -455,6 +491,8 @@ function CommunitySettings({
 
 type Run = (action: () => Promise<unknown>) => Promise<boolean>
 
+const MEMBERS_PAGE_SIZE = PAGE_SIZE_DEFAULT
+
 function Members({
   slug,
   members,
@@ -468,21 +506,39 @@ function Members({
   onRun: Run
   timeZone: string
 }) {
+  const [page, setPage] = useState(0)
+  const totalPages = Math.max(1, Math.ceil(members.length / MEMBERS_PAGE_SIZE))
+  if (page > totalPages - 1) setPage(Math.max(0, totalPages - 1))
+  const safePage = Math.min(page, totalPages - 1)
+  const slice = members.slice(safePage * MEMBERS_PAGE_SIZE, (safePage + 1) * MEMBERS_PAGE_SIZE)
+
   return (
-    <section className="mt-8">
-      <h2 className="text-sm font-semibold text-fg">{t('admin.members')}</h2>
-      <ul className="mt-2 space-y-3">
-        {members.map((member) => (
-          <MemberRow
-            key={member.userId}
-            slug={slug}
-            member={member}
-            busy={busy}
-            onRun={onRun}
-            timeZone={timeZone}
-          />
-        ))}
-      </ul>
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-xs font-medium text-fg-dim">{t('admin.members')}</h2>
+        <span className="text-2xs font-mono text-fg-dim tabular-nums">{members.length}</span>
+      </div>
+      <Card variant="flush" radius="xl">
+        <ul className="divide-y divide-border-subtle">
+          {slice.map((member) => (
+            <MemberRow
+              key={member.userId}
+              slug={slug}
+              member={member}
+              busy={busy}
+              onRun={onRun}
+              timeZone={timeZone}
+            />
+          ))}
+        </ul>
+      </Card>
+      <PaginationBar
+        page={safePage}
+        totalPages={totalPages}
+        totalItems={members.length}
+        onPrev={() => setPage(Math.max(0, safePage - 1))}
+        onNext={() => setPage(Math.min(totalPages - 1, safePage + 1))}
+      />
     </section>
   )
 }
@@ -503,11 +559,11 @@ function MemberRow({
   const [confirming, setConfirming] = useState(false)
 
   return (
-    <Card as="li" radius="xl" padding="sm">
+    <li className="px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">
-          <span className="block truncate text-sm text-fg">{member.displayName}</span>
-          <span className="font-mono text-2xs text-fg-dim">
+          <span className="block truncate text-sm font-medium text-fg">{member.displayName}</span>
+          <span className="font-mono text-2xs text-fg-dim tabular-nums">
             {formatInstantDate(member.joinedAt, timeZone)}
           </span>
         </span>
@@ -546,7 +602,7 @@ function MemberRow({
         <div
           role="group"
           aria-label={t('admin.members.removeConfirm', { name: member.displayName })}
-          className="mt-2 flex flex-wrap gap-2"
+          className="mt-2.5 flex flex-wrap gap-2"
         >
           <Button
             variant="danger"
@@ -565,7 +621,7 @@ function MemberRow({
           </Button>
         </div>
       )}
-    </Card>
+    </li>
   )
 }
 
@@ -581,65 +637,85 @@ function Invites({
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<CommunityRole>('member')
   const [invite, setInvite] = useState<Invite | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const inviteUrl = invite !== null ? `${window.location.origin}/invites/${invite.token}` : null
 
   return (
-    <section className="mt-8">
-      <h3 className="text-sm font-semibold text-fg">{t('admin.invites')}</h3>
-      <p className="mt-1 text-xs text-fg-dim">{t('admin.invites.hint')}</p>
-      <form
-        className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end"
-        onSubmit={async (event) => {
-          event.preventDefault()
-          if (email.trim() === '') return
-          await onRun(async () => {
-            const created = await createInvite(slug, email.trim(), role)
-            setInvite(created)
-            setEmail('')
-          })
-        }}
-      >
-        <Field label={t('admin.invites.email')} className="min-w-0 flex-1">
-          <Input
-            type="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </Field>
-        <label className="text-xs text-fg-dim">
-          {t('admin.invites.role')}
-          <Select
-            value={role}
-            onChange={(event) => setRole(event.target.value as CommunityRole)}
-          >
-            {ROLES.map((value) => (
-              <option key={value} value={value}>
-                {t(ROLE_LABEL[value])}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <Button
-          type="submit"
-          disabled={busy || email.trim() === ''}
+    <section className="flex flex-col gap-2">
+      <div className="px-1">
+        <h2 className="text-xs font-medium text-fg-dim">{t('admin.invites')}</h2>
+        <p className="mt-0.5 text-2xs text-fg-dim">{t('admin.invites.hint')}</p>
+      </div>
+      <Card padding="md" radius="xl" className="flex flex-col gap-3">
+        <form
+          className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end"
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if (email.trim() === '') return
+            await onRun(async () => {
+              const created = await createInvite(slug, email.trim(), role)
+              setInvite(created)
+              setCopied(false)
+              setEmail('')
+            })
+          }}
         >
-          {t('admin.invites.create')}
-        </Button>
-      </form>
-      {invite !== null && (
-        <p className="mt-2 rounded-xl border border-border-subtle bg-surface p-3 text-sm text-fg">
-          {t('admin.invites.created', { days: invite.expiresInDays })}
-          <span className="mt-1 block font-mono text-xs break-all text-fg-dim">
-            {invite.token}
-          </span>
-          <a
-            href={`/invites/${encodeURIComponent(invite.token)}`}
-            className="mt-1 block min-h-11 break-all font-mono text-xs text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+          <Field label={t('admin.invites.email')} className="min-w-0 flex-1">
+            <Input
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </Field>
+          <Field label={t('admin.invites.role')}>
+            <Select
+              value={role}
+              onChange={(event) => setRole(event.target.value as CommunityRole)}
+            >
+              {ROLES.map((value) => (
+                <option key={value} value={value}>
+                  {t(ROLE_LABEL[value])}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Button
+            type="submit"
+            disabled={busy || email.trim() === ''}
           >
-            {`${window.location.origin}/invites/${invite.token}`}
-          </a>
-        </p>
-      )}
+            {t('admin.invites.create')}
+          </Button>
+        </form>
+        {invite !== null && inviteUrl !== null && (
+          <div className="rounded-xl border border-border-subtle bg-elevated/40 p-3 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-fg">
+                {t('admin.invites.created', { days: invite.expiresInDays })}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard?.writeText(inviteUrl).then(() => setCopied(true)).catch(() => {})
+                }}
+              >
+                {copied ? t('legacy.share.copied') : t('legacy.share.copy')}
+              </Button>
+              <span role="status" aria-live="polite" className="sr-only">
+                {copied ? t('session.share.copied') : ''}
+              </span>
+            </div>
+            <a
+              href={`/invites/${encodeURIComponent(invite.token)}`}
+              className="block min-h-11 break-all font-mono text-xs text-accent hover:underline focus-ring"
+            >
+              {inviteUrl}
+            </a>
+          </div>
+        )}
+      </Card>
     </section>
   )
 }
@@ -673,63 +749,89 @@ function JoinRequests({
     }
   }
 
+  const [page, setPage] = useState(0)
+  const totalPages = Math.max(1, Math.ceil(requests.length / PAGE_SIZE_COMPACT))
+  if (page > totalPages - 1) setPage(Math.max(0, totalPages - 1))
+  const safePage = Math.min(page, totalPages - 1)
+  const pageItems = requests.slice(safePage * PAGE_SIZE_COMPACT, (safePage + 1) * PAGE_SIZE_COMPACT)
+
   const reject = async (request: JoinRequest) => {
     setGranted(null)
     await onRun(() => decideJoinRequest(slug, request.id, 'reject'))
   }
 
   return (
-    <section className="mt-8">
-      <h3 className="text-sm font-semibold text-fg">{t('admin.requests')}</h3>
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-xs font-medium text-fg-dim">{t('admin.requests')}</h2>
+        {requests.length > 0 && (
+          <span className="font-mono text-2xs text-fg-dim tabular-nums">{requests.length}</span>
+        )}
+      </div>
       {requests.length === 0 ? (
-        <EmptyState title={t('admin.requests.empty')} />
+        <Card variant="flush" radius="xl">
+          <p className="px-4 py-3 text-xs text-fg-dim">{t('admin.requests.empty')}</p>
+        </Card>
       ) : (
-        <ul className="mt-2 space-y-3">
-          {requests.map((request) => (
-            <Card as="li" key={request.id} radius="xl" padding="sm">
-              <p className="text-sm text-fg">{request.displayName}</p>
-              <p className="font-mono text-2xs text-fg-dim">
-                {formatInstantDate(request.createdAt, timeZone)}
-              </p>
-              <div className="mt-2 flex flex-wrap items-end gap-2">
-                <label className="text-xs text-fg-dim">
-                  <span className="sr-only">
-                    {t('admin.requests.roleOf', { name: request.displayName })}
-                  </span>
-                  <Select
-                    value={roles[request.id] ?? 'member'}
+        <>
+          <Card variant="flush" radius="xl">
+            <ul className="divide-y divide-border-subtle">
+              {pageItems.map((request) => (
+              <li key={request.id} className="px-4 py-3">
+                <p className="truncate text-sm text-fg">{request.displayName}</p>
+                <p className="font-mono text-2xs text-fg-dim tabular-nums">
+                  {formatInstantDate(request.createdAt, timeZone)}
+                </p>
+                <div className="mt-2 flex flex-wrap items-end gap-2">
+                  <label className="text-xs text-fg-dim">
+                    <span className="sr-only">
+                      {t('admin.requests.roleOf', { name: request.displayName })}
+                    </span>
+                    <Select
+                      value={roles[request.id] ?? 'member'}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setRoles((current) => ({
+                          ...current,
+                          [request.id]: event.target.value as CommunityRole,
+                        }))
+                      }
+                    >
+                      {ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {t(ROLE_LABEL[role])}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  <Button
+                    size="sm"
                     disabled={busy}
-                    onChange={(event) =>
-                      setRoles((current) => ({
-                        ...current,
-                        [request.id]: event.target.value as CommunityRole,
-                      }))
-                    }
+                    onClick={() => approve(request)}
                   >
-                    {ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {t(ROLE_LABEL[role])}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <Button
-                  disabled={busy}
-                  onClick={() => approve(request)}
-                >
-                  {t('admin.requests.approve')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => reject(request)}
-                >
-                  {t('admin.requests.reject')}
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </ul>
+                    {t('admin.requests.approve')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => reject(request)}
+                  >
+                    {t('admin.requests.reject')}
+                  </Button>
+                </div>
+              </li>
+            ))}
+            </ul>
+          </Card>
+          <PaginationBar
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={requests.length}
+            onPrev={() => setPage(Math.max(0, safePage - 1))}
+            onNext={() => setPage(Math.min(totalPages - 1, safePage + 1))}
+          />
+        </>
       )}
       {granted !== null && (
         <p role="status" aria-live="polite" className="mt-2 text-sm text-fg-dim">
@@ -762,6 +864,11 @@ function PendingClaims({
 }) {
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
+  const totalPages = Math.max(1, Math.ceil(claims.length / PAGE_SIZE_COMPACT))
+  if (page > totalPages - 1) setPage(Math.max(0, totalPages - 1))
+  const safePage = Math.min(page, totalPages - 1)
+  const pageItems = claims.slice(safePage * PAGE_SIZE_COMPACT, (safePage + 1) * PAGE_SIZE_COMPACT)
 
   const decide = async (claim: PendingClaim, decision: 'approve' | 'reject') => {
     setPendingId(claim.claimId)
@@ -777,46 +884,68 @@ function PendingClaims({
   }
 
   return (
-    <section className="mt-8">
-      <h3 className="text-sm font-semibold text-fg">{t('admin.claims')}</h3>
-      <p className="mt-1 text-xs text-fg-dim">{t('admin.claims.hint')}</p>
+    <section className="flex flex-col gap-2">
+      <div className="px-1">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-medium text-fg-dim">{t('admin.claims')}</h2>
+          {claims.length > 0 && (
+            <span className="font-mono text-2xs text-fg-dim tabular-nums">{claims.length}</span>
+          )}
+        </div>
+        <p className="mt-0.5 text-2xs text-fg-dim">{t('admin.claims.hint')}</p>
+      </div>
       {claims.length === 0 ? (
-        <EmptyState title={t('admin.claims.empty')} />
+        <Card variant="flush" radius="xl">
+          <p className="px-4 py-3 text-xs text-fg-dim">{t('admin.claims.empty')}</p>
+        </Card>
       ) : (
-        <ul className="mt-2 space-y-3">
-          {claims.map((claim) => (
-            <Card as="li" key={claim.claimId} radius="xl" padding="sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm text-fg">
-                    {claim.playerName}
+        <>
+          <Card variant="flush" radius="xl">
+            <ul className="divide-y divide-border-subtle">
+              {pageItems.map((claim) => (
+              <li key={claim.claimId} className="px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm text-fg">
+                      {claim.playerName}
+                    </span>
+                    <span className="block truncate text-xs text-fg-dim">
+                      {t('admin.claims.claimant', { name: claim.displayName })}
+                    </span>
+                    <span className="font-mono text-2xs text-fg-dim tabular-nums">
+                      {formatInstantDate(claim.createdAt, timeZone)}
+                    </span>
                   </span>
-                  <span className="block text-xs text-fg-dim">
-                    {t('admin.claims.claimant', { name: claim.displayName })}
+                  <span className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      disabled={pendingId !== null}
+                      onClick={() => decide(claim, 'approve')}
+                    >
+                      {t('admin.claims.approve')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={pendingId !== null}
+                      onClick={() => decide(claim, 'reject')}
+                    >
+                      {t('admin.claims.reject')}
+                    </Button>
                   </span>
-                  <span className="font-mono text-2xs text-fg-dim">
-                    {formatInstantDate(claim.createdAt, timeZone)}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <Button
-                    disabled={pendingId !== null}
-                    onClick={() => decide(claim, 'approve')}
-                  >
-                    {t('admin.claims.approve')}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={pendingId !== null}
-                    onClick={() => decide(claim, 'reject')}
-                  >
-                    {t('admin.claims.reject')}
-                  </Button>
-                </span>
-              </div>
-            </Card>
-          ))}
-        </ul>
+                </div>
+              </li>
+            ))}
+            </ul>
+          </Card>
+          <PaginationBar
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={claims.length}
+            onPrev={() => setPage(Math.max(0, safePage - 1))}
+            onNext={() => setPage(Math.min(totalPages - 1, safePage + 1))}
+          />
+        </>
       )}
       {failure !== null && (
         <ErrorText className="mt-2">{failure}</ErrorText>

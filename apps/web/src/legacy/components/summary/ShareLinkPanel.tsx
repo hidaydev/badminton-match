@@ -8,6 +8,7 @@ import {
   rotateSessionShareLink,
 } from '../../queries/endpoints'
 import { communityQueryKey } from '../../queries/keys'
+import { Button } from '@/components/Button'
 import { Overlay } from '@/components/Overlay'
 import { ErrorText } from '@/components/ErrorText'
 
@@ -118,91 +119,108 @@ export default function ShareLinkPanel({ sessionId }: { sessionId: string }) {
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700 text-slate-300 hover:text-white transition-colors hit44"
+        className="text-xs font-medium px-3 py-1.5 rounded-xl bg-elevated border border-border text-fg hover:border-accent/60 transition-colors hit44 focus-ring"
       >
         {t('session.share')}
       </button>
       {open && (
         <Overlay onClose={close} title={t('session.share')}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-fg-dim leading-relaxed">{t('share.publicSubtitle')}</p>
             {isLoading ? (
-              <span className="text-xs text-slate-400">{t('common.loading')}</span>
+              <span className="text-xs text-fg-dim">{t('common.loading')}</span>
             ) : url === null ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-slate-400">{t('session.share.none')}</span>
-                <button
-                  type="button"
+              <div className="flex flex-col gap-2.5">
+                <span className="text-xs text-fg-dim">{t('session.share.none')}</span>
+                <Button
                   onClick={() => create.mutate()}
                   disabled={busy}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-400 hover:bg-indigo-300 disabled-dim text-slate-950 transition-colors hit44"
+                  className="w-full"
                 >
                   {create.isPending ? t('session.share.working') : t('session.share.create')}
-                </button>
+                </Button>
               </div>
             ) : (
               <>
-                <code className="block break-all rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-2xs text-slate-300">{url}</code>
-                <div className="flex flex-wrap items-center gap-2">
+                {/* FigCraft 05.7: Inline copy URL box */}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-ground px-3 py-2">
+                  <code className="min-w-0 flex-1 truncate font-mono text-xs text-fg">{url}</code>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className={`hit44 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors ${copied ? 'bg-emerald-400 text-slate-950' : 'bg-indigo-400 hover:bg-indigo-300 text-slate-950'}`}
+                    className={`hit44 shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      copied ? 'bg-success/15 text-success' : 'text-accent hover:bg-elevated'
+                    }`}
                   >
                     {copied ? t('session.share.copied') : t('session.share.copy')}
                   </button>
+                </div>
+
+                <div className="flex flex-col gap-2">
                   <a
-                    href={url}
+                    href={`https://wa.me/?text=${encodeURIComponent(url)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 hover:text-white transition-colors"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-elevated px-3 text-xs font-semibold text-fg hover:bg-surface transition-colors focus-ring"
                   >
-                    {t('session.share.open')}
+                    {t('share.whatsapp')}
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => rotate.mutate()}
-                    disabled={busy}
-                    className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-900/40 border border-amber-700 text-amber-200 hover:text-white disabled-dim transition-colors hit44"
-                  >
-                    {rotate.isPending ? t('session.share.working') : t('session.share.rotate')}
-                  </button>
-                  {!confirmRevoke ? (
-                    <button
-                      ref={revokeRef}
-                      type="button"
-                      onClick={() => { setConfirmRevoke(true); setError(null) }}
-                      disabled={busy}
-                      className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-900/30 border border-red-800 text-red-300 hover:text-white disabled-dim transition-colors hit44"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border-subtle bg-surface px-3 text-xs font-medium text-fg-dim hover:text-fg transition-colors focus-ring"
                     >
-                      {t('session.share.revoke')}
-                    </button>
-                  ) : (
-                    <>
-                      <span className="text-2xs text-red-300">{t('session.share.revokeConfirm')}</span>
+                      {t('session.share.open')}
+                    </a>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => rotate.mutate()}
+                      disabled={busy}
+                    >
+                      {rotate.isPending ? t('session.share.working') : t('session.share.rotate')}
+                    </Button>
+                    {!confirmRevoke ? (
+                      <button
+                        ref={revokeRef}
+                        type="button"
+                        onClick={() => { setConfirmRevoke(true); setError(null) }}
+                        disabled={busy}
+                        className="min-h-11 flex-1 rounded-xl border border-error/30 bg-error/10 px-3 text-xs font-semibold text-error hover:bg-error/15 disabled-dim transition-colors hit44 focus-ring"
+                      >
+                        {t('session.share.revoke')}
+                      </button>
+                    ) : (
+                      <div className="flex w-full items-center gap-2 pt-1">
+                      <span className="flex-1 text-xs text-error">{t('session.share.revokeConfirm')}</span>
                       <button
                         ref={confirmRef}
                         type="button"
                         onClick={() => revoke.mutate()}
                         disabled={busy}
-                        className="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white disabled-dim transition-colors hit44"
+                        className="min-h-11 rounded-xl bg-error px-3 text-xs font-semibold text-fg disabled-dim transition-colors hit44 focus-ring"
                       >
                         {revoke.isPending ? t('session.share.working') : t('session.share.revokeYes')}
                       </button>
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={cancelRevoke}
                         disabled={busy}
-                        className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-300 hover:text-white disabled-dim transition-colors hit44"
                       >
                         {t('session.share.cancel')}
-                      </button>
-                    </>
+                      </Button>
+                    </div>
                   )}
+                  </div>
                 </div>
               </>
             )}
             {error && (
-              <ErrorText as="span" inherit className="text-2xs text-red-300">{error}</ErrorText>
+              <ErrorText as="span" inherit className="text-xs text-error">{error}</ErrorText>
             )}
             <span role="status" className="sr-only">{copied ? t('session.share.copied') : ''}</span>
           </div>

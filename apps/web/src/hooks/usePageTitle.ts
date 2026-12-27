@@ -51,8 +51,15 @@ export function titleKeyForPath(pathname: string): MessageKey {
     if (second === 'generate') return 'wizard.generate.title'
     return 'wizard.setup.title'
   }
+  if (first === 'admin') {
+    if (second === 'sessions') return 'admin.sectionSession'
+    if (second === 'ratings') return 'admin.sectionRating'
+    if (second === 'tournaments') return 'admin.sectionTournament'
+    return 'nav.admin'
+  }
   // Two levels look at the screen itself: a player detail is not the roster.
-  if (first === 'players' && segments.length > 1) return 'player.title'
+  if ((first === 'players' || first === 'rankings') && segments.length > 1) return 'player.title'
+  if (first === 'tournaments' && second === 'new') return 'legacy.newTournament.title'
   if (first === 'tournaments' && segments.length > 1) return 'tournaments.title'
   const match = SEGMENT_TITLES.find(([segment]) => segment === first)
   return match?.[1] ?? 'nav.home'

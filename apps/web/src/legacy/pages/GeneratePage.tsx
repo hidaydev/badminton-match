@@ -238,10 +238,10 @@ export default function GeneratePage() {
 
   return (
     <AmbiguousNamesProvider value={ambiguousNames}>
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {isSharedView && (
-        <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-indigo-900/30 border border-indigo-800 text-sm">
-          <span className="text-indigo-300">{t('legacy.generate.sharedBanner')}</span>
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-accent/10 border border-accent/30 text-sm">
+          <span className="text-accent">{t('legacy.generate.sharedBanner')}</span>
           <Button variant="ghost" size="sm" onClick={exitSharedView} className="shrink-0">
             {t('legacy.startOwnSession')}
           </Button>
@@ -249,15 +249,13 @@ export default function GeneratePage() {
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2 mb-0.5">
-            <h1 className="text-lg font-bold text-fg sm:text-xl">{t('wizard.generate.title')}</h1>
-          </div>
-          <p className="text-slate-400 text-xs sm:text-sm">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('wizard.generate.title')}</h1>
+          <p className="text-fg-dim text-xs sm:text-sm font-mono tabular-nums">
             {t('legacy.generate.meta', { players: players.length, games: selectTotalGames(session), courts: session.courts, plural: session.courts > 1 ? 's' : '' })}</p>
         </div>
         {result && (
-          <div className="flex gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -286,7 +284,7 @@ export default function GeneratePage() {
       </div>
 
       {error && (
-        <div className="p-3 bg-red-900/30 border border-red-700 rounded-xl text-red-400 text-sm">
+        <div className="p-3 bg-error/10 border border-error/30 rounded-xl text-error text-sm">
           <ErrorText inherit>{error}</ErrorText>
         </div>
       )}
@@ -316,7 +314,7 @@ export default function GeneratePage() {
       )}
 
       {result && result.unplacedFixMatches.length > 0 && (
-        <div className="p-3 bg-amber-900/30 border border-amber-700 rounded-xl text-amber-400 text-sm flex flex-col gap-1.5">
+        <div className="p-3 bg-warning/10 border border-warning/30 rounded-xl text-warning text-sm flex flex-col gap-1.5">
           <span className="font-medium">{t('legacy.generate.unplaced', { count: result.unplacedFixMatches.length, plural: result.unplacedFixMatches.length > 1 ? 'es' : '' })}</span>
           {result.unplacedFixMatches.map((id) => {
             const fm = fixMatches.find((m) => m.id === id)
@@ -327,7 +325,7 @@ export default function GeneratePage() {
             const desc = (a1 || a2) && (b1 || b2)
               ? `${side([a1, a2])} vs ${side([b1, b2])}`
               : `${side([a1, a2, b1, b2].filter(Boolean))} paired together`
-            return <span key={id} className="text-xs text-amber-300 pl-3">· {desc}</span>
+            return <span key={id} className="text-xs text-warning/90 pl-3">· {desc}</span>
           })}
         </div>
       )}

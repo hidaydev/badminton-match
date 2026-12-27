@@ -1,6 +1,6 @@
 import { t } from '@/i18n'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
-import Icon from '../Icon'
+import Icon from '../../../components/Icon'
 
 interface ActionsMenuProps {
   actionsOpen: boolean
@@ -22,6 +22,8 @@ interface ActionsMenuProps {
   hasSetSkipped?: boolean
 }
 
+const stripGlyph = (label: string) => label.replace(/^[⇄↔↕⊘]\s*/, '')
+
 export default function ActionsMenu({
   actionsOpen,
   onToggle,
@@ -41,16 +43,14 @@ export default function ActionsMenu({
   hasSetAbsent,
   hasSetSkipped,
 }: ActionsMenuProps) {
-  // A menu, not a dialog: it owns Escape only while it is open. Its handler sits
-  // above the SummaryModal one on the global stack, so one press closes the menu
-  // and leaves the modal alone.
   useEscapeKey(onClose, actionsOpen)
 
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={onToggle}
-        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800/60 border border-slate-700 text-slate-300 hover:text-white transition-colors hit44"
+        className="text-xs font-medium px-3 py-1.5 rounded-xl bg-elevated border border-border text-fg hover:border-accent/60 transition-colors hit44 focus-ring"
         aria-expanded={actionsOpen}
         aria-haspopup="true"
         aria-label={t('summary.actions')}
@@ -59,75 +59,129 @@ export default function ActionsMenu({
       </button>
       {actionsOpen && (
         <>
-          <div className="fixed inset-0 z-10" onClick={onClose} aria-hidden="true" />
+          <div className="fixed inset-0 z-overlay bg-ground/70 backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
+          {/* FigCraft 05.7: Bottom sheet on mobile, anchored popover on sm+ */}
           <div
-            className="absolute right-0 top-full mt-1 z-20 bg-slate-900 border border-slate-700 rounded-xl shadow-xl overflow-hidden"
-            style={{ minWidth: '160px' }}
+            className="fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-overlay mx-auto max-w-md overflow-y-auto rounded-2xl border border-border bg-surface shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-64 sm:max-h-none"
+            style={{ maxHeight: 'calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))' }}
             role="menu"
             aria-label={t('summary.actionsSession')}
           >
-            {hasSwapPlayers && (
-              <button
-                onClick={onEnterSwapMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-indigo-300 hover:bg-slate-800 transition-colors hit44"
-                role="menuitem"
-              >
-                {t('legacy.actions.swapPlayers')}</button>
-            )}
-            {hasSwapTeams && (
-              <button
-                onClick={onEnterTeamSwapMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-sky-400 hover:bg-slate-800 transition-colors border-t border-slate-800 hit44"
-                role="menuitem"
-              >
-                {t('legacy.actions.swapTeam')}</button>
-            )}
-            {hasReplacePlayer && (
-              <button
-                onClick={onEnterReplaceMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-emerald-400 hover:bg-slate-800 transition-colors border-t border-slate-800 hit44"
-                role="menuitem"
-              >
-                {t('legacy.actions.replacePlayer')}<span className="block text-2xs text-slate-400 font-normal">{t('legacy.actions.replacePlayerHint')}</span>
-              </button>
-            )}
-            {hasChangePlayer && (
-              <button
-                onClick={onEnterChangeMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-sky-400 hover:bg-slate-800 transition-colors border-t border-slate-800 hit44"
-                role="menuitem"
-              >
-                {t('legacy.actions.changePlayer')}<span className="block text-2xs text-slate-400 font-normal">{t('legacy.actions.changePlayerHint')}</span>
-              </button>
-            )}
-            {hasSwapSlots && (
-              <button
-                onClick={onEnterSlotSwapMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-amber-400 hover:bg-slate-800 transition-colors border-t border-slate-800 hit44"
-                role="menuitem"
-              >
-                {t('legacy.actions.switchSlot')}</button>
-            )}
-            {hasSetAbsent && (
-              <button
-                onClick={onEnterAbsentMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-red-400 hover:bg-slate-800 transition-colors border-t border-slate-800 hit44"
-                role="menuitem"
-              >
-                <Icon name="user" size={14} className="inline mr-1.5 -mt-0.5" />
-                {t('legacy.markAbsent')}
-                <span className="block text-2xs text-slate-400 font-normal">{t('legacy.actions.wholeSession')}</span>
-              </button>
-            )}
-            {hasSetSkipped && (
-              <button
-                onClick={onEnterSkipMode}
-                className="w-full text-left px-4 py-2.5 text-xs font-medium text-amber-400 hover:bg-slate-800 transition-colors border-t border-slate-800 hit44"
-                role="menuitem"
-              >
-                {t('legacy.actions.skipInGame')}<span className="block text-2xs text-slate-400 font-normal">{t('legacy.actions.skipInGameHint')}</span>
-              </button>
-            )}
+            <div className="flex justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true">
+              <span className="h-1 w-9 rounded-full bg-border" />
+            </div>
+            <div className="divide-y divide-border-subtle">
+              {hasSwapPlayers && (
+                <button
+                  type="button"
+                  onClick={onEnterSwapMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-fg hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="rotate" size={16} className="text-accent shrink-0" />
+                    <span className="truncate">{stripGlyph(t('legacy.actions.swapPlayers'))}</span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+              {hasSwapTeams && (
+                <button
+                  type="button"
+                  onClick={onEnterTeamSwapMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-fg hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="players" size={16} className="text-fg-dim shrink-0" />
+                    <span className="truncate">{stripGlyph(t('legacy.actions.swapTeam'))}</span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+              {hasReplacePlayer && (
+                <button
+                  type="button"
+                  onClick={onEnterReplaceMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-fg hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="sync" size={16} className="text-fg-dim shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{stripGlyph(t('legacy.actions.replacePlayer'))}</span>
+                      <span className="block text-2xs text-fg-dim font-normal">{t('legacy.actions.replacePlayerHint')}</span>
+                    </span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+              {hasChangePlayer && (
+                <button
+                  type="button"
+                  onClick={onEnterChangeMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-fg hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="user" size={16} className="text-fg-dim shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{stripGlyph(t('legacy.actions.changePlayer'))}</span>
+                      <span className="block text-2xs text-fg-dim font-normal">{t('legacy.actions.changePlayerHint')}</span>
+                    </span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+              {hasSwapSlots && (
+                <button
+                  type="button"
+                  onClick={onEnterSlotSwapMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-fg hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="sessions" size={16} className="text-fg-dim shrink-0" />
+                    <span className="truncate">{stripGlyph(t('legacy.actions.switchSlot'))}</span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+              {hasSetAbsent && (
+                <button
+                  type="button"
+                  onClick={onEnterAbsentMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-error hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="user" size={16} className="shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{t('legacy.markAbsent')}</span>
+                      <span className="block text-2xs text-fg-dim font-normal">{t('legacy.actions.wholeSession')}</span>
+                    </span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+              {hasSetSkipped && (
+                <button
+                  type="button"
+                  onClick={onEnterSkipMode}
+                  className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-warning hover:bg-elevated/70 transition-colors focus-ring"
+                  role="menuitem"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon name="alert" size={16} className="shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{stripGlyph(t('legacy.actions.skipInGame'))}</span>
+                      <span className="block text-2xs text-fg-dim font-normal">{t('legacy.actions.skipInGameHint')}</span>
+                    </span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                </button>
+              )}
+            </div>
           </div>
         </>
       )}

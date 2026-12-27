@@ -1,17 +1,12 @@
 import { useState } from 'react'
 import type { GroupId, TournamentPair } from '../../utils/tournament'
 import { Button } from '../../../components/Button'
+import Icon from '../../../components/Icon'
 import { t } from '../../../i18n'
 import { Card } from '../../../components/Card'
 
 const GROUP_IDS: GroupId[] = ['A', 'B', 'C', 'D']
-
-const GROUP_HEAD_CLASS: Record<GroupId, string> = {
-  A: 'bg-amber-900 text-yellow-300',
-  B: 'bg-blue-900 text-blue-300',
-  C: 'bg-green-900 text-green-300',
-  D: 'bg-sky-900 text-sky-300',
-}
+const GROUP_HEAD_CLASS = 'bg-elevated border-b border-border-subtle text-fg'
 
 interface ActiveSlot {
   groupId: GroupId
@@ -77,11 +72,11 @@ export default function GroupAssignment({
       <div className="grid grid-cols-2 gap-3">
         {GROUP_IDS.map((g) => (
           <Card variant="flush" radius="xl" className="shadow-xs" key={g}>
-            <div className={`px-3 py-1.5 flex justify-between items-center ${GROUP_HEAD_CLASS[g]}`}>
+            <div className={`px-3 py-1.5 flex justify-between items-center ${GROUP_HEAD_CLASS}`}>
               <span className="text-xs font-bold">{t('legacy.group.label', { group: g })}</span>
-              <span className="text-xs opacity-70">{groups[g].filter(Boolean).length}/4</span>
+              <span className="text-xs font-mono tabular-nums text-fg-dim">{groups[g].filter(Boolean).length}/4</span>
             </div>
-            <div className="p-2 flex flex-col gap-1.5">
+            <div className="p-2 flex flex-col gap-2">
               {[0, 1, 2, 3].map((slotIdx) => {
                 const pairId = groups[g][slotIdx]
                 const num = slotNumber(g, slotIdx)
@@ -91,20 +86,21 @@ export default function GroupAssignment({
                   return (
                     <div
                       key={slotIdx}
-                      className="flex items-center gap-1.5 bg-elevated border border-border-subtle rounded-lg px-2 py-1.5"
+                      className="flex min-h-11 items-center gap-1.5 bg-elevated border border-border-subtle rounded-lg pl-2 pr-0.5 py-0.5"
                     >
-                      <span className="text-2xs font-bold text-fg-dim" style={{ minWidth: '18px' }}>
+                      <span className="text-2xs font-mono tabular-nums font-bold text-fg-dim shrink-0" style={{ minWidth: '18px' }}>
                         #{num}
                       </span>
-                      <span className="text-xs text-fg truncate flex-1 font-medium">
+                      <span className="min-w-0 text-xs text-fg truncate flex-1 font-medium">
                         {getPairName(pairId)}
                       </span>
                       <button
+                        type="button"
                         onClick={() => onRemovePairFromGroup(pairId)}
                         aria-label={`Remove ${getPairName(pairId)}`}
-                        className={`w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-fg-dim hover:text-fg hover:bg-surface active:bg-border transition-colors shrink-0 ml-1 text-base leading-none hit44`}
+                        className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-fg-dim hover:text-fg hover:bg-surface active:bg-border transition-colors shrink-0 focus-ring"
                       >
-                        ×
+                        <Icon name="close" size={14} />
                       </button>
                     </div>
                   )
@@ -113,21 +109,23 @@ export default function GroupAssignment({
                 return (
                   <button
                     key={slotIdx}
+                    type="button"
+                    aria-pressed={active}
                     onClick={() => handleSlotTap(g, slotIdx)}
-                    className={['hit44', 
-                      'flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow] shadow-xs',
+                    className={[
+                      'flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow] shadow-xs focus-ring',
                       active
                         ? 'bg-accent/10 border border-accent ring-2 ring-accent/30'
                         : 'bg-elevated border border-dashed border-border hover:border-border-subtle hover:bg-surface/80',
                     ].join(' ')}
                   >
                     <span
-                      className={`text-2xs font-bold ${active ? 'text-accent' : 'text-fg-dim'}`}
+                      className={`text-2xs font-mono tabular-nums font-bold shrink-0 ${active ? 'text-accent' : 'text-fg-dim'}`}
                       style={{ minWidth: '18px' }}
                     >
                       #{num}
                     </span>
-                    <span className={`text-xs ${active ? 'text-accent font-semibold' : 'text-fg-dim'}`}>
+                    <span className={`text-xs truncate ${active ? 'text-accent font-semibold' : 'text-fg-dim'}`}>
                       {active ? '← pick a pair below' : 'tap to fill'}
                     </span>
                   </button>
@@ -148,10 +146,11 @@ export default function GroupAssignment({
             {unassigned.map((p) => (
               <button
                 key={p.id}
+                type="button"
                 onClick={() => handlePairTap(p.id)}
                 disabled={!activeSlot}
-                className={['hit44', 
-                  'text-xs rounded-lg px-3 py-2 font-medium transition-[background-color,border-color,box-shadow] shadow-xs',
+                className={[
+                  'min-h-11 text-xs rounded-lg px-3 py-2 font-medium transition-[background-color,border-color,box-shadow] shadow-xs focus-ring',
                   activeSlot
                     ? 'bg-elevated text-accent border border-accent font-semibold hover:bg-surface active:scale-98'
                     : 'bg-surface text-fg-dim border border-border-subtle cursor-default',

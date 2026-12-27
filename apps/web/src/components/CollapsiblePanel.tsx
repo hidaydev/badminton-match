@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { CARD_RECIPE } from './Card'
+import Icon from './Icon'
 
 type CollapsiblePanelProps = Omit<ComponentProps<'details'>, 'title'> & {
   title: ReactNode
@@ -9,16 +10,27 @@ type CollapsiblePanelProps = Omit<ComponentProps<'details'>, 'title'> & {
 
 /**
  * The disclosure panel used by every settings and admin screen. The container
- * recipe comes from Card, the summary carries the 44px hit target, and call
- * sites only pass the heading and the body.
+ * recipe comes from Card, the summary is a full-bleed 44px flex row with a
+ * rotating chevron so collapsed disclosures stay compact and vertically centered.
  */
 export function CollapsiblePanel({ title, hint, className, children, ...rest }: CollapsiblePanelProps) {
-  const classes = [CARD_RECIPE, 'rounded-2xl', 'p-4', className].filter((part) => part !== undefined && part !== '').join(' ')
+  const classes = [CARD_RECIPE, 'rounded-xl', 'group', 'overflow-hidden', className]
+    .filter((part) => part !== undefined && part !== '')
+    .join(' ')
   return (
     <details className={classes} {...rest}>
-      <summary className="min-h-11 cursor-pointer text-sm font-semibold text-fg">{title}</summary>
-      {hint !== undefined && <p className="mt-1 text-xs text-fg-dim">{hint}</p>}
-      {children}
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-fg select-none transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring [&::-webkit-details-marker]:hidden">
+        {title}
+        <Icon
+          name="chevron-right"
+          size={16}
+          className="shrink-0 text-fg-dim transition-transform duration-150 group-open:rotate-90"
+        />
+      </summary>
+      <div className="border-t border-border-subtle px-4 pb-4 pt-3">
+        {hint !== undefined && <p className="mb-2 text-xs text-fg-dim">{hint}</p>}
+        {children}
+      </div>
     </details>
   )
 }

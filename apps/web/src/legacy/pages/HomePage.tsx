@@ -8,26 +8,35 @@ import { communityHref } from '../../routes.manifest'
 import { useCommunity } from '../../community/CommunityContext'
 import { useMyPlayer } from '../../players/hooks'
 import InstallModal from '../components/InstallModal'
-import Icon, { type IconName } from '../components/Icon'
+import Icon, { type IconName } from '../../components/Icon'
 import AdminMenuGrid from '../components/admin/AdminMenuGrid'
 import { ButtonLink } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { Spinner } from '../../components/Spinner'
 import { Toast } from '../../components/Toast'
 import { t } from '../../i18n'
 
 type MessageKey = Parameters<typeof t>[0]
 
-const secondary: {
+const clubItems: {
   icon: IconName
   label: MessageKey
   description: MessageKey
   to: string
 }[] = [
   { icon: 'sessions', label: 'home.card.sessions', description: 'home.card.sessions.hint', to: '/sessions' },
-  { icon: 'players', label: 'home.card.players', description: 'home.card.players.hint', to: '/players' },
   { icon: 'ratings', label: 'home.card.rankings', description: 'home.card.rankings.hint', to: '/rankings' },
-  { icon: 'scoreboard', label: 'home.card.scoreboard', description: 'home.card.scoreboard.hint', to: '/scoreboard' },
   { icon: 'tournament', label: 'home.card.tournament', description: 'home.card.tournament.hint', to: '/tournaments' },
+  { icon: 'players', label: 'home.card.players', description: 'home.card.players.hint', to: '/players' },
+]
+
+const toolItems: {
+  icon: IconName
+  label: MessageKey
+  description: MessageKey
+  to: string
+}[] = [
+  { icon: 'scoreboard', label: 'home.card.scoreboard', description: 'home.card.scoreboard.hint', to: '/scoreboard' },
   { icon: 'post', label: 'home.card.post', description: 'home.card.post.hint', to: '/instagram-post' },
 ]
 
@@ -64,23 +73,13 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pt-1">
+    <div className="flex flex-col gap-4">
       <h1 className="sr-only">{current?.name ?? t('home.appSection')}</h1>
-      {/* Hero CTA — New Session (host/admin only; members read sessions). */}
-      {isAdmin && (
-        <ButtonLink
-          to={communityHref(current?.slug ?? '', '/session/new')}
-          className="inline-flex w-full items-center justify-center gap-2 py-4 text-base font-bold shadow-sm"
-        >
-          <Icon name="plus" size={20} />
-          {t('home.newSession')}
-        </ButtonLink>
-      )}
 
-      {/* Continue Session Card — the newest draft that still needs work. */}
+      {/* Live / Continue Session Hero Card */}
       {draftQuery.isPending && current && (
         <Card padding="md" radius="xl" className="w-full flex items-center gap-3.5" role="status">
-          <div className="w-11 h-11 rounded-lg bg-accent/10 shrink-0" />
+          <Spinner size={14} className="text-accent" />
           <span className="text-sm text-fg-dim">{t('home.continue.loading')}</span>
         </Card>
       )}
@@ -91,105 +90,161 @@ export default function HomePage() {
         <Card
           as="button"
           variant="interactive"
+          radius="xl"
           onClick={() =>
             navigate(
               communityHref(current.slug, `/s/${encodeURIComponent(draftSession.id)}`),
             )
           }
-          className="flex items-center gap-3.5 p-3.5 shadow-sm sm:p-4"
+          padding="md"
+          className="flex flex-col gap-3"
         >
-          <div className="w-11 h-11 rounded-lg bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shrink-0">
-            <Icon name="play" size={20} />
-          </div>
-          <div className="flex flex-col gap-1 flex-1 min-w-0">
-            <span className="text-meta font-sans font-semibold text-fg-dim label-meta">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-success">
+              <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
               {t('home.continueSession')}
             </span>
-            <span className="text-sm sm:text-base font-bold text-fg leading-tight truncate">
-              {draftSession.title || 'Untitled Session'}
+            <span className="text-2xs font-mono text-fg-dim tabular-nums">
+              {draftSession.date.split('-').reverse().join('-')}
             </span>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-2xs font-mono text-fg-dim">
-                {draftSession.date.split('-').reverse().join('-')}
-              </span>
-              <span className="text-2xs font-mono text-fg-dim">·</span>
-              <span className="text-2xs font-mono text-fg-dim">
-                {t('legacy.home.draftMeta', { players: draftSession.playerCount, games: draftSession.totalGames })}</span>
-            </div>
           </div>
-          <Icon name="chevron-right" size={16} className="text-fg-dim/40" />
+          <div className="flex items-center justify-between gap-3 w-full">
+            <div className="flex flex-col gap-1 min-w-0">
+              <span className="text-base font-semibold text-fg leading-snug tracking-tight truncate">
+                {draftSession.title || 'Untitled Session'}
+              </span>
+              <span className="text-xs font-mono text-fg-dim tabular-nums">
+                {t('legacy.home.draftMeta', { players: draftSession.playerCount, games: draftSession.totalGames })}
+              </span>
+            </div>
+            <Icon name="chevron-right" size={18} className="text-fg-dim shrink-0" />
+          </div>
         </Card>
       )}
 
-      {/* App Grid */}
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-sans font-semibold text-fg-dim label-meta px-1">
-          {t('home.appSection')}
-        </p>
-        <div className="grid grid-cols-2 gap-2.5">
-          {secondary.map((item) => (
-            <Card
-              as="button"
+      {/* Primary Action — New Session (host/admin only) */}
+      {isAdmin && (
+        <ButtonLink
+          to={communityHref(current?.slug ?? '', '/session/new')}
+          className="inline-flex w-full items-center justify-center gap-2 py-3 text-sm font-semibold"
+        >
+          <Icon name="plus" size={18} />
+          {t('home.newSession')}
+        </ButtonLink>
+      )}
+
+      {/* Personal Stats Strip (when claimed) or Link Profile CTA (when unclaimed) */}
+      {myPlayer !== null ? (
+        <Card
+          as="button"
+          variant="interactive"
+          radius="xl"
+          padding="none"
+          onClick={() => navigate(`/rankings/${encodeURIComponent(myPlayer.id)}`)}
+          className="flex items-center justify-between gap-3 px-4 py-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Icon name="ratings" size={18} className="text-accent shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-medium text-fg leading-snug truncate">{t('home.card.myStats')}</span>
+              <span className="text-xs text-fg-dim leading-snug truncate">
+                {t('home.card.myStats.hint', { name: myPlayer.name })}
+              </span>
+            </div>
+          </div>
+          <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+        </Card>
+      ) : current !== null ? (
+        <Card
+          as="button"
+          variant="interactive"
+          radius="xl"
+          padding="none"
+          onClick={() => navigate('/players')}
+          className="flex items-center justify-between gap-3 px-4 py-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Icon name="user" size={18} className="text-accent shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-medium text-fg leading-snug truncate">{t('home.linkProfile')}</span>
+              <span className="text-xs text-fg-dim leading-snug truncate">{t('home.linkProfile.hint')}</span>
+            </div>
+          </div>
+          <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+        </Card>
+      ) : null}
+
+      {/* Club Navigation — Grouped Hairline List */}
+      <Card variant="flush" radius="xl">
+        <div className="divide-y divide-border-subtle">
+          {clubItems.map((item) => (
+            <button
               key={item.to}
-              variant="interactive"
+              type="button"
               onClick={() => {
-                if (item.to === '/scoreboard') void openScoreboard((path) => { void navigate(path) })
-                else void navigate(item.to)
+                void navigate(item.to)
               }}
-              className="flex items-start gap-3 p-3.5"
+              className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center shrink-0 text-accent">
-                <Icon name={item.icon} size={18} />
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon name={item.icon} size={18} className="text-fg-dim shrink-0" />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-sm font-medium text-fg leading-snug">{t(item.label)}</span>
+                  <span className="text-xs text-fg-dim leading-snug truncate">{t(item.description)}</span>
+                </div>
               </div>
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="text-sm font-semibold text-fg leading-tight">{t(item.label)}</span>
-                <span className="text-2xs text-fg-dim leading-snug">{t(item.description)}</span>
-              </div>
-            </Card>
+              <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+            </button>
           ))}
-
-          {myPlayer !== null && (
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={() => navigate(`/rankings/${encodeURIComponent(myPlayer.id)}`)}
-              className="flex items-start gap-3 p-3.5"
-            >
-              <div className="w-8 h-8 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center shrink-0 text-accent">
-                <Icon name="ratings" size={18} />
-              </div>
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="text-sm font-semibold text-fg leading-tight">{t('home.card.myStats')}</span>
-                <span className="text-2xs text-fg-dim leading-snug">
-                  {t('home.card.myStats.hint', { name: myPlayer.name })}
-                </span>
-              </div>
-            </Card>
-          )}
-
-          {isInstallable && (
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={() => setManualInstallOpen(true)}
-              className="flex items-start gap-3 p-3.5"
-            >
-              <div className="w-8 h-8 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center shrink-0 text-accent">
-                <Icon name="download" size={18} />
-              </div>
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className="text-sm font-semibold text-fg leading-tight">{t('home.installApp')}</span>
-                <span className="text-2xs text-fg-dim leading-snug">{t('home.installDesc')}</span>
-              </div>
-            </Card>
-          )}
         </div>
+      </Card>
+
+      {/* Courtside & Media — 2-Column Split */}
+      <div className="grid grid-cols-2 gap-3">
+        {toolItems.map((item) => (
+          <Card
+            as="button"
+            key={item.to}
+            variant="interactive"
+            radius="xl"
+            onClick={() => {
+              if (item.to === '/scoreboard') void openScoreboard((path) => { void navigate(path) })
+              else void navigate(item.to)
+            }}
+            className="flex items-center gap-2.5 px-3 py-3"
+          >
+            <Icon name={item.icon} size={18} className="text-fg-dim shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-medium text-fg leading-snug">{t(item.label)}</span>
+              <span className="text-xs text-fg-dim leading-tight">{t(item.description)}</span>
+            </div>
+          </Card>
+        ))}
       </div>
 
-      {/* Admin Section */}
+      {isInstallable && (
+        <Card
+          as="button"
+          variant="interactive"
+          radius="xl"
+          onClick={() => setManualInstallOpen(true)}
+          className="flex items-center justify-between gap-3 px-4 py-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Icon name="download" size={18} className="text-accent shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-medium text-fg leading-snug">{t('home.installApp')}</span>
+              <span className="text-xs text-fg-dim leading-snug">{t('home.installDesc')}</span>
+            </div>
+          </div>
+          <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+        </Card>
+      )}
+
+      {/* Admin Section — Quiet Grouped Hairline List */}
       {isAdmin && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-sans font-semibold text-amber-500/80 label-meta px-1">
+          <p className="text-xs font-medium text-fg-dim px-1">
             {t('legacy.admin')}
           </p>
           <AdminMenuGrid />

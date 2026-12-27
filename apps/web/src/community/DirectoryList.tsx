@@ -1,15 +1,11 @@
 import { useState } from 'react'
 import { t } from '../i18n'
 import { Card } from '../components/Card'
+import Icon from '../components/Icon'
 import { useAsyncEffect } from '../hooks/useAsyncEffect'
 import { listDirectory } from './api'
 import type { DirectoryEntry } from './api'
 
-/**
- * The communities that opted into the directory. Picking one only fills the
- * join form: the request still needs the explicit send, so a stray tap cannot
- * queue a request an admin then has to refuse.
- */
 export function DirectoryList({ onPick }: { onPick: (slug: string) => void }) {
   const [items, setItems] = useState<DirectoryEntry[]>([])
 
@@ -19,7 +15,6 @@ export function DirectoryList({ onPick }: { onPick: (slug: string) => void }) {
         if (scope.live) setItems(rows)
       })
       .catch(() => {
-        // The directory is a convenience; the slug field below still works.
         if (scope.live) setItems([])
       })
   }, [])
@@ -27,23 +22,30 @@ export function DirectoryList({ onPick }: { onPick: (slug: string) => void }) {
   if (items.length === 0) return null
 
   return (
-    <Card className="mt-6 p-4">
-      <h2 className="text-sm font-semibold text-fg">{t('directory.title')}</h2>
-      <p className="mt-1 text-xs text-fg-dim">{t('directory.hint')}</p>
-      <ul className="mt-3 flex flex-col gap-2">
-        {items.map((entry) => (
-          <li key={entry.slug}>
-            <button
-              type="button"
-              onClick={() => onPick(entry.slug)}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-elevated border border-border px-3 text-sm text-fg hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span className="truncate font-semibold">{entry.name}</span>
-              <span className="shrink-0 text-xs text-fg-dim">{entry.slug}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <section className="flex flex-col gap-2">
+      <div className="px-1">
+        <h2 className="text-xs font-medium text-fg-dim">{t('directory.title')}</h2>
+        <p className="mt-0.5 text-2xs text-fg-dim">{t('directory.hint')}</p>
+      </div>
+      <Card variant="flush" radius="xl">
+        <ul className="divide-y divide-border-subtle">
+          {items.map((entry) => (
+            <li key={entry.slug}>
+              <button
+                type="button"
+                onClick={() => onPick(entry.slug)}
+                className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-fg">{entry.name}</span>
+                  <span className="mt-0.5 block font-mono text-2xs text-fg-dim">{entry.slug}</span>
+                </span>
+                <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
   )
 }

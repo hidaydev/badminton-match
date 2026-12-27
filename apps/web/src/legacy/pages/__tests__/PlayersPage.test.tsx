@@ -60,7 +60,7 @@ describe('PlayersPage', () => {
     act(() => useStore.getState().addPlayer({ name: 'Hana', gender: 'F', tier: 2 }))
 
     const complete = screen.getByText('8/8')
-    expect(complete.className).toContain('text-emerald-400')
+    expect(complete.className).toContain('text-success')
     expect(screen.queryByText('1 more player needed')).not.toBeInTheDocument()
   })
 

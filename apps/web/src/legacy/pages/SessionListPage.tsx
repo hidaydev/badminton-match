@@ -1,5 +1,5 @@
 // src/pages/SessionListPage.tsx: logbook of past and active match sessions.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLegacySlug, useNavigate } from '../router'
 import { useListSessions } from '../queries'
 import { getSession, publishSession, currentCommunitySlug } from '../queries/endpoints'
@@ -8,14 +8,17 @@ import { PENDING_OVERWRITE_WINDOW_MS, recordPendingPublish, useStore } from '../
 import { useAdmin } from '../context/AdminContext'
 import { communityHref } from '../../routes.manifest'
 import { t } from '../../i18n'
-import Icon from '../components/Icon'
+import Icon from '../../components/Icon'
 import { Button, ButtonLink } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { Chip } from '../../components/Chip'
 import { ErrorText } from '../../components/ErrorText'
-import { Input } from '../../components/Field'
+import { Input, SearchInput } from '../../components/Field'
 import { EmptyState } from '../../components/EmptyState'
+import { PAGE_SIZE_LIST, PaginationBar } from '../../components/PaginationBar'
 
 const MONTH_NAMES = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const SESSIONS_PER_PAGE = PAGE_SIZE_LIST
 
 export default function SessionListPage() {
   const navigate = useNavigate()
@@ -23,6 +26,17 @@ export default function SessionListPage() {
   const { isAdmin } = useAdmin()
   const [query, setQuery] = useState('')
   const [dateFilter, setDateFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'locked'>('all')
+  const [page, setPage] = useState(0)
+  const [pendingNext, setPendingNext] = useState(false)
+  const [filterKey, setFilterKey] = useState('||all')
+  const listTopRef = useRef<HTMLDivElement>(null)
+  const currentFilterKey = `${query}|${dateFilter}|${statusFilter}`
+  if (filterKey !== currentFilterKey) {
+    setFilterKey(currentFilterKey)
+    setPage(0)
+    setPendingNext(false)
+  }
   const pendingPublish = useStore((s) => s.pendingPublish)
   const setPendingPublish = useStore((s) => s.setPendingPublish)
   const [busyPending, setBusyPending] = useState(false)
@@ -43,11 +57,11 @@ export default function SessionListPage() {
     return () => clearTimeout(timer)
   }, [failedAt])
 
-  const hasFilter = Boolean(query.trim() || dateFilter)
+  const hasFilter = Boolean(query.trim() || dateFilter || statusFilter !== 'all')
   // Server-side search and paging: the query covers the whole logbook, and
   // "load more" asks for the next page instead of the list stopping at 100.
   const {
-    data: filtered = [],
+    data: serverSessions = [],
     total,
     isLoading,
     isError,
@@ -59,6 +73,11 @@ export default function SessionListPage() {
     q: query.trim() || undefined,
     date: dateFilter || undefined,
   })
+  const activeCount = serverSessions.filter((s) => !s.locked).length
+  const lockedCount = serverSessions.filter((s) => s.locked).length
+  const filtered = statusFilter === 'all'
+    ? serverSessions
+    : serverSessions.filter((s) => (statusFilter === 'locked' ? s.locked : !s.locked))
 
   /** The record may only be touched while it still belongs to this session. */
   function activePendingSessionId(): string | null {
@@ -116,14 +135,49 @@ export default function SessionListPage() {
     }
   }
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / SESSIONS_PER_PAGE))
+  const safePage = Math.min(page, totalPages - 1)
+  const pageSessions = filtered.slice(safePage * SESSIONS_PER_PAGE, (safePage + 1) * SESSIONS_PER_PAGE)
+
+  const scrollListTop = () => {
+    if (typeof listTopRef.current?.scrollIntoView === 'function') {
+      listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
+
+  // When Next triggered a server page fetch, advance as soon as the new page arrives,
+  // or clear the pending flag if the server ran out or errored.
+  if (pendingNext) {
+    if (isError || (!isLoadingMore && !hasMore)) {
+      setPendingNext(false)
+    } else if (!isLoadingMore && safePage < totalPages - 1) {
+      setPendingNext(false)
+      setPage(safePage + 1)
+    }
+  }
+
+  const goToPage = (nextPage: number) => {
+    setPendingNext(false)
+    setPage(nextPage)
+    scrollListTop()
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {/* Header Title */}
-      <div className="flex items-baseline justify-between gap-2">
-        <h1 className="text-lg font-bold text-fg sm:text-xl">{t('sessions.title')}</h1>
-        <span className="text-xs font-mono text-fg-dim font-medium">
-          {hasFilter ? `${filtered.length} / ${total}` : total} {t('common.total')}
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('sessions.title')}</h1>
+          <span className="text-xs font-mono text-fg-dim font-medium tabular-nums">
+            {hasFilter ? `${filtered.length} / ${total}` : total} {t('common.total')}
+          </span>
+        </div>
+        {isAdmin && (
+          <ButtonLink to={communityHref(slug, '/session/new')} size="sm" className="inline-flex items-center gap-1.5 shrink-0">
+            <Icon name="plus" size={14} />
+            {t('home.newSession')}
+          </ButtonLink>
+        )}
       </div>
 
       {/* A write that did not reach the server is never dropped. Reloading
@@ -152,7 +206,6 @@ export default function SessionListPage() {
                   size="sm"
                   onClick={() => setConfirmingAt(null)}
                   disabled={busyPending}
-                  className="font-mono"
                 >
                   {t('sessions.unsaved.cancel')}
                 </Button>
@@ -194,7 +247,6 @@ export default function SessionListPage() {
                 size="sm"
                 onClick={() => setPendingPublish(null)}
                 disabled={busyPending}
-                className="font-mono"
               >
                 {t('sessions.unsaved.dismiss')}
               </Button>
@@ -204,29 +256,49 @@ export default function SessionListPage() {
       )}
 
       {/* Search & Date Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        {/* Inline search in a filter bar: no room for a visible label, so the
-            placeholder and the aria-label carry the name. */}
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('sessions.searchPlaceholder')}
-          aria-label={t('sessions.searchPlaceholder')}
-          className="flex-1"
-        />
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            aria-label={t('sessions.filterDate')}
-            className="w-auto px-2.5 font-mono"
+      <div ref={listTopRef} className="flex flex-col gap-2.5 scroll-mt-20">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <SearchInput
+            containerClassName="flex-1"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('sessions.searchPlaceholder')}
+            aria-label={t('sessions.searchPlaceholder')}
           />
-          {dateFilter && (
-            <Button variant="secondary" size="sm" onClick={() => setDateFilter('')}>
-              {t('sessions.clear')}
-            </Button>
-          )}
+          <div className="flex items-center gap-1.5 sm:shrink-0">
+            <Input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              aria-label={t('sessions.filterDate')}
+              className="w-full sm:w-auto px-2.5 font-mono tabular-nums"
+            />
+            {dateFilter && (
+              <Button variant="secondary" size="sm" onClick={() => setDateFilter('')}>
+                {t('sessions.clear')}
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Chip size="sm" variant="pill" selected={statusFilter === 'all'} onClick={() => setStatusFilter('all')}>
+            <span>{t('common.all')}</span>
+            {!isLoading && (
+              <span className="font-mono text-2xs opacity-75 tabular-nums">{serverSessions.length}</span>
+            )}
+          </Chip>
+          <Chip size="sm" variant="pill" selected={statusFilter === 'active'} onClick={() => setStatusFilter('active')}>
+            <span>{t('sessions.active')}</span>
+            {!isLoading && (
+              <span className="font-mono text-2xs opacity-75 tabular-nums">{activeCount}</span>
+            )}
+          </Chip>
+          <Chip size="sm" variant="pill" selected={statusFilter === 'locked'} onClick={() => setStatusFilter('locked')}>
+            <span>{t('sessions.locked')}</span>
+            {!isLoading && (
+              <span className="font-mono text-2xs opacity-75 tabular-nums">{lockedCount}</span>
+            )}
+          </Chip>
         </div>
       </div>
 
@@ -242,13 +314,13 @@ export default function SessionListPage() {
       {!isError && isLoading && (
         <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle animate-pulse">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-3.5 px-3.5 py-3">
-              <div className="w-11 h-11 bg-slate-700/60 rounded-lg shrink-0" />
+            <div key={i} className="flex items-center gap-3.5 px-4 py-3">
+              <div className="w-11 h-11 bg-elevated rounded-lg shrink-0" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-3/4 bg-slate-700/60 rounded" />
-                <div className="h-3 w-1/4 bg-slate-700/60 rounded" />
+                <div className="h-4 w-3/4 bg-elevated rounded" />
+                <div className="h-3 w-1/4 bg-elevated rounded" />
               </div>
-              <div className="w-12 h-6 bg-slate-700/60 rounded shrink-0" />
+              <div className="w-12 h-6 bg-elevated rounded shrink-0" />
             </div>
           ))}
         </div>
@@ -270,10 +342,10 @@ export default function SessionListPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="font-mono"
                   onClick={() => {
                     setQuery('')
                     setDateFilter('')
+                    setStatusFilter('all')
                   }}
                 >
                   {t('sessions.clearFilters')}
@@ -288,83 +360,74 @@ export default function SessionListPage() {
         </Card>
       )}
 
-      {!isError && !isLoading && filtered.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {filtered.map((s) => {
-            const dateParts = s.date ? s.date.split('-') : []
-            const year = dateParts[0]
-            const monthNum = parseInt(dateParts[1] || '0', 10)
-            const day = dateParts[2] || '—'
-            const month = MONTH_NAMES[monthNum] || ''
+      {!isError && !isLoading && pageSessions.length > 0 && (
+        <>
+          <Card variant="flush" radius="xl">
+            <div className="divide-y divide-border-subtle">
+              {pageSessions.map((s) => {
+              const dateParts = s.date ? s.date.split('-') : []
+              const year = dateParts[0]
+              const monthNum = parseInt(dateParts[1] || '0', 10)
+              const day = dateParts[2] || '—'
+              const month = MONTH_NAMES[monthNum] || ''
 
-            return (
-              <Card
-                as="button"
-                variant="interactive"
-                radius="xl"
-                padding="sm"
-                key={s.id}
-                onClick={() => navigate(`/s/${s.id}`)}
-                className="flex items-center gap-3.5 hover:bg-elevated"
-              >
-                {/* Date Badge */}
-                <div className="w-11 h-11 rounded-lg bg-elevated border border-border flex flex-col items-center justify-center shrink-0">
-                  <span className="text-sm font-bold font-mono text-fg leading-none">{day}</span>
-                  <span className="text-2xs font-mono font-semibold text-accent uppercase leading-none mt-1">
-                    {month}
-                  </span>
-                </div>
-
-                {/* Title & Status */}
-                <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-                  <span className="text-sm font-semibold text-fg truncate">
-                    {s.title || 'Untitled Session'}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`text-2xs font-mono font-medium px-1.5 py-0.5 rounded border leading-none ${
-                        s.locked
-                          ? 'text-accent bg-accent/10 border-accent/25'
-                          : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
-                      }`}
-                    >
-                      {s.locked ? t('sessions.locked') : t('sessions.active')}
-                    </span>
-                    <span className="text-2xs font-mono text-fg-dim">
-                      {year}
+              return (
+                <button
+                  type="button"
+                  key={s.id}
+                  onClick={() => navigate(`/s/${s.id}`)}
+                  className="w-full min-h-11 flex items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring cursor-pointer"
+                >
+                  {/* Date Badge */}
+                  <div className="w-11 h-11 rounded-lg bg-elevated border border-border-subtle flex flex-col items-center justify-center shrink-0">
+                    <span className="text-sm font-bold font-mono text-fg leading-none tabular-nums">{day}</span>
+                    <span className={`text-2xs font-mono font-semibold uppercase leading-none mt-1 ${s.locked ? 'text-fg-dim' : 'text-accent'}`}>
+                      {month}
                     </span>
                   </div>
-                </div>
 
-                {/* Counts & Arrow */}
-                <div className="shrink-0 flex items-center gap-2">
-                  <div className="text-right font-mono flex flex-col items-end">
-                    <span className="text-xs font-semibold text-fg">
-                      {s.playerCount} <span className="text-2xs font-sans text-fg-dim font-normal">{t('sessions.players')}</span>
+                  {/* Title & Status */}
+                  <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+                    <span className="text-sm font-semibold text-fg truncate">
+                      {s.title || 'Untitled Session'}
                     </span>
-                    <span className="text-2xs text-fg-dim">
-                      {s.totalGames} <span className="text-2xs font-sans">{t('sessions.games')}</span>
-                    </span>
+                    <div className="flex items-center gap-1.5 text-2xs font-mono min-w-0">
+                      {!s.locked && <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />}
+                      <span className="truncate text-fg-dim tabular-nums">
+                        <span className={s.locked ? 'text-fg-dim font-medium' : 'text-success font-semibold'}>
+                          {s.locked ? t('sessions.locked') : t('sessions.active')}
+                        </span>
+                        {' · '}
+                        {year}
+                        {' · '}
+                        {t('legacy.home.draftMeta', { players: s.playerCount, games: s.totalGames })}
+                      </span>
+                    </div>
                   </div>
-                  <Icon name="chevron-right" size={16} className="text-fg-dim/40 ml-1" />
-                </div>
-              </Card>
-            )
-          })}
-        </div>
-      )}
 
-      {!isError && !isLoading && hasMore && (
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={isLoadingMore}
-          onClick={() => loadMore()}
-          disabled={isLoadingMore}
-          className="self-center font-mono"
-        >
-          {t('sessions.loadMore')}
-        </Button>
+                  <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+                </button>
+              )
+            })}
+          </div>
+        </Card>
+
+          <PaginationBar
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            hasMore={hasMore}
+            loadingMore={isLoadingMore}
+            onPrev={() => goToPage(Math.max(0, safePage - 1))}
+            onNext={() => {
+              if (safePage < totalPages - 1) goToPage(safePage + 1)
+              else if (hasMore && !isLoadingMore) {
+                setPendingNext(true)
+                void loadMore()
+              }
+            }}
+          />
+        </>
       )}
     </div>
   )

@@ -179,7 +179,7 @@ describe('SessionListPage', () => {
 
     expect(await screen.findByText('Tuesday doubles')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: t('sessions.loadMore') }))
+    fireEvent.click(screen.getByRole('button', { name: t('common.next') }))
 
     expect(await screen.findByText('Monday mixer')).toBeInTheDocument()
     expect(screen.getByText('Tuesday doubles')).toBeInTheDocument()
@@ -188,7 +188,7 @@ describe('SessionListPage', () => {
     ).toBe(true)
     // The second page carries no cursor, so the control goes away.
     expect(
-      screen.queryByRole('button', { name: t('sessions.loadMore') }),
+      screen.queryByRole('button', { name: t('common.next') }),
     ).not.toBeInTheDocument()
   })
 

@@ -55,10 +55,10 @@ function renderAt(path: string, body: unknown = shared) {
   return render(<App />)
 }
 
-/** The row a played-toggle sits in: the only place the grid dims a game. */
+/** The match row container a played-toggle sits in. */
 function gameRow(label: string): HTMLElement {
   const toggle = screen.getByRole('button', { name: label })
-  const row = toggle.parentElement
+  const row = toggle.closest<HTMLElement>('[data-game-row]')
   if (row === null) throw new Error(`no row for ${label}`)
   return row
 }
@@ -90,15 +90,15 @@ describe('guest session page', () => {
     fireEvent.click(ani)
 
     // Ani plays g1 and g2; g3 does not feature her.
-    expect(gameRow(G1).className).toContain('ring-yellow-400/40')
-    expect(gameRow(G2).className).toContain('ring-yellow-400/40')
-    expect(gameRow(G3).className).toContain('opacity-25')
-    expect(gameRow(G3).className).not.toContain('ring-yellow-400/40')
+    expect(gameRow(G1).className).toContain('border-l-accent')
+    expect(gameRow(G2).className).toContain('border-l-accent')
+    expect(gameRow(G3).className).toContain('opacity-30')
+    expect(gameRow(G3).className).not.toContain('border-l-accent')
 
     fireEvent.click(ani)
 
-    expect(gameRow(G1).className).not.toContain('ring-yellow-400/40')
-    expect(gameRow(G3).className).not.toContain('opacity-25')
+    expect(gameRow(G1).className).not.toContain('border-l-accent')
+    expect(gameRow(G3).className).not.toContain('opacity-30')
   })
 
   it('offers no match sheet and no edit control', async () => {

@@ -1,6 +1,7 @@
-// src/components/AnnotatedPlayerName.tsx: shows a player name with its
-// clarifying (i) note.
-import { useState } from 'react'
+// src/components/AnnotatedPlayerName.tsx: renders a player's base name and,
+// when ambiguous in the roster/session (e.g. "Arya (Dika)" vs "Arya (Shania)"),
+// shows the disambiguator inline in dim secondary text so players never need
+// to tap a tiny (i) icon courtside.
 import { parsePlayerName } from '../utils/nameParser'
 import { useAmbiguousNames } from '../context/AmbiguousNamesContext'
 
@@ -10,23 +11,13 @@ interface AnnotatedPlayerNameProps {
   annotationClassName?: string
 }
 
-/**
- * Merender nama pemain. Jika nama mengandung anotasi dalam kurung (mis. "Arya (Shania)"),
- * nama ditampilkan sebagai "Arya" dengan penanda subtle "(i)" yang ketika di-hover / di-tap
- * akan menampilkan tooltip/popover nama lengkap.
- *
- * Badge "(i)" hanya ditampilkan bila baseName AMBIGU (muncul >1x dalam daftar yang
- * disediakan lewat AmbiguousNamesContext). Nama unik ditampilkan polos — anotasi pada
- * nama unik hanya noise (mis. "Miqdad (Teman Ismet)" padahal satu-satunya Miqdad).
- */
 export default function AnnotatedPlayerName({
   name,
   className = '',
-  annotationClassName = 'text-accent/90',
+  annotationClassName = 'text-fg-dim font-normal text-2xs',
 }: AnnotatedPlayerNameProps) {
   const { baseName, annotation } = parsePlayerName(name)
   const ambiguousNames = useAmbiguousNames()
-  const [showTooltip, setShowTooltip] = useState(false)
 
   const isAmbiguous = ambiguousNames.has(baseName.toLowerCase())
 
@@ -36,39 +27,11 @@ export default function AnnotatedPlayerName({
 
   return (
     <span
-      className={`inline-flex items-center min-w-0 max-w-full relative group cursor-pointer ${className}`}
-      onClick={(e) => {
-        e.stopPropagation()
-        setShowTooltip((v) => !v)
-      }}
-      onMouseEnter={() => setShowTooltip(true)}
-      onMouseLeave={() => setShowTooltip(false)}
-      title={`${name}`}
+      className={`inline-flex items-baseline gap-1 min-w-0 max-w-full ${className}`}
+      title={name}
     >
-      <span className="whitespace-nowrap min-w-0">{baseName}</span>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 20 20"
-        fill="currentColor"
-        className={`w-3 h-3 shrink-0 ${annotationClassName}`}
-        aria-hidden="true"
-      >
-        <path
-          fillRule="evenodd"
-          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.25v3.25a.75.75 0 001.5 0v-4A.75.75 0 0010 9H9z"
-          clipRule="evenodd"
-        />
-      </svg>
-
-      {/* Floating Tooltip / Popover saat hover & tap */}
-      {showTooltip && (
-        <span
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 whitespace-nowrap bg-slate-900 border border-slate-700 text-slate-100 text-2xs font-sans px-2 py-1 rounded-lg shadow-xl pointer-events-none"
-          role="tooltip"
-        >
-          {name}
-        </span>
-      )}
+      <span className="truncate">{baseName}</span>
+      <span className={`shrink-0 ${annotationClassName}`}>{annotation}</span>
     </span>
   )
 }

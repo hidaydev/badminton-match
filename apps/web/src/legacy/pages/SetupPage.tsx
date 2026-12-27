@@ -11,8 +11,11 @@ import { fetchCommunityConfigBundle } from '../../community/api'
 import type { ScoringPreset } from '../../community/api'
 import { Radio } from '../../components/Radio'
 import { t } from '../../i18n'
+import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { ErrorText } from '../../components/ErrorText'
 import { Field, Input, Select } from '../../components/Field'
+import Icon from '../../components/Icon'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -20,10 +23,6 @@ function timeOptions(from: number, to: number): string[] {
   const opts: string[] = []
   for (let m = from; m <= to; m += 60) opts.push(minutesToTime(m))
   return opts
-}
-
-function hourLabel(t: string): string {
-  return String(parseInt(t.split(':')[0], 10))
 }
 
 const DURATION_OPTIONS = [15, 20, 30]
@@ -37,13 +36,14 @@ function PlaysPerPlayer({ totalGames, playerCount }: { totalGames: number; playe
   const max = Math.ceil(total / playerCount)
   const label = min === max ? `${min}x` : `${min}–${max}x`
   return (
-    <span className="text-slate-400">
-      {' '}{t('legacy.setup.playsPerPlayer')}{' '}<strong className="text-white">{label}</strong>
+    <span className="text-fg-dim">
+      {' '}{t('legacy.setup.playsPerPlayer')}{' '}<strong className="font-mono text-fg tabular-nums">{label}</strong>
     </span>
   )
 }
 
-function NumInput({
+/** Apple-Settings style horizontal row with right-aligned compact stepper. */
+function StepperRow({
   label,
   value,
   min,
@@ -59,23 +59,31 @@ function NumInput({
   disabled: boolean
 }) {
   return (
-    <div className="flex flex-col gap-1" role="group" aria-label={label}>
-      <span className="text-xs text-slate-400">{label}</span>
-      <div className="flex items-center gap-2">
+    <div
+      className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5"
+      role="group"
+      aria-label={label}
+    >
+      <span className="text-sm font-medium text-fg">{label}</span>
+      <div className="inline-flex items-center rounded-xl border border-border bg-ground p-0.5">
         <button
+          type="button"
           aria-label={`Decrease ${label.toLowerCase()}`}
           disabled={disabled || value <= min}
           onClick={() => onChange(Math.max(min, value - 1))}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-700 hover:bg-slate-600 disabled-dim-ghost disabled:cursor-not-allowed text-white font-bold transition-colors"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-fg hover:bg-elevated active:scale-95 disabled-dim-ghost disabled:cursor-not-allowed font-mono text-base font-semibold transition-[background-color,transform] focus-ring hit44"
         >
           −
         </button>
-        <span className="w-10 text-center text-white font-semibold text-lg">{value}</span>
+        <span className="w-10 text-center text-sm font-mono font-bold text-fg tabular-nums">
+          {value}
+        </span>
         <button
+          type="button"
           aria-label={`Increase ${label.toLowerCase()}`}
           disabled={disabled || value >= max}
           onClick={() => onChange(Math.min(max, value + 1))}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-700 hover:bg-slate-600 disabled-dim-ghost disabled:cursor-not-allowed text-white font-bold transition-colors"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-fg hover:bg-elevated active:scale-95 disabled-dim-ghost disabled:cursor-not-allowed font-mono text-base font-semibold transition-[background-color,transform] focus-ring hit44"
         >
           +
         </button>
@@ -90,12 +98,14 @@ function TimeSelect({
   onChange,
   disabled,
   label,
+  className = '',
 }: {
   value: string
   options: string[]
   onChange: (v: string) => void
   disabled: boolean
   label: string
+  className?: string
 }) {
   return (
     <Select
@@ -103,10 +113,10 @@ function TimeSelect({
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="w-auto px-2"
+      className={`font-mono tabular-nums ${className}`.trim()}
     >
       {options.map((o) => (
-        <option key={o} value={o}>{hourLabel(o)}</option>
+        <option key={o} value={o}>{o}</option>
       ))}
     </Select>
   )
@@ -129,58 +139,56 @@ function CourtTimeline({
   const span = latest - earliest
   if (span <= 0) return null
 
-  const COURT_COLORS = [
-    'bg-indigo-500',
-    'bg-sky-500',
-    'bg-emerald-500',
-    'bg-amber-500',
-    'bg-red-500',
-    'bg-sky-500',
-  ]
-
-  const tickCount = Math.round(span / 30) + 1
-  const ticks = Array.from({ length: tickCount }, (_, i) => earliest + i * 30)
+  const step = span >= 180 ? 60 : 30
+  const tickCount = Math.floor(span / step) + 1
+  const ticks = Array.from({ length: tickCount }, (_, i) => earliest + i * step)
+  if (ticks[ticks.length - 1] < latest) ticks.push(latest)
 
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-xs text-slate-400">{t('wizard.setup.timeline')}</span>
-      <div className="relative">
-        {/* tick labels */}
-        <div className="flex relative h-5 mb-1">
-          {ticks.map((t) => {
-            const pct = ((t - earliest) / span) * 100
-            return (
-              <span
-                key={t}
-                className="absolute text-2xs text-slate-400 -translate-x-1/2"
-                style={{ left: `${pct}%` }}
-              >
-                {minutesToTime(t)}
+    <div className="border-t border-border-subtle bg-elevated/30 px-4 py-3 flex flex-col gap-2">
+      <div className="relative ml-12 h-4">
+        {ticks.map((tick, idx) => {
+          const pct = ((tick - earliest) / span) * 100
+          const alignClass =
+            idx === 0
+              ? 'translate-x-0'
+              : idx === ticks.length - 1
+                ? '-translate-x-full'
+                : '-translate-x-1/2'
+          return (
+            <span
+              key={tick}
+              className={`absolute text-2xs font-mono text-fg-dim tabular-nums ${alignClass}`}
+              style={{ left: `${pct}%` }}
+            >
+              {minutesToTime(tick)}
+            </span>
+          )
+        })}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {courtTimes.map((ct, i) => {
+          const startPct = ((timeToMinutes(ct.start) - earliest) / span) * 100
+          const endPct = ((timeToMinutes(ct.end) - earliest) / span) * 100
+          const slots = Math.max(0, Math.floor((timeToMinutes(ct.end) - timeToMinutes(ct.start)) / slotMinutes))
+          return (
+            <div key={i} className="flex items-center gap-2">
+              <span className="text-2xs font-mono text-fg-dim w-10 truncate shrink-0">
+                {courtLabel(courtNames, i)}
               </span>
-            )
-          })}
-        </div>
-        {/* court bars */}
-        <div className="flex flex-col gap-1">
-          {courtTimes.map((ct, i) => {
-            const startPct = ((timeToMinutes(ct.start) - earliest) / span) * 100
-            const endPct = ((timeToMinutes(ct.end) - earliest) / span) * 100
-            const slots = Math.max(0, Math.floor((timeToMinutes(ct.end) - timeToMinutes(ct.start)) / slotMinutes))
-            return (
-              <div key={i} className="flex items-center gap-2">
-                <span className="text-2xs text-slate-400 w-12 shrink-0">{courtLabel(courtNames, i)}</span>
-                <div className="flex-1 relative h-5 bg-slate-800 rounded">
-                  <div
-                    className={`absolute h-full rounded ${COURT_COLORS[i % COURT_COLORS.length]} opacity-80 flex items-center justify-center`}
-                    style={{ left: `${startPct}%`, width: `${endPct - startPct}%` }}
-                  >
-                    <span className="text-2xs text-white font-semibold">{t('legacy.setup.gameCount', { count: slots, plural: slots !== 1 ? 's' : '' })}</span>
-                  </div>
+              <div className="flex-1 relative h-5 bg-ground border border-border-subtle rounded-lg overflow-hidden">
+                <div
+                  className="absolute inset-y-0 rounded-lg bg-accent/20 border border-accent/40 flex items-center justify-center px-1"
+                  style={{ left: `${startPct}%`, width: `${endPct - startPct}%` }}
+                >
+                  <span className="text-2xs font-mono text-accent font-semibold tabular-nums truncate">
+                    {t('legacy.setup.gameCount', { count: slots, plural: slots !== 1 ? 's' : '' })}
+                  </span>
                 </div>
               </div>
-            )
-          })}
-        </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
@@ -227,17 +235,12 @@ export default function SetupPage() {
   const slug = useLegacySlug()
   const titleId = useId()
   const dateId = useId()
-  const durationId = useId()
+  const startId = useId()
 
   const [presets, setPresets] = useState<ScoringPreset[]>([])
   const [defaultPreset, setDefaultPreset] = useState('')
-  // The date the draft opened with. The store builds it before the community's
-  // zone is known, so a zone that is not the default is applied only while the
-  // field still holds that value: a date the host typed stays theirs.
   const [openedOn] = useState(() => useStore.getState().session.date)
 
-  // The list, the community default and the community timezone arrive together
-  // from the config read.
   useEffect(() => {
     if (slug === '') return
     let active = true
@@ -255,20 +258,14 @@ export default function SetupPage() {
     return () => { active = false }
   }, [slug, openedOn, setDate])
 
-  // A draft with no format opens on the community default; once a format is
-  // chosen the effect must not overwrite it.
   useEffect(() => {
     if (session.scoring !== undefined || presets.length === 0) return
     const chosen = presets.find((preset) => preset.id === defaultPreset) ?? presets[0]
     setScoringPreset(toScoring(chosen))
   }, [presets, defaultPreset, session.scoring, setScoringPreset])
 
-  // No auto-reset on mount: coming back here from the Players step used to
-  // wipe the roster, schedule and scores. "Reset All" stays explicit below.
-
   const sessionStartMin = timeToMinutes(session.sessionStart)
   const startOpts = timeOptions(6 * 60, 22 * 60)
-  // per-court start: must be >= sessionStart
   const courtStartOpts = timeOptions(sessionStartMin, 22 * 60)
 
   const minPlayersNeeded = session.courts * 4
@@ -277,11 +274,10 @@ export default function SetupPage() {
       ? `Need at least ${minPlayersNeeded} players for ${session.courts} courts — add more or reduce courts.`
       : null
 
-  // The API trims and caps the title at 120 characters; keeping the input to
-  // the same bound means publishing cannot fail on a title the form accepted.
   const titleLength = session.title.trim().length
   const canLock = !courtError && titleLength > 0 && titleLength <= 120 &&
     session.date !== ''
+  const totalGames = selectTotalGames(session)
 
   function handleLock() {
     lockSession()
@@ -289,89 +285,36 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-lg font-bold text-fg sm:text-xl mb-0.5">{t('wizard.setup.title')}</h1>
-        <p className="text-slate-400 text-sm">{t('legacy.setup.subtitle')}</p>
+    <div className="flex flex-col gap-4">
+      {/* Header */}
+      <div className="flex flex-col gap-1">
+        <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('wizard.setup.title')}</h1>
+        <p className="text-fg-dim text-sm">{t('legacy.setup.subtitle')}</p>
       </div>
 
-      <Card padding="md" radius="lg" className="flex flex-col gap-5">
-
-        {/* Block 0: Session identity */}
-        <div className="flex flex-wrap gap-4">
-          <Field label={t('wizard.setup.titleLabel')} id={titleId} className="flex-1 min-w-45">
-            <Input
-              type="text"
-              value={session.title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={120}
-              placeholder={t('legacy.placeholder.sessionTitle')}
-              disabled={session.locked}
-            />
-          </Field>
-          <Field label={t('tournaments.column.date')} id={dateId} className="min-w-35">
+      {/* Section 1: Session Identity — flat on ground, full-width title so placeholder never clips */}
+      <div className="flex flex-col gap-3">
+        <Field label={t('wizard.setup.titleLabel')} id={titleId}>
+          <Input
+            type="text"
+            value={session.title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={120}
+            placeholder={t('legacy.placeholder.sessionTitle')}
+            disabled={session.locked}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('tournaments.column.date')} id={dateId}>
             <Input
               type="date"
               value={session.date}
               onChange={(e) => setDate(e.target.value)}
               disabled={session.locked}
+              className="font-mono tabular-nums"
             />
           </Field>
-        </div>
-
-        {/* Block 0b: Match format */}
-        <fieldset className="flex flex-col gap-2" disabled={session.locked}>
-          <legend className="text-xs text-slate-400">{t('legacy.setup.format')}</legend>
-          <div className="flex flex-wrap gap-2">
-            {presets.map((preset) => {
-              const selected = session.scoring?.preset === preset.id
-              return (
-                <label
-                  key={preset.id}
-                  className={`flex min-h-11 cursor-pointer flex-col gap-0.5 rounded-xl border px-3 py-2 transition-colors ${
-                    selected
-                      ? 'border-indigo-500 bg-indigo-900/40'
-                      : 'border-border bg-elevated hover:border-indigo-400'
-                  } ${session.locked ? 'cursor-not-allowed opacity-40' : ''}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Radio
-                      name="scoringPreset"
-                      value={preset.id}
-                      checked={selected}
-                      onChange={() => setScoringPreset(toScoring(preset))}
-                      disabled={session.locked}
-                      className="h-4 w-4"
-                    />
-                    <span className="text-sm font-semibold text-white">{preset.label}</span>
-                  </span>
-                  <span className="pl-6 text-2xs text-slate-400">{formatSummary(preset)}</span>
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
-
-        {/* Block 1: Players + Duration */}
-        <div className="flex flex-wrap gap-6 items-end">
-          <NumInput
-            label="Players"
-            value={session.playerCount}
-            min={4}
-            max={60}
-            onChange={setPlayerCount}
-            disabled={session.locked}
-          />
-          <NumInput
-            label="Courts"
-            value={session.courts}
-            min={1}
-            max={6}
-            onChange={setCourts}
-            disabled={session.locked}
-          />
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-slate-400">{t('wizard.setup.sessionStart')}</span>
+          <Field label={t('wizard.setup.sessionStart')} id={startId}>
             <TimeSelect
               value={session.sessionStart}
               options={startOpts}
@@ -379,108 +322,200 @@ export default function SetupPage() {
               disabled={session.locked}
               label="Session start time"
             />
-          </div>
-          <Field label={t('wizard.setup.duration')} id={durationId} className="w-40">
-            <Select
-              value={session.slotMinutes}
-              disabled={session.locked}
-              onChange={(e) => setSlotMinutes(Number(e.target.value))}
-              className="px-2"
-            >
-              {DURATION_OPTIONS.map((d) => (
-                <option key={d} value={d}>{t('wizard.setup.minutes', { n: d })}</option>
-              ))}
-            </Select>
           </Field>
         </div>
+      </div>
 
-        {/* Block 2: Per-court times */}
-        <div className="flex flex-col gap-2">
-          <span className="text-xs text-slate-400">{t('wizard.setup.courtHours')}</span>
-          <div className="flex flex-col gap-2">
+      {/* Section 2: Match Format — FigCraft v4.1 grouped hairline vertical radio list */}
+      {presets.length > 0 && (
+        <fieldset className="flex flex-col gap-2" disabled={session.locked}>
+          <legend className="text-xs font-medium text-fg-dim px-1">{t('legacy.setup.format')}</legend>
+          <Card variant="flush" radius="xl">
+            <div className="divide-y divide-border-subtle">
+              {presets.map((preset) => {
+                const selected = session.scoring?.preset === preset.id
+                return (
+                  <label
+                    key={preset.id}
+                    className={`flex min-h-11 cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${
+                      selected ? 'bg-accent/8' : 'hover:bg-elevated/50'
+                    } ${session.locked ? 'cursor-not-allowed opacity-40' : ''}`}
+                  >
+                    <Radio
+                      name="scoringPreset"
+                      value={preset.id}
+                      checked={selected}
+                      onChange={() => setScoringPreset(toScoring(preset))}
+                      disabled={session.locked}
+                      className="h-4 w-4 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                      <span className={`text-sm leading-snug ${selected ? 'font-semibold text-fg' : 'font-medium text-fg'}`}>
+                        {preset.label}
+                      </span>
+                      <span className="text-xs text-fg-dim leading-snug">
+                        {formatSummary(preset)}
+                      </span>
+                    </div>
+                  </label>
+                )
+              })}
+            </div>
+          </Card>
+        </fieldset>
+      )}
+
+      {/* Section 3: Capacity & Duration — Apple Settings grouped hairline rows */}
+      <section className="flex flex-col gap-2">
+        <Card variant="flush" radius="xl">
+          <div className="divide-y divide-border-subtle">
+            <StepperRow
+              label="Players"
+              value={session.playerCount}
+              min={4}
+              max={60}
+              onChange={setPlayerCount}
+              disabled={session.locked}
+            />
+            <StepperRow
+              label="Courts"
+              value={session.courts}
+              min={1}
+              max={6}
+              onChange={setCourts}
+              disabled={session.locked}
+            />
+            <div className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5">
+              <span className="text-sm font-medium text-fg">{t('wizard.setup.duration')}</span>
+              <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-ground p-0.5">
+                {DURATION_OPTIONS.map((d) => {
+                  const active = session.slotMinutes === d
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={session.locked}
+                      onClick={() => setSlotMinutes(d)}
+                      aria-pressed={active}
+                      className={`min-h-11 min-w-11 px-2.5 rounded-lg text-xs font-mono tabular-nums font-medium transition-colors focus-ring disabled:cursor-not-allowed ${
+                        active
+                          ? 'bg-elevated text-accent font-semibold border border-accent/40'
+                          : 'text-fg-dim hover:text-fg border border-transparent'
+                      }`}
+                    >
+                      {t('wizard.setup.minutes', { n: d })}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      {/* Section 4: Courts & Hours + Integrated Timeline */}
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-medium text-fg-dim">{t('wizard.setup.courtHours')}</span>
+          <span className="text-2xs font-mono text-fg-dim tabular-nums">
+            {t('legacy.setup.gameCount', { count: totalGames, plural: totalGames !== 1 ? 's' : '' })}
+          </span>
+        </div>
+        <Card variant="flush" radius="xl">
+          <div className="divide-y divide-border-subtle">
             {session.courtTimes.map((ct, i) => {
               const slots = Math.max(0, Math.floor((timeToMinutes(ct.end) - timeToMinutes(ct.start)) / session.slotMinutes))
               const endMin = Math.ceil((timeToMinutes(ct.start) + session.slotMinutes) / 60) * 60
               const endOpts = timeOptions(endMin, 23 * 60)
               return (
-                <div key={i} className="flex items-center gap-3 bg-slate-800 rounded-xl px-3 py-2 flex-wrap">
-                  {/* Court name in a row: the placeholder shows the fallback
-                      label, and aria-label names the control. */}
+                <div
+                  key={i}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-4 py-2.5 sm:flex sm:flex-row sm:items-center"
+                >
                   <Input
                     value={session.courtNames?.[i] ?? ''}
                     onChange={(e) => setCourtName(i, e.target.value)}
+                    disabled={session.locked}
                     placeholder={courtLabel(session.courtNames, i)}
                     aria-label={`Court ${i + 1} name`}
-                    className="w-20 px-2 text-sm"
+                    className="w-full min-w-0 px-2.5 text-sm font-medium sm:w-24 sm:shrink-0"
                   />
-                  <TimeSelect
-                    value={ct.start}
-                    options={courtStartOpts}
-                    onChange={(v) => setCourtTime(i, v, ct.end)}
-                    disabled={session.locked}
-                    label={`Court ${i + 1} start time`}
-                  />
-                  <span className="text-slate-400 text-xs">→</span>
-                  <TimeSelect
-                    value={ct.end}
-                    options={endOpts}
-                    onChange={(v) => setCourtTime(i, ct.start, v)}
-                    disabled={session.locked}
-                    label={`Court ${i + 1} end time`}
-                  />
-                  <span className="text-xs text-slate-400 ml-auto">
-                    {t('legacy.setup.gameCount', { count: slots, plural: slots !== 1 ? 's' : '' })}</span>
+                  <span className="text-xs font-mono text-fg-dim tabular-nums shrink-0 sm:order-3 sm:ml-auto">
+                    {t('legacy.setup.gameCount', { count: slots, plural: slots !== 1 ? 's' : '' })}
+                  </span>
+                  <div className="col-span-2 flex items-center gap-1.5 sm:order-2 sm:col-span-1">
+                    <TimeSelect
+                      value={ct.start}
+                      options={courtStartOpts}
+                      onChange={(v) => setCourtTime(i, v, ct.end)}
+                      disabled={session.locked}
+                      label={`Court ${i + 1} start time`}
+                      className="w-full min-w-0 flex-1 px-2 text-xs sm:w-auto sm:flex-none"
+                    />
+                    <span className="text-fg-dim text-xs shrink-0" aria-hidden="true">→</span>
+                    <TimeSelect
+                      value={ct.end}
+                      options={endOpts}
+                      onChange={(v) => setCourtTime(i, ct.start, v)}
+                      disabled={session.locked}
+                      label={`Court ${i + 1} end time`}
+                      className="w-full min-w-0 flex-1 px-2 text-xs sm:w-auto sm:flex-none"
+                    />
+                  </div>
                 </div>
               )
             })}
           </div>
-        </div>
+          <CourtTimeline courtTimes={session.courtTimes} slotMinutes={session.slotMinutes} courtNames={session.courtNames ?? []} />
+        </Card>
+      </section>
 
-        {/* Block 3: Timeline */}
-        <CourtTimeline courtTimes={session.courtTimes} slotMinutes={session.slotMinutes} courtNames={session.courtNames ?? []} />
-
-        {/* Block 4: Summary */}
-        <div className="flex items-center justify-between bg-slate-800 rounded-xl px-3 py-2">
-          <span className="text-sm text-slate-400">{t('wizard.setup.totalGames')}</span>
-          <span className="text-xl font-bold text-indigo-400">{selectTotalGames(session)}</span>
-        </div>
+      {/* Validation & Summary + Primary CTA */}
+      <div className="flex flex-col gap-3">
+        <Card padding="none" radius="xl" className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="text-xs font-medium text-fg-dim">{t('wizard.setup.totalGames')}</span>
+            <p className="text-xs font-mono tabular-nums text-fg-dim leading-snug">
+              {t('legacy.setup.courtSummary', { courts: session.courts, plural: session.courts > 1 ? 's' : '', games: totalGames })}
+              <PlaysPerPlayer totalGames={totalGames} playerCount={session.playerCount} />
+            </p>
+          </div>
+          <span className="text-xl font-mono font-bold text-accent tabular-nums shrink-0">{totalGames}</span>
+        </Card>
 
         {courtError && !session.locked && (
-          <div className="flex items-center gap-2 p-3 bg-red-900/30 border border-red-700 rounded-xl text-red-400 text-sm">
-            <span>⚠</span>
-            <span>{courtError}</span>
+          <div className="flex items-center gap-2 p-3 bg-error/10 border border-error/30 rounded-xl text-error text-sm">
+            <Icon name="alert" size={16} className="shrink-0" />
+            <ErrorText inherit as="span">{courtError}</ErrorText>
           </div>
         )}
 
         {!session.locked && (!session.title.trim() || !session.date) && !courtError && (
-          <p className="text-xs text-slate-400">{t('wizard.setup.required')}</p>
+          <p className="text-xs text-fg-dim px-1">{t('wizard.setup.required')}</p>
         )}
 
         {session.locked ? (
-          <div className="flex items-center gap-3 p-3 bg-emerald-900/30 border border-emerald-700 rounded-xl text-emerald-400 text-sm">
-            <span>✓</span>
+          <div className="flex items-center gap-3 px-4 py-2.5 bg-success/10 border border-success/30 rounded-xl text-success text-sm">
+            <Icon name="check" size={16} className="shrink-0" />
             <span>{t('wizard.setup.locked')}</span>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={resetSession}
-              className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-red-400 hover:text-red-300 transition-colors"
+              className="ml-auto text-error hover:text-error"
             >
               {t('legacy.resetAll')}
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
+            className="w-full"
             onClick={handleLock}
             disabled={!canLock}
-            className="w-full min-h-11 py-2.5 bg-indigo-400 hover:bg-indigo-300 active:bg-indigo-700 disabled-dim-faint disabled:cursor-not-allowed text-slate-950 font-semibold rounded-xl transition-colors hit44"
           >
-            {t('wizard.setup.start')}</button>
+            {t('wizard.setup.start')}
+          </Button>
         )}
-      </Card>
-
-      <div className="text-xs text-slate-400 leading-relaxed">
-        <p>
-          {t('legacy.setup.courtSummary', { courts: session.courts, plural: session.courts > 1 ? 's' : '', games: selectTotalGames(session) })}<PlaysPerPlayer totalGames={selectTotalGames(session)} playerCount={session.playerCount} />
-        </p>
       </div>
     </div>
   )

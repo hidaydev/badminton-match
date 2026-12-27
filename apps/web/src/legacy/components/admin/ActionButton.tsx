@@ -20,10 +20,11 @@ const tones = {
 export default function ActionButton({ onClick, children, tone = 'neutral', disabled, title }: ActionButtonProps) {
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`text-xs font-medium px-3 min-h-11 rounded-lg border transition-colors disabled-dim-faint disabled:pointer-events-none shrink-0 ${tones[tone]}`}
+      className={`text-xs font-medium px-3 min-h-11 rounded-lg border transition-colors focus-ring disabled-dim-faint disabled:pointer-events-none shrink-0 ${tones[tone]}`}
     >
       {children}
     </button>

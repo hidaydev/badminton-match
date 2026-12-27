@@ -11,12 +11,14 @@ import { usePageTitle, titleKeyForPath } from '../../hooks/usePageTitle'
 import AccountSessions from './AccountSessions'
 import Icon from '../../components/Icon'
 import { PAGE_COLUMN } from '../../components/Page'
+import { TopBar } from '../../components/TopBar'
 
 export default function HomeLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   usePageTitle(titleKeyForPath(location.pathname))
   const isHome = location.pathname === '/'
+  const pageTitleKey = titleKeyForPath(location.pathname)
   const { isAdminRole } = useAdmin()
   const { user, logout } = useAuth()
   const { memberships, current, select } = useCommunity()
@@ -85,180 +87,184 @@ export default function HomeLayout() {
   return (
     <div className="min-h-screen bg-ground text-fg flex flex-col">
       <SkipLink />
-      <header className="border-b border-border-subtle bg-surface sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
-        <div className={`${PAGE_COLUMN} py-2.5 flex items-center gap-2`}>
-          {!isHome && (
+      <TopBar
+        onBack={
+          isHome
+            ? undefined
+            : () => (window.history.length <= 1 ? navigate('/') : navigate(-1))
+        }
+        brand={
+          isHome ? (
+            <Link to="/" className="flex min-h-11 items-center gap-2 flex-1 min-w-0 rounded-lg focus-ring">
+              <img src="/logo-192.png" alt="" className="w-6 h-6 shrink-0 object-contain" />
+              <span className="text-sm font-bold text-fg tracking-tight truncate">{t('app.name')}</span>
+            </Link>
+          ) : undefined
+        }
+        title={isHome ? undefined : t(pageTitleKey)}
+        right={
+          <>
+            <div className="hidden md:flex items-center gap-2">
+              <CommunityPicker />
+            </div>
             <button
-              onClick={() => navigate(-1)}
-              className="flex h-11 w-11 -ml-[13px] -mr-[7px] -my-[7px] items-center justify-center rounded-lg text-fg-dim hover:text-fg active:scale-90 transition-[color,transform] shrink-0"
-              aria-label={t('shell.back')}
-            >
-              <Icon name="chevron-left" size={18} />
-            </button>
-          )}
-          <Link to="/" className="flex min-h-11 -my-[10px] items-center gap-2 flex-1">
-            <img src="/logo-192.png" alt="" className="w-6 h-6 shrink-0 object-contain" />
-            <span className="text-sm font-bold text-fg tracking-tight">{t('app.name')}</span>
-          </Link>
-          <div className="hidden md:flex items-center gap-2">
-            <CommunityPicker />
-          </div>
-          <button
-            onClick={() => window.location.reload()}
-            className="flex h-11 w-11 -m-[7.5px] items-center justify-center rounded-lg text-fg-dim hover:text-fg active:scale-90 transition-[color,transform]"
-            aria-label={t('shell.refresh')}
-          >
-            <Icon name="sync" size={17} />
-          </button>
-
-          {/* Google login has no admin token: the account menu shows who is
-              signed in and which role that account holds here. */}
-          <div className="relative">
-            <button
-              ref={accountTrigger}
               type="button"
-              onClick={() => setAccountOpen((open) => !open)}
-              aria-label={t('shell.account')}
-              aria-haspopup="menu"
-              aria-expanded={accountOpen}
-              className="group flex h-11 w-11 -m-[6px] items-center justify-center active:scale-95 transition-[transform]"
+              onClick={() => window.location.reload()}
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-fg-dim hover:text-fg active:scale-90 transition-[color,transform] focus-ring"
+              aria-label={t('shell.refresh')}
             >
-              {/* The hit box grew to 44px; the circle itself keeps its 32px
-                  size, so nothing on screen moved. */}
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-elevated text-xs font-bold text-fg group-hover:border-accent"
-              >
-                {(user?.displayName ?? '?').trim().charAt(0).toUpperCase()}
-              </span>
+              <Icon name="sync" size={17} />
             </button>
-            {accountOpen && (
-              <>
-                <button
-                  type="button"
+
+            {/* Google login has no admin token: the account menu shows who is
+                signed in and which role that account holds here. */}
+            <div className="relative">
+              <button
+                ref={accountTrigger}
+                type="button"
+                onClick={() => setAccountOpen((open) => !open)}
+                aria-label={t('shell.account')}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                className="group flex h-11 w-11 -mr-1.5 items-center justify-center rounded-lg active:scale-95 transition-[transform] focus-ring"
+              >
+                {/* The hit box grew to 44px; the circle itself keeps its 32px
+                    size, so nothing on screen moved. */}
+                <span
                   aria-hidden="true"
-                  tabIndex={-1}
-                  onClick={() => setAccountOpen(false)}
-                  className="fixed inset-0 z-20 cursor-default min-h-11"
-                />
-                <div
-                  ref={accountMenu}
-                  role="menu"
-                  aria-label={t('shell.account')}
-                  onKeyDown={onAccountMenuKeyDown}
-                  className="absolute right-0 mt-2 z-30 w-60 overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-lg"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-elevated text-xs font-bold text-fg group-hover:border-accent"
                 >
-                  <div className="border-b border-border-subtle px-3 py-2.5">
-                    <p className="truncate text-sm font-semibold text-fg">
-                      {user?.displayName ?? ''}
-                    </p>
-                    <p className="mt-0.5 truncate text-2xs text-fg-dim">
-                      {roleLabel}
-                      {current !== null ? ` · ${current.name}` : ''}
-                    </p>
-                  </div>
-                  {/* The header picker is tablet and desktop only (40rem); on
-                      phones the same switch lives in this menu so members of
-                      several communities can reach it. */}
-                  {memberships.length > 1 && (
-                    <div
-                      role="group"
-                      aria-label={t('community.label')}
-                      className="border-b border-border-subtle p-1.5 md:hidden"
-                    >
-                      <p className="px-3 pb-1 pt-1.5 text-meta font-semibold label-meta text-fg-dim">
-                        {t('community.label')}
+                  {(user?.displayName ?? '?').trim().charAt(0).toUpperCase()}
+                </span>
+              </button>
+              {accountOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    onClick={() => setAccountOpen(false)}
+                    className="fixed inset-0 z-20 cursor-default min-h-11"
+                  />
+                  <div
+                    ref={accountMenu}
+                    role="menu"
+                    aria-label={t('shell.account')}
+                    onKeyDown={onAccountMenuKeyDown}
+                    className="absolute right-0 mt-2 z-30 w-60 overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-lg"
+                  >
+                    <div className="border-b border-border-subtle px-3 py-2.5">
+                      <p className="truncate text-sm font-semibold text-fg">
+                        {user?.displayName ?? ''}
                       </p>
-                      {memberships.map((membership) => {
-                        const selected = membership.slug === current?.slug
-                        return (
-                          <button
-                            key={membership.id}
-                            role="menuitemradio"
-                            aria-checked={selected}
-                            tabIndex={-1}
-                            type="button"
-                            onClick={() => {
-                              setAccountOpen(false)
-                              select(membership.slug)
-                            }}
-                            className={`hit44 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${
-                              selected ? 'font-semibold text-accent' : 'text-fg hover:bg-elevated'
-                            }`}
-                          >
-                            <span className="flex-1 truncate">{membership.name}</span>
-                            {selected && (
-                              <Icon name="check" size={14} />
-                            )}
-                          </button>
-                        )
-                      })}
+                      <p className="mt-0.5 truncate text-2xs text-fg-dim">
+                        {roleLabel}
+                        {current !== null ? ` · ${current.name}` : ''}
+                      </p>
                     </div>
-                  )}
-                  <div className="flex flex-col p-1.5 text-sm">
-                    <RouterLink
-                      role="menuitem"
-                      tabIndex={-1}
-                      to="/directory"
-                      onClick={() => setAccountOpen(false)}
-                      className="rounded-lg px-3 py-2 text-fg hover:bg-elevated"
-                    >
-                      {t('nav.directory')}
-                    </RouterLink>
-                    {isAdminRole && (
-                      <Link
-                        role="menuitem"
-                        tabIndex={-1}
-                        to="/settings"
-                        onClick={() => setAccountOpen(false)}
-                        className="rounded-lg px-3 py-2 text-fg hover:bg-elevated"
+                    {/* The header picker is tablet and desktop only (40rem); on
+                        phones the same switch lives in this menu so members of
+                        several communities can reach it. */}
+                    {memberships.length > 1 && (
+                      <div
+                        role="group"
+                        aria-label={t('community.label')}
+                        className="border-b border-border-subtle p-1.5 md:hidden"
                       >
-                        {t('nav.settings')}
-                      </Link>
+                        <p className="px-3 pb-1 pt-1.5 text-xs font-medium text-fg-dim">
+                          {t('community.label')}
+                        </p>
+                        {memberships.map((membership) => {
+                          const selected = membership.slug === current?.slug
+                          return (
+                            <button
+                              key={membership.id}
+                              role="menuitemradio"
+                              aria-checked={selected}
+                              tabIndex={-1}
+                              type="button"
+                              onClick={() => {
+                                setAccountOpen(false)
+                                select(membership.slug)
+                              }}
+                              className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm ${
+                                selected ? 'font-semibold text-accent' : 'text-fg hover:bg-elevated'
+                              }`}
+                            >
+                              <span className="flex-1 truncate">{membership.name}</span>
+                              {selected && (
+                                <Icon name="check" size={14} />
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
                     )}
-                    {user?.platformOwner === true && (
+                    <div className="flex flex-col p-1.5 text-sm">
                       <RouterLink
                         role="menuitem"
                         tabIndex={-1}
-                        to="/owner/communities"
+                        to="/directory"
                         onClick={() => setAccountOpen(false)}
-                        className="rounded-lg px-3 py-2 text-fg hover:bg-elevated"
+                        className="flex min-h-11 items-center rounded-lg px-3 py-2 text-fg hover:bg-elevated"
                       >
-                        {t('nav.owner')}
+                        {t('nav.directory')}
                       </RouterLink>
-                    )}
-                    <button
-                      role="menuitem"
-                      tabIndex={-1}
-                      type="button"
-                      onClick={() => {
-                        setAccountOpen(false)
-                        setSessionsOpen(true)
-                      }}
-                      className="rounded-lg px-3 py-2 text-left text-fg hover:bg-elevated hit44"
-                    >
-                      {t('sessions.open')}
-                    </button>
-                    <button
-                      role="menuitem"
-                      tabIndex={-1}
-                      type="button"
-                      onClick={() => {
-                        setAccountOpen(false)
-                        void logout()
-                      }}
-                      className="rounded-lg px-3 py-2 text-left text-error hover:bg-elevated hover:text-error hit44"
-                    >
-                      {t('nav.logout')}
-                    </button>
+                      {isAdminRole && (
+                        <Link
+                          role="menuitem"
+                          tabIndex={-1}
+                          to="/settings"
+                          onClick={() => setAccountOpen(false)}
+                          className="flex min-h-11 items-center rounded-lg px-3 py-2 text-fg hover:bg-elevated"
+                        >
+                          {t('nav.settings')}
+                        </Link>
+                      )}
+                      {user?.platformOwner === true && (
+                        <RouterLink
+                          role="menuitem"
+                          tabIndex={-1}
+                          to="/owner/communities"
+                          onClick={() => setAccountOpen(false)}
+                          className="flex min-h-11 items-center rounded-lg px-3 py-2 text-fg hover:bg-elevated"
+                        >
+                          {t('nav.owner')}
+                        </RouterLink>
+                      )}
+                      <button
+                        role="menuitem"
+                        tabIndex={-1}
+                        type="button"
+                        onClick={() => {
+                          setAccountOpen(false)
+                          setSessionsOpen(true)
+                        }}
+                        className="flex min-h-11 items-center rounded-lg px-3 text-left text-fg hover:bg-elevated"
+                      >
+                        {t('sessions.open')}
+                      </button>
+                      <button
+                        role="menuitem"
+                        tabIndex={-1}
+                        type="button"
+                        onClick={() => {
+                          setAccountOpen(false)
+                          void logout()
+                        }}
+                        className="flex min-h-11 items-center rounded-lg px-3 text-left text-error hover:bg-elevated hover:text-error"
+                      >
+                        {t('nav.logout')}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-      <main id="main" className={`flex-1 ${PAGE_COLUMN} py-4 relative pb-[env(safe-area-inset-bottom)]`}>
+                </>
+              )}
+            </div>
+          </>
+        }
+      />
+      <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))] relative`}>
         <Outlet />
       </main>
       {sessionsOpen && <AccountSessions onClose={() => setSessionsOpen(false)} />}

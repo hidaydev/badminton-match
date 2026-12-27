@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listAuthSessions, revokeOtherAuthSessions } from '../../auth/api'
 import type { AuthSession } from '../../auth/api'
+import { Button } from '../../components/Button'
+import { LoadingState } from '../../components/LoadingState'
 import { Overlay } from '../../components/Overlay'
 import { ErrorText } from '../../components/ErrorText'
 import { t } from '../../i18n'
@@ -9,9 +11,10 @@ type Props = {
   onClose: () => void
 }
 
-/** Postgres text timestamps contain a space; `Date` wants the ISO `T`. */
+/** Postgres text timestamps use a space and short offset (+07); normalize to strict ISO-8601. */
 function formatWhen(value: string): string {
-  const parsed = new Date(value.includes('T') ? value : value.replace(' ', 'T'))
+  const iso = (value.includes('T') ? value : value.replace(' ', 'T')).replace(/([+-]\d{2})$/, '$1:00')
+  const parsed = new Date(iso)
   if (Number.isNaN(parsed.getTime())) return value
   return parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
@@ -81,49 +84,56 @@ export default function AccountSessions({ onClose }: Props) {
             confirm ? (
               <>
                 <span className="text-sm text-fg">{t('sessions.confirm')}</span>
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   disabled={busy}
                   onClick={() => { void revoke() }}
-                  className="min-h-11 rounded-xl border border-error px-3 text-sm font-semibold text-error hover:bg-elevated focus-visible:ring-2 focus-visible:ring-accent disabled-dim"
                 >
                   {t('sessions.confirmAction')}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
                   onClick={() => setConfirm(false)}
-                  className="min-h-11 rounded-xl border border-border px-3 text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {t('sessions.cancel')}
-                </button>
+                </Button>
               </>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={busy}
                 onClick={() => setConfirm(true)}
-                className="min-h-11 rounded-xl border border-border px-3 text-sm text-fg hover:bg-elevated focus-visible:ring-2 focus-visible:ring-accent disabled-dim"
               >
                 {t('sessions.signOutOthers')}
-              </button>
+              </Button>
             )
           )}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
             onClick={onClose}
-            className="ml-auto min-h-11 rounded-xl px-3 text-sm text-fg-dim hover:bg-elevated hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
             {t('sessions.close')}
-          </button>
+          </Button>
         </div>
       }
     >
       {sessions === null && failure === null && (
-        <p role="status" className="text-sm text-fg-dim">
-          {t('common.loading')}
-        </p>
+        <LoadingState label={t('common.loading')} rows={2} />
       )}
-      {failure !== null && <ErrorText>{failure}</ErrorText>}
+      {failure !== null && (
+        <div className="flex items-center gap-3">
+          <ErrorText>{failure}</ErrorText>
+          <Button variant="ghost" size="sm" onClick={() => { void load() }}>
+            {t('legacy.retry')}
+          </Button>
+        </div>
+      )}
       {sessions !== null && (
         <ul className="space-y-2">
           {sessions.map((session) => (
@@ -132,15 +142,17 @@ export default function AccountSessions({ onClose }: Props) {
               className="rounded-xl border border-border-subtle bg-elevated px-3 py-2"
             >
               <p className="text-sm text-fg">
-                {t('sessions.lastSeen')} {formatWhen(session.lastSeenAt)}
+                {t('sessions.lastSeen')}{' '}
+                <span className="font-mono tabular-nums">{formatWhen(session.lastSeenAt)}</span>
                 {session.current && (
-                  <span className="ml-2 rounded-full border border-border-subtle px-2 py-0.5 text-meta uppercase tracking-wide text-fg-dim">
+                  <span className="ml-2 rounded-lg border border-border-subtle px-2 py-0.5 text-2xs font-medium text-fg-dim">
                     {t('sessions.current')}
                   </span>
                 )}
               </p>
               <p className="text-xs text-fg-dim">
-                {t('sessions.created')} {formatWhen(session.createdAt)}
+                {t('sessions.created')}{' '}
+                <span className="font-mono tabular-nums">{formatWhen(session.createdAt)}</span>
               </p>
             </li>
           ))}

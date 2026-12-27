@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App, { queryClient } from '../../App'
 import { t } from '../../i18n'
 import { jsonBody, mockFetch } from '../../test/fetchMock'
@@ -91,7 +91,9 @@ describe('community settings', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: t('admin.invites.create') }))
 
-    expect(await screen.findByText('tok_abc')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: /\/invites\/tok_abc$/ }),
+    ).toBeInTheDocument()
     const call = fetchMock.mock.calls.find(
       ([url, init]) =>
         String(url) === '/api/c/acme/invites' &&
@@ -461,5 +463,113 @@ describe('community settings', () => {
     expect(screen.getByText(t('admin.claims'))).toBeInTheDocument()
     expect(screen.getByText(t('admin.error.forbidden'))).toBeInTheDocument()
     expect(screen.queryByText(t('admin.error.failed'))).not.toBeInTheDocument()
+  })
+
+  it('paginates pending claims at 5 per page and clamps the page when the last page empties', async () => {
+    let claimList = Array.from({ length: 12 }, (_, idx) => ({
+      claimId: `cl${idx + 1}`,
+      playerId: `p${idx + 1}`,
+      playerName: `ClaimPlayer ${idx + 1}`,
+      userId: `u${idx + 10}`,
+      displayName: `Claimant ${idx + 1}`,
+      createdAt: '2026-11-03 08:00:00+07',
+    }))
+
+    base({
+      'GET /api/c/acme/join-requests': () => ({ body: { items: [] } }),
+      'GET /api/c/acme/claims': () => ({ body: { items: claimList } }),
+      'PATCH /api/c/acme/players/p11/claims/cl11': () => {
+        claimList = claimList.filter((item) => item.claimId !== 'cl11')
+        return { body: { claimId: 'cl11', status: 'approved' } }
+      },
+      'PATCH /api/c/acme/players/p12/claims/cl12': () => {
+        claimList = claimList.filter((item) => item.claimId !== 'cl12')
+        return { body: { claimId: 'cl12', status: 'approved' } }
+      },
+    })
+
+    renderAt('/c/acme/settings')
+
+    expect(await screen.findByText('ClaimPlayer 1')).toBeInTheDocument()
+    expect(screen.getByText('ClaimPlayer 5')).toBeInTheDocument()
+    expect(screen.queryByText('ClaimPlayer 6')).not.toBeInTheDocument()
+
+    const claimsSection = screen.getByRole('heading', { name: t('admin.claims') }).closest('section')!
+    expect(within(claimsSection).getByText('1 / 3')).toBeInTheDocument()
+
+    fireEvent.click(within(claimsSection).getByRole('button', { name: t('common.next') }))
+    expect(within(claimsSection).getByText('2 / 3')).toBeInTheDocument()
+    expect(within(claimsSection).getByText('ClaimPlayer 6')).toBeInTheDocument()
+
+    fireEvent.click(within(claimsSection).getByRole('button', { name: t('common.next') }))
+    expect(within(claimsSection).getByText('3 / 3')).toBeInTheDocument()
+    expect(within(claimsSection).getByText('ClaimPlayer 11')).toBeInTheDocument()
+    expect(within(claimsSection).getByText('ClaimPlayer 12')).toBeInTheDocument()
+
+    // Approving both items on page 3 shrinks the list from 12 to 10 (2 pages);
+    // the queue must clamp cleanly back to page 2 without rendering empty.
+    fireEvent.click(within(claimsSection).getAllByRole('button', { name: t('admin.claims.approve') })[0])
+    await waitFor(() => {
+      expect(within(claimsSection).queryByText('ClaimPlayer 11')).not.toBeInTheDocument()
+    })
+    fireEvent.click(within(claimsSection).getByRole('button', { name: t('admin.claims.approve') }))
+
+    await waitFor(() => {
+      expect(within(claimsSection).getByText('2 / 2')).toBeInTheDocument()
+    })
+    expect(within(claimsSection).getByText('ClaimPlayer 10')).toBeInTheDocument()
+    expect(within(claimsSection).queryByText('ClaimPlayer 12')).not.toBeInTheDocument()
+  })
+
+  it('paginates join requests at 5 per page and clamps the page when the last page empties', async () => {
+    let requestList = Array.from({ length: 12 }, (_, idx) => ({
+      id: `r${idx + 1}`,
+      userId: `u${idx + 20}`,
+      displayName: `Requester ${idx + 1}`,
+      createdAt: '2026-11-02 09:00:00+07',
+    }))
+
+    base({
+      'GET /api/c/acme/claims': () => ({ body: { items: [] } }),
+      'GET /api/c/acme/join-requests': () => ({ body: { items: requestList } }),
+      'PATCH /api/c/acme/join-requests/r11': () => {
+        requestList = requestList.filter((item) => item.id !== 'r11')
+        return { body: { status: 'approved' } }
+      },
+      'PATCH /api/c/acme/join-requests/r12': () => {
+        requestList = requestList.filter((item) => item.id !== 'r12')
+        return { body: { status: 'approved' } }
+      },
+    })
+
+    renderAt('/c/acme/settings')
+
+    expect(await screen.findByText('Requester 1')).toBeInTheDocument()
+    expect(screen.getByText('Requester 5')).toBeInTheDocument()
+    expect(screen.queryByText('Requester 6')).not.toBeInTheDocument()
+
+    const requestsSection = screen.getByRole('heading', { name: t('admin.requests') }).closest('section')!
+    expect(within(requestsSection).getByText('1 / 3')).toBeInTheDocument()
+
+    fireEvent.click(within(requestsSection).getByRole('button', { name: t('common.next') }))
+    expect(within(requestsSection).getByText('2 / 3')).toBeInTheDocument()
+    expect(within(requestsSection).getByText('Requester 6')).toBeInTheDocument()
+
+    fireEvent.click(within(requestsSection).getByRole('button', { name: t('common.next') }))
+    expect(within(requestsSection).getByText('3 / 3')).toBeInTheDocument()
+    expect(within(requestsSection).getByText('Requester 11')).toBeInTheDocument()
+    expect(within(requestsSection).getByText('Requester 12')).toBeInTheDocument()
+
+    fireEvent.click(within(requestsSection).getAllByRole('button', { name: t('admin.requests.approve') })[0])
+    await waitFor(() => {
+      expect(within(requestsSection).queryByText('Requester 11')).not.toBeInTheDocument()
+    })
+    fireEvent.click(within(requestsSection).getByRole('button', { name: t('admin.requests.approve') }))
+
+    await waitFor(() => {
+      expect(within(requestsSection).getByText('2 / 2')).toBeInTheDocument()
+    })
+    expect(within(requestsSection).getByText('Requester 10')).toBeInTheDocument()
+    expect(within(requestsSection).queryByText('Requester 12')).not.toBeInTheDocument()
   })
 })

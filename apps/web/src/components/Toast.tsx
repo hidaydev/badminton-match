@@ -32,14 +32,14 @@ export function Toast({ message, onRetry, action, onDismiss }: ToastProps) {
     <div
       role="alert"
       data-testid="toast"
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-toast flex w-full max-w-panel items-center gap-3 rounded-lg border border-red-700 bg-red-900/90 px-4 py-2 text-xs text-red-200"
+      className="fixed top-[calc(1rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-toast flex w-[calc(100%-2rem)] max-w-panel items-center gap-3 rounded-xl border border-error/40 bg-surface px-4 py-2 text-xs text-error shadow-lg"
     >
       <span className="min-w-0 flex-1">{message}</span>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-11 shrink-0 rounded-lg border border-red-500 px-2 font-bold text-red-100 transition-colors hover:bg-red-800"
+          className="min-h-11 shrink-0 rounded-lg border border-error/40 px-2.5 font-semibold text-error transition-colors hover:bg-error/15 focus-ring"
         >
           {t('session.action.retry')}
         </button>
@@ -49,7 +49,7 @@ export function Toast({ message, onRetry, action, onDismiss }: ToastProps) {
         <button
           type="button"
           onClick={onDismiss}
-          className="min-h-11 shrink-0 rounded-lg px-2 text-red-300 underline underline-offset-2 transition-colors hover:text-red-100"
+          className="min-h-11 shrink-0 rounded-lg px-2 text-fg-dim underline underline-offset-2 transition-colors hover:text-fg focus-ring"
         >
           {t('session.action.dismiss')}
         </button>

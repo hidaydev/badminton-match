@@ -6,14 +6,14 @@
 export type RatingTier = 'D' | 'D+' | 'C' | 'C+' | 'B' | 'B+' | 'A' | 'A+'
 
 export const RATING_TIER_BADGE_COLORS: Record<RatingTier, string> = {
-  'D': 'bg-slate-600/40 text-slate-300 border-slate-500',
-  'D+': 'bg-slate-700/40 text-slate-300 border-slate-500',
-  'C': 'bg-amber-800/40 text-amber-500 border-amber-700',
-  'C+': 'bg-amber-700/40 text-amber-400 border-amber-600',
-  'B': 'bg-yellow-700/40 text-yellow-300 border-yellow-600',
-  'B+': 'bg-yellow-600/40 text-yellow-200 border-yellow-500',
-  'A': 'bg-accent/20 text-accent border-accent/50',
-  'A+': 'bg-accent/30 text-accent border-accent',
+  'D': 'bg-elevated text-fg-dim border-border',
+  'D+': 'bg-elevated text-fg border-border',
+  'C': 'bg-info/15 text-info border-info/30',
+  'C+': 'bg-info/20 text-info border-info/45',
+  'B': 'bg-warning/15 text-warning border-warning/30',
+  'B+': 'bg-warning/20 text-warning border-warning/45',
+  'A': 'bg-accent/15 text-accent border-accent/40',
+  'A+': 'bg-accent/25 text-accent border-accent/60',
 }
 
 export const ALL_RATING_TIERS: RatingTier[] = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D+', 'D']

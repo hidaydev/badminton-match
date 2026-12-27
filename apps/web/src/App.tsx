@@ -95,7 +95,7 @@ export const queryClient = new QueryClient({
 
 function Loading() {
   return (
-    <div className="min-h-screen bg-ground text-fg flex items-center justify-center p-4">
+    <div className="min-h-screen bg-ground text-fg flex items-center justify-center px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <div className="w-full max-w-3xl">
         <LoadingState label={t('app.loading')} />
       </div>
@@ -192,9 +192,9 @@ function LegacyPlayerRatingRedirect() {
 
 function CommunityNotFound() {
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-4">
+    <section className="mx-auto w-full max-w-3xl px-4 flex flex-col gap-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(3rem+env(safe-area-inset-bottom))]">
       <PageHeader title={t('community.error.notFound')} />
-      <ButtonLink to="/" variant="secondary" className="mt-4 inline-flex items-center">
+      <ButtonLink to="/" variant="secondary" className="self-start inline-flex items-center">
         {t('nav.home')}
       </ButtonLink>
     </section>
@@ -249,12 +249,11 @@ function RootRedirect() {
   // platform owner can create a community, everyone else asks to join one.
   const isOwner = user?.platformOwner === true
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]">
+    <section className="mx-auto w-full max-w-3xl px-4 flex flex-col gap-4 pb-[calc(3rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]">
       <AccountRow />
       <EmptyState
         as="h1"
-        className="mt-6"
-        titleClassName="text-lg font-bold sm:text-xl"
+        titleClassName="text-lg font-bold tracking-tight text-fg sm:text-xl"
         title={t('home.empty')}
         description={isOwner ? t('home.emptyOwnerHint') : t('home.emptyHint')}
         action={
@@ -299,7 +298,7 @@ function OfflineBootstrap({ onRetry }: { onRetry: () => void }) {
     <main
       id="main"
       role="status"
-      className="min-h-screen bg-ground text-fg flex items-center justify-center p-4"
+      className="min-h-screen bg-ground text-fg flex items-center justify-center px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]"
     >
       <div className="w-full max-w-md text-center">
         <p className="text-sm font-semibold text-fg">{t('app.offline.title')}</p>

@@ -1,16 +1,20 @@
-import { Fragment, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { drawMatchPost, drawBracketRoundCover, drawPositionPost } from '../../utils/canvasPost'
 import type { TournamentMatch, TournamentPair } from '../../utils/tournament'
 import { QF_IDS, SF_IDS, FINAL_ID, THIRD_PLACE_ID } from '../../utils/tournament'
 import { canvasToBlob, shareOrDownload } from '../../utils/share'
 import { loadOverlayImages } from '../../utils/overlays'
 import { useImageUploadMap } from '../../hooks/useImageUploadMap'
-import Icon from '../Icon'
+import Icon from '../../../components/Icon'
 import ScoreModal from './ScoreModal'
 import { IconButton } from '../../../components/Button'
 import { Card } from '../../../components/Card'
+import { Chip } from '../../../components/Chip'
+import { EmptyState } from '../../../components/EmptyState'
 import { FileInput } from '../../../components/Field'
 import { t } from '../../../i18n'
+
+type RoundFilter = 'all' | 'qf' | 'sf' | 'final'
 
 interface BracketTabProps {
   pairs: TournamentPair[]
@@ -22,11 +26,10 @@ interface BracketTabProps {
   refetch: () => Promise<unknown>
 }
 
-function MatchCard({
+function KnockoutMatchCard({
   match,
   label,
-  borderColor,
-  labelColor,
+  isFinal = false,
   getPairName,
   canEdit,
   onSelect,
@@ -36,8 +39,7 @@ function MatchCard({
 }: {
   match?: TournamentMatch
   label: string
-  borderColor: string
-  labelColor: string
+  isFinal?: boolean
   getPairName: (id: string | null) => string
   canEdit: boolean
   onSelect: (match: TournamentMatch) => void
@@ -45,21 +47,31 @@ function MatchCard({
   hasPhoto?: boolean
   onUploadPhoto?: () => void
 }) {
-  if (!match) return <div className="h-16 bg-surface/40 border border-border-subtle/50 rounded-lg" />
+  if (!match) return null
   const canEnter = canEdit && !!(match.pairAId && match.pairBId)
-  const scored = match.scoreA !== null
+  const scored = match.scoreA !== null && match.scoreB !== null
+  const aWon = scored && (match.scoreA ?? 0) > (match.scoreB ?? 0)
+  const bWon = scored && (match.scoreB ?? 0) > (match.scoreA ?? 0)
+
   return (
-    <div className={`w-full bg-surface rounded-lg border-l-2 ${borderColor} border-t border-r border-b border-border-subtle overflow-hidden shadow-xs`}>
-      <div className="px-2 pt-2 pb-1.5 border-b border-border-subtle flex items-center justify-between">
-        <span className={`text-2xs font-bold tracking-wide ${labelColor}`}>{label}</span>
+    <Card
+      variant="flush"
+      radius="xl"
+      className={isFinal ? 'border-accent/40' : undefined}
+    >
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border-subtle bg-elevated/40">
+        <span className={`text-xs font-mono font-medium ${isFinal ? 'text-accent' : 'text-fg-dim'}`}>
+          {label}
+        </span>
         {showPostIcon && (
           <div className="relative shrink-0">
             <button
+              type="button"
               aria-label={`Upload photo for ${getPairName(match.pairAId)} vs ${getPairName(match.pairBId)}`}
               onClick={onUploadPhoto}
-              className={`w-7 h-7 rounded-full bg-black/50 flex items-center justify-center active:bg-black/70 hit44`}
+              className="w-7 h-7 rounded-lg bg-elevated border border-border flex items-center justify-center text-fg-dim hover:text-fg transition-colors hit44"
             >
-              <Icon name="camera" size={13} stroke="white" strokeWidth={2.2} />
+              <Icon name="camera" size={14} />
             </button>
             {hasPhoto && (
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success border border-surface" />
@@ -68,29 +80,29 @@ function MatchCard({
         )}
       </div>
       <button
+        type="button"
         onClick={() => canEnter && onSelect(match)}
         disabled={!canEnter}
-        className="w-full text-left disabled-dim-soft hover:bg-elevated/60 disabled:hover:bg-transparent transition-colors hit44"
+        className="w-full min-h-11 text-left divide-y divide-border-subtle hover:bg-elevated/40 disabled:hover:bg-transparent transition-colors focus-ring"
       >
-        <div className="px-2 pt-2 pb-1">
-          <div className="text-xs text-fg font-medium truncate">{getPairName(match.pairAId)}</div>
-          {scored ? (
-            <div className="text-2xs font-bold font-mono text-accent text-center my-1">{match.scoreA} – {match.scoreB}</div>
-          ) : (
-            <div className="text-2xs text-fg-dim text-center my-1 font-medium">{t('shared.versus')}</div>
-          )}
-          <div className="text-xs text-fg font-medium truncate">{getPairName(match.pairBId)}</div>
+        <div className={`flex items-center justify-between gap-3 px-4 py-3 ${aWon ? 'border-l-2 border-l-accent bg-accent/5' : ''}`}>
+          <span className={`min-w-0 truncate text-sm ${aWon ? 'font-semibold text-fg' : scored ? 'text-fg-dim' : 'font-medium text-fg'}`}>
+            {getPairName(match.pairAId)}
+          </span>
+          <span className={`font-mono text-sm tabular-nums shrink-0 ${aWon ? 'font-bold text-accent' : 'text-fg-dim'}`}>
+            {scored ? match.scoreA : '–'}
+          </span>
+        </div>
+        <div className={`flex items-center justify-between gap-3 px-4 py-3 ${bWon ? 'border-l-2 border-l-accent bg-accent/5' : ''}`}>
+          <span className={`min-w-0 truncate text-sm ${bWon ? 'font-semibold text-fg' : scored ? 'text-fg-dim' : 'font-medium text-fg'}`}>
+            {getPairName(match.pairBId)}
+          </span>
+          <span className={`font-mono text-sm tabular-nums shrink-0 ${bWon ? 'font-bold text-accent' : 'text-fg-dim'}`}>
+            {scored ? match.scoreB : '–'}
+          </span>
         </div>
       </button>
-    </div>
-  )
-}
-
-function Connector() {
-  return (
-    <div className="flex items-stretch w-3 shrink-0">
-      <div className="flex-1 border-t border-r border-b border-border rounded-r my-2" />
-    </div>
+    </Card>
   )
 }
 
@@ -106,7 +118,9 @@ type Overlays = Awaited<ReturnType<typeof loadOverlayImages>>
 
 export default function BracketTab({ pairs, matches, canEdit, onSetMatchScore, onOpenModal, isFetching, refetch }: BracketTabProps) {
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null)
+  const [roundFilter, setRoundFilter] = useState<RoundFilter>('all')
   const [postModeRounds, setPostModeRounds] = useState<Record<string, boolean>>({})
+  const [exporting, setExporting] = useState(false)
   const { images: bracketPhotos, fileInputRef: bracketFileInputRef, openUpload: openBracketUpload, onFileChange: onBracketFileChange } = useImageUploadMap()
 
   const overlaysPromise = useRef<Promise<Overlays> | null>(null)
@@ -133,28 +147,17 @@ export default function BracketTab({ pairs, matches, canEdit, onSetMatchScore, o
   const [sf1, sf2] = SF_IDS.map(get)
   const final = get(FINAL_ID); const third = get(THIRD_PLACE_ID)
 
-  // Round config header — satu blok JSX di-map dari sini (QF/SF/Final).
-  const rounds: {
-    id: string
-    title: string
-    ariaLabel: string
-    downloadTitle: string
-    matchIds: readonly string[]
-  }[] = [
-    { id: 'qf', title: 'QF', ariaLabel: 'Download QF posts', downloadTitle: 'QUARTERFINAL', matchIds: QF_IDS },
-    { id: 'sf', title: 'SF', ariaLabel: 'Download SF posts', downloadTitle: 'SEMIFINAL', matchIds: SF_IDS },
-    { id: 'final', title: 'Final', ariaLabel: 'Download Final posts', downloadTitle: 'FINAL', matchIds: [FINAL_ID, THIRD_PLACE_ID] },
-  ]
-
   /** Factory handler upload foto per match — hindari 8 closure inline identik. */
   const openUpload = (matchId: string) => () => openBracketUpload(matchId)
 
   if (!qf1) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-        <Icon name="tournament" size={40} className="text-fg-dim" />
-        <p className="text-fg-dim text-sm">{t('legacy.bracket.empty')}</p>
-      </div>
+      <Card radius="xl">
+        <EmptyState
+          title={t('legacy.bracket.empty')}
+          icon={<Icon name="tournament" size={40} />}
+        />
+      </Card>
     )
   }
 
@@ -183,208 +186,233 @@ export default function BracketTab({ pairs, matches, canEdit, onSetMatchScore, o
 
   const handleDownloadPosition = async (pos: string, positionLabel: string, name: string) => {
     const photo = podiumPhotos[pos]
-    if (!photo) return
-    const ov = await ensureOverlays()
-    const c = document.createElement('canvas')
-    drawPositionPost({ canvas: c, photo, positionLabel, name, logo: ov.logo, chevrons: ov.chevrons, sponsor: ov.sponsor, badge: ov.badge })
-    const blob = await canvasToBlob(c)
-    if (!blob) return
-    const file = new File([blob], `bracket-${pos}.jpg`, { type: 'image/jpeg' })
-    await shareOrDownload([file], positionLabel)
+    if (!photo || exporting) return
+    setExporting(true)
+    try {
+      const ov = await ensureOverlays()
+      const c = document.createElement('canvas')
+      drawPositionPost({ canvas: c, photo, positionLabel, name, logo: ov.logo, chevrons: ov.chevrons, sponsor: ov.sponsor, badge: ov.badge })
+      const blob = await canvasToBlob(c)
+      if (!blob) return
+      const file = new File([blob], `bracket-${pos}.jpg`, { type: 'image/jpeg' })
+      await shareOrDownload([file], positionLabel)
+    } finally {
+      setExporting(false)
+    }
   }
 
   const handleDownloadRound = async (roundMatchIds: readonly string[], roundTitle: string) => {
-    const roundSlug = roundTitle.toLowerCase().replace(/\s+/g, '-')
-    const files: File[] = []
-    const ov = await ensureOverlays()
+    if (exporting) return
+    setExporting(true)
+    try {
+      const roundSlug = roundTitle.toLowerCase().replace(/\s+/g, '-')
+      const files: File[] = []
+      const ov = await ensureOverlays()
 
-    // Cover card — always included
-    const coverRows = roundMatchIds.map(id => {
-      const m = matches.find(x => x.id === id)
-      return {
-        label: bracketSubtitle(id),
-        nameA: getPairName(m?.pairAId ?? null),
-        nameB: getPairName(m?.pairBId ?? null),
-        scoreA: m?.scoreA ?? null,
-        scoreB: m?.scoreB ?? null,
-      }
-    })
-    const coverCanvas = document.createElement('canvas')
-    drawBracketRoundCover({ canvas: coverCanvas, roundTitle, matchRows: coverRows, summaryBg: ov.summaryBg, logo: ov.logo, sponsor: ov.sponsor })
-    const coverBlob = await canvasToBlob(coverCanvas)
-    if (coverBlob) files.push(new File([coverBlob], `bracket-${roundSlug}-cover.jpg`, { type: 'image/jpeg' }))
-
-    // Per-match photo posts
-    for (const id of roundMatchIds) {
-      const photo = bracketPhotos[id]
-      const match = matches.find(m => m.id === id)
-      if (!photo || !match) continue
-      const c = document.createElement('canvas')
-      drawMatchPost({
-        canvas: c,
-        photo,
-        pairAName: getPairName(match.pairAId),
-        pairBName: getPairName(match.pairBId),
-        scoreA: match.scoreA,
-        scoreB: match.scoreB,
-        subtitle: bracketSubtitle(id),
-        logo: ov.logo,
-        badge: ov.badge,
-        chevrons: ov.chevrons,
-        sponsor: ov.sponsor,
+      // Cover card — always included
+      const coverRows = roundMatchIds.map(id => {
+        const m = matches.find(x => x.id === id)
+        return {
+          label: bracketSubtitle(id),
+          nameA: getPairName(m?.pairAId ?? null),
+          nameB: getPairName(m?.pairBId ?? null),
+          scoreA: m?.scoreA ?? null,
+          scoreB: m?.scoreB ?? null,
+        }
       })
-      const blob = await canvasToBlob(c)
-      if (blob) files.push(new File([blob], `bracket-${id}.jpg`, { type: 'image/jpeg' }))
-    }
+      const coverCanvas = document.createElement('canvas')
+      drawBracketRoundCover({ canvas: coverCanvas, roundTitle, matchRows: coverRows, summaryBg: ov.summaryBg, logo: ov.logo, sponsor: ov.sponsor })
+      const coverBlob = await canvasToBlob(coverCanvas)
+      if (coverBlob) files.push(new File([coverBlob], `bracket-${roundSlug}-cover.jpg`, { type: 'image/jpeg' }))
 
-    if (files.length === 0) return
-    await shareOrDownload(files, 'Bracket Photos')
+      // Per-match photo posts
+      for (const id of roundMatchIds) {
+        const photo = bracketPhotos[id]
+        const match = matches.find(m => m.id === id)
+        if (!photo || !match) continue
+        const c = document.createElement('canvas')
+        drawMatchPost({
+          canvas: c,
+          photo,
+          pairAName: getPairName(match.pairAId),
+          pairBName: getPairName(match.pairBId),
+          scoreA: match.scoreA,
+          scoreB: match.scoreB,
+          subtitle: bracketSubtitle(id),
+          logo: ov.logo,
+          badge: ov.badge,
+          chevrons: ov.chevrons,
+          sponsor: ov.sponsor,
+        })
+        const blob = await canvasToBlob(c)
+        if (blob) files.push(new File([blob], `bracket-${id}.jpg`, { type: 'image/jpeg' }))
+      }
+
+      if (files.length === 0) return
+      await shareOrDownload(files, 'Bracket Photos')
+    } finally {
+      setExporting(false)
+    }
   }
 
+  const visibleRounds = [
+    {
+      id: 'qf' as const,
+      title: t('bracket.qf'),
+      ariaLabel: 'Download QF posts',
+      downloadTitle: 'QUARTERFINAL',
+      matchIds: QF_IDS,
+      items: [
+        { match: qf1, label: 'QF 1 · A1 vs B2', id: QF_IDS[0], isFinal: false },
+        { match: qf2, label: 'QF 2 · C2 vs D1', id: QF_IDS[1], isFinal: false },
+        { match: qf3, label: 'QF 3 · C1 vs D2', id: QF_IDS[2], isFinal: false },
+        { match: qf4, label: 'QF 4 · A2 vs B1', id: QF_IDS[3], isFinal: false },
+      ],
+    },
+    {
+      id: 'sf' as const,
+      title: t('bracket.sf'),
+      ariaLabel: 'Download SF posts',
+      downloadTitle: 'SEMIFINAL',
+      matchIds: SF_IDS,
+      items: [
+        { match: sf1, label: 'SEMI 1', id: SF_IDS[0], isFinal: false },
+        { match: sf2, label: 'SEMI 2', id: SF_IDS[1], isFinal: false },
+      ],
+    },
+    {
+      id: 'final' as const,
+      title: t('bracket.final'),
+      ariaLabel: 'Download Final posts',
+      downloadTitle: 'FINAL',
+      matchIds: [FINAL_ID, THIRD_PLACE_ID] as readonly string[],
+      items: [
+        { match: final, label: 'FINAL', id: FINAL_ID, isFinal: true },
+        { match: third, label: '3RD PLACE', id: THIRD_PLACE_ID, isFinal: false },
+      ],
+    },
+  ].filter((r) => roundFilter === 'all' || r.id === roundFilter)
+
   return (
-    <div>
-      {/* Bracket — horizontally scrollable */}
-      <div className="overflow-x-auto -mx-3 px-3 pt-1.5 pb-2 scroll-smooth" style={{ WebkitOverflowScrolling: 'touch' }}>
-        <div className="min-w-75 w-full">
-          {/* Column headers */}
-          <div className="grid grid-cols-[1fr_10px_1fr_10px_1fr] mb-2 text-meta text-fg-dim uppercase tracking-widest font-semibold">
-            {rounds.map((round, i) => (
-              <Fragment key={round.id}>
-                {i > 0 && <span />}
-                <div className="flex items-center justify-center gap-3">
-                  <span>{round.title}</span>
-                  <IconButton
-                    size="sm"
-                    variant={postModeRounds[round.id] ? 'primary' : 'secondary'}
-                    label={`Photo mode for ${round.title}`}
-                    aria-pressed={postModeRounds[round.id] === true}
-                    onClick={() => setPostModeRounds(prev => ({ ...prev, [round.id]: !prev[round.id] }))}
-                  >
-                    <Icon name="camera" size={15} stroke={postModeRounds[round.id] ? 'black' : 'white'} strokeWidth={2.2} />
-                  </IconButton>
-                  {postModeRounds[round.id] && round.matchIds.some(id => bracketPhotos[id]) && (
-                    <button
-                      aria-label={round.ariaLabel}
-                      onClick={() => handleDownloadRound(round.matchIds, round.downloadTitle)}
-                      className={`w-8 h-8 rounded-full bg-accent flex items-center justify-center active:bg-accent/80 hit44`}
-                    >
-                      <Icon name="download-tray" size={15} stroke="black" />
-                    </button>
-                  )}
-                </div>
-              </Fragment>
-            ))}
-          </div>
-
-          {/* Upper half: QF1+QF2 → SF1 → Final */}
-          <div className="grid grid-cols-[1fr_10px_1fr_10px_1fr] items-center mb-3">
-            <div className="flex flex-col gap-3">
-              <MatchCard match={qf1} label="QF 1 · A1 vs B2" borderColor="border-sky-500" labelColor="text-sky-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-                showPostIcon={postModeRounds.qf} hasPhoto={!!bracketPhotos[QF_IDS[0]]} onUploadPhoto={openUpload(QF_IDS[0])} />
-              <MatchCard match={qf2} label="QF 2 · C2 vs D1" borderColor="border-sky-500" labelColor="text-sky-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-                showPostIcon={postModeRounds.qf} hasPhoto={!!bracketPhotos[QF_IDS[1]]} onUploadPhoto={openUpload(QF_IDS[1])} />
-            </div>
-            <Connector />
-            <MatchCard match={sf1} label="SEMI 1" borderColor="border-sky-500" labelColor="text-sky-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-              showPostIcon={postModeRounds.sf} hasPhoto={!!bracketPhotos[SF_IDS[0]]} onUploadPhoto={openUpload(SF_IDS[0])} />
-            <Connector />
-            <MatchCard match={final} label="FINAL" borderColor="border-yellow-500" labelColor="text-yellow-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-              showPostIcon={postModeRounds.final} hasPhoto={!!bracketPhotos[FINAL_ID]} onUploadPhoto={openUpload(FINAL_ID)} />
-          </div>
-
-          {/* Lower half: QF3+QF4 → SF2 | 3RD PLACE (no connector) */}
-          <div className="grid grid-cols-[1fr_10px_1fr_10px_1fr] items-center">
-            <div className="flex flex-col gap-3">
-              <MatchCard match={qf3} label="QF 3 · C1 vs D2" borderColor="border-sky-500" labelColor="text-sky-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-                showPostIcon={postModeRounds.qf} hasPhoto={!!bracketPhotos[QF_IDS[2]]} onUploadPhoto={openUpload(QF_IDS[2])} />
-              <MatchCard match={qf4} label="QF 4 · A2 vs B1" borderColor="border-sky-500" labelColor="text-sky-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-                showPostIcon={postModeRounds.qf} hasPhoto={!!bracketPhotos[QF_IDS[3]]} onUploadPhoto={openUpload(QF_IDS[3])} />
-            </div>
-            <Connector />
-            <MatchCard match={sf2} label="SEMI 2" borderColor="border-sky-500" labelColor="text-sky-400" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-              showPostIcon={postModeRounds.sf} hasPhoto={!!bracketPhotos[SF_IDS[1]]} onUploadPhoto={openUpload(SF_IDS[1])} />
-            <span /> {/* no connector to 3rd place */}
-            <MatchCard match={third} label="3RD" borderColor="border-border" labelColor="text-fg-dim" getPairName={getPairName} canEdit={canEdit} onSelect={handleSelect}
-              showPostIcon={postModeRounds.final} hasPhoto={!!bracketPhotos[THIRD_PLACE_ID]} onUploadPhoto={openUpload(THIRD_PLACE_ID)} />
-          </div>
-        </div>
+    <div className="flex flex-col gap-4">
+      {/* FigCraft 06.4: Round filter chips (mobile-native vertical knockout cards) */}
+      <div className="flex flex-wrap gap-1.5">
+        <Chip selected={roundFilter === 'all'} onClick={() => setRoundFilter('all')}>
+          {t('bracket.allRounds')}
+        </Chip>
+        <Chip selected={roundFilter === 'qf'} onClick={() => setRoundFilter('qf')}>
+          {t('bracket.qf')}
+        </Chip>
+        <Chip selected={roundFilter === 'sf'} onClick={() => setRoundFilter('sf')}>
+          {t('bracket.sf')}
+        </Chip>
+        <Chip selected={roundFilter === 'final'} onClick={() => setRoundFilter('final')}>
+          {t('bracket.final')}
+        </Chip>
       </div>
 
-      {/* Podium — full width, outside horizontal scroll */}
+      {/* Vertical knockout sections */}
+      {visibleRounds.map((round) => (
+        <section key={round.id} className="flex flex-col gap-2">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs font-medium text-fg-dim">{round.title}</h3>
+            <div className="flex items-center gap-2">
+              <IconButton
+                size="sm"
+                variant={postModeRounds[round.id] ? 'primary' : 'secondary'}
+                label={`Photo mode for ${round.title}`}
+                aria-pressed={postModeRounds[round.id] === true}
+                onClick={() => setPostModeRounds((prev) => ({ ...prev, [round.id]: !prev[round.id] }))}
+              >
+                <Icon name="camera" size={14} />
+              </IconButton>
+              {postModeRounds[round.id] && round.matchIds.some((id) => bracketPhotos[id]) && (
+                <button
+                  type="button"
+                  aria-label={round.ariaLabel}
+                  disabled={exporting}
+                  onClick={() => void handleDownloadRound(round.matchIds, round.downloadTitle)}
+                  className="w-8 h-8 rounded-lg bg-accent text-ground flex items-center justify-center hover:brightness-105 disabled-dim disabled:cursor-not-allowed focus-ring hit44"
+                >
+                  <Icon name="download-tray" size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {round.items.map((item) => (
+              <KnockoutMatchCard
+                key={item.id}
+                match={item.match}
+                label={item.label}
+                isFinal={item.isFinal}
+                getPairName={getPairName}
+                canEdit={canEdit}
+                onSelect={handleSelect}
+                showPostIcon={postModeRounds[round.id]}
+                hasPhoto={!!bracketPhotos[item.id]}
+                onUploadPhoto={openUpload(item.id)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {/* Minimalist Podium classification card — zero neon glows */}
       {(() => {
         const championName = winner(final) ?? 'TBD'
         const runnerUpName = loser(final) ?? 'TBD'
         const thirdName = winner(third) ?? 'TBD'
         const positions = [
-          {
-            pos: 'runner-up',
-            rank: '2',
-            badgeBg: 'bg-gradient-to-b from-slate-200/20 to-slate-400/5',
-            badgeBorder: 'border-slate-300/40 shadow-[0_0_12px_rgba(199,204,209,0.2)]',
-            rankCls: 'text-slate-200',
-            label: '2nd',
-            positionLabel: 'RUNNER UP',
-            name: runnerUpName,
-            mt: '',
-            champion: false,
-          },
-          {
-            pos: 'champion',
-            rank: '1',
-            badgeBg: 'bg-gradient-to-b from-yellow-300/25 to-yellow-600/10',
-            badgeBorder: 'border-accent/60 shadow-[0_0_16px_rgba(227,179,65,0.35)]',
-            rankCls: 'text-accent',
-            label: 'CHAMPION',
-            positionLabel: 'WINNER',
-            name: championName,
-            mt: '-mt-4',
-            champion: true,
-          },
-          {
-            pos: 'third',
-            rank: '3',
-            badgeBg: 'bg-gradient-to-b from-[#e0985c]/20 to-[#713b16]/10',
-            badgeBorder: 'border-[#b36d33]/50 shadow-[0_0_12px_rgba(192,133,82,0.2)]',
-            rankCls: 'text-[#e0985c]',
-            label: '3rd',
-            positionLabel: '3RD PLACE',
-            name: thirdName,
-            mt: '',
-            champion: false,
-          },
+          { pos: 'champion', rank: '1', label: 'Champion', positionLabel: 'WINNER', name: championName, isChamp: true },
+          { pos: 'runner-up', rank: '2', label: 'Runner-up', positionLabel: 'RUNNER UP', name: runnerUpName, isChamp: false },
+          { pos: 'third', rank: '3', label: '3rd Place', positionLabel: '3RD PLACE', name: thirdName, isChamp: false },
         ]
         return (
-          <Card padding="md" radius="xl" className="mt-5 flex justify-around items-end shadow-xs">
-            {positions.map(({ pos, rank, badgeBg, badgeBorder, rankCls, label, positionLabel, name, mt, champion: isChamp }) => (
-              <div key={pos} className={`flex flex-col items-center text-center ${mt}`}>
-                <div className={`flex items-center justify-center rounded-full border ${badgeBg} ${badgeBorder} ${isChamp ? 'w-13 h-13' : 'w-10 h-10'} mb-1`}>
-                  <span className={`${isChamp ? 'text-2xl' : 'text-xl'} font-bold font-sans ${rankCls}`}>
-                    {rank}
-                  </span>
-                </div>
-                <div className={`text-2xs mt-1 font-bold ${isChamp ? 'text-accent' : 'text-fg-dim'}`}>{label}</div>
-                <div className={`text-xs mt-1 font-medium max-w-24 truncate ${isChamp ? 'text-fg text-sm font-semibold' : 'text-fg-dim'}`}>{name}</div>
-                <div className="mt-2 flex items-center justify-center gap-3">
-                  <IconButton
-                    size="sm"
-                    variant={podiumPhotos[pos] ? 'primary' : 'secondary'}
-                    label={`Photo mode for ${label}`}
-                    aria-pressed={podiumPhotos[pos] !== undefined}
-                    onClick={() => openPodiumUpload(pos)}
-                  >
-                    <Icon name="camera" size={15} stroke={podiumPhotos[pos] ? 'black' : 'white'} strokeWidth={2.2} />
-                  </IconButton>
-                  {podiumPhotos[pos] && (
-                    <button
-                      onClick={() => handleDownloadPosition(pos, positionLabel, name)}
-                      className={`w-8 h-8 rounded-full bg-accent flex items-center justify-center active:bg-accent/80 hit44`}
+          <Card variant="flush" radius="xl" className="border-accent/30">
+            <div className="px-4 py-2.5 border-b border-border-subtle flex items-center gap-2">
+              <Icon name="tournament" size={15} className="text-accent shrink-0" />
+              <span className="text-xs font-medium text-fg-dim">{t('tournament.champion')}</span>
+            </div>
+            <div className="divide-y divide-border-subtle">
+              {positions.map(({ pos, rank, label, positionLabel, name, isChamp }) => (
+                <div key={pos} className={`flex items-center justify-between gap-3 px-4 py-3 ${isChamp ? 'bg-accent/5' : ''}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`w-6 text-center font-mono text-sm font-bold tabular-nums shrink-0 ${isChamp ? 'text-accent' : 'text-fg-dim'}`}>
+                      #{rank}
+                    </span>
+                    <div className="min-w-0">
+                      <p className={`text-sm truncate ${isChamp ? 'font-bold text-fg' : 'font-medium text-fg'}`}>
+                        {name}
+                      </p>
+                      <p className="text-2xs text-fg-dim">{label}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <IconButton
+                      size="sm"
+                      variant={podiumPhotos[pos] ? 'primary' : 'secondary'}
+                      label={`Photo mode for ${label}`}
+                      aria-pressed={podiumPhotos[pos] !== undefined}
+                      onClick={() => openPodiumUpload(pos)}
                     >
-                      <Icon name="download-tray" size={15} stroke="black" />
-                    </button>
-                  )}
+                      <Icon name="camera" size={14} />
+                    </IconButton>
+                    {podiumPhotos[pos] && (
+                      <button
+                        type="button"
+                        aria-label={`Download ${label}`}
+                        disabled={exporting}
+                        onClick={() => void handleDownloadPosition(pos, positionLabel, name)}
+                        className="w-8 h-8 rounded-lg bg-accent text-ground flex items-center justify-center hover:brightness-105 disabled-dim disabled:cursor-not-allowed focus-ring hit44"
+                      >
+                        <Icon name="download-tray" size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </Card>
         )
       })()}

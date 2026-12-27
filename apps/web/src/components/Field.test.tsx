@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { Field, Input, Select } from './Field'
+import { Field, Input, SearchInput, Select } from './Field'
 
 /**
  * DS-23: an error must be the field's accessible description, and the field
@@ -138,5 +138,14 @@ describe('Field', () => {
     expect(screen.getByLabelText('Court name').className).not.toContain('w-full')
     expect(screen.getByLabelText('Court name').className).toContain('w-20')
     expect(screen.getByLabelText('Court start').className).not.toContain('w-full')
+  })
+
+  it('renders SearchInput with leading search icon and search input type', () => {
+    const { container } = render(<SearchInput aria-label="Search roster" placeholder="Search…" />)
+
+    const input = screen.getByLabelText('Search roster')
+    expect(input).toHaveAttribute('type', 'search')
+    expect(input.className).toContain('pl-9')
+    expect(container.querySelector('svg')).not.toBeNull()
   })
 })

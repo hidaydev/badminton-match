@@ -4,6 +4,7 @@ import { validateScore } from '../../utils/scoreValidation'
 import ScoreboardOverlay from './ScoreboardOverlay'
 import { Overlay } from '@/components/Overlay'
 import { Button } from '@/components/Button'
+import { ErrorText } from '@/components/ErrorText'
 import { Input } from '@/components/Field'
 import { t } from '@/i18n'
 
@@ -85,12 +86,13 @@ export default function ScoreModal({ match, pairAName, pairBName, onConfirm, onC
       description={`${pairAName} vs ${pairBName}`}
       footer={
         <div className="flex gap-3">
-          <button
+          <Button
+            variant="secondary"
+            className="flex-1"
             onClick={onClose}
-            className="flex-1 py-3 rounded-xl bg-elevated border border-border hover:bg-border text-fg text-sm font-semibold transition-colors hit44"
           >
             {t('legacy.cancel')}
-          </button>
+          </Button>
           <Button
             className="flex-1"
             onClick={() => valid && onConfirm(a, b)}
@@ -102,27 +104,29 @@ export default function ScoreModal({ match, pairAName, pairBName, onConfirm, onC
       }
     >
       <div className="flex items-center gap-3 mb-5">
-        <div className="flex-1 flex flex-col items-center gap-1">
+        <div className="flex-1 min-w-0 flex flex-col items-center gap-1">
           <span className="text-xs text-fg-dim font-medium truncate w-full text-center">{pairAName}</span>
           <Input
             type="number"
+            inputMode="numeric"
             min={0}
             value={scoreA}
             onChange={(e) => setScoreA(e.target.value)}
-            className="h-14 w-full text-2xl font-bold text-center"
+            className="h-14 w-full text-2xl font-mono tabular-nums font-bold text-center"
             placeholder="0"
             aria-label={`${t('classic.score')} ${pairAName}`}
           />
         </div>
-        <span className="text-fg-dim font-bold text-lg pt-5">{t('shared.versus')}</span>
-        <div className="flex-1 flex flex-col items-center gap-1">
+        <span className="text-fg-dim font-bold text-lg pt-5 shrink-0">{t('shared.versus')}</span>
+        <div className="flex-1 min-w-0 flex flex-col items-center gap-1">
           <span className="text-xs text-fg-dim font-medium truncate w-full text-center">{pairBName}</span>
           <Input
             type="number"
+            inputMode="numeric"
             min={0}
             value={scoreB}
             onChange={(e) => setScoreB(e.target.value)}
-            className="h-14 w-full text-2xl font-bold text-center"
+            className="h-14 w-full text-2xl font-mono tabular-nums font-bold text-center"
             placeholder="0"
             aria-label={`${t('classic.score')} ${pairBName}`}
           />
@@ -130,14 +134,15 @@ export default function ScoreModal({ match, pairAName, pairBName, onConfirm, onC
       </div>
 
       {validationError && (
-        <p className="text-xs text-error text-center mb-3">
+        <ErrorText inherit className="text-xs text-error text-center mb-3">
           {a === b ? 'Scores cannot be equal (no draws)' : validationError}
-        </p>
+        </ErrorText>
       )}
 
       <button
+        type="button"
         onClick={() => setShowScoreboard(true)}
-        className="w-full py-2.5 rounded-xl text-fg-dim border border-border text-sm font-medium flex items-center justify-center gap-2 hover:bg-elevated hover:text-fg active:bg-elevated/60 transition-colors hit44"
+        className="w-full min-h-11 py-2.5 rounded-xl text-fg-dim border border-border text-sm font-medium flex items-center justify-center gap-2 hover:bg-elevated hover:text-fg active:bg-elevated/60 transition-colors focus-ring"
       >
         {t('legacy.openScoreboard')}
       </button>

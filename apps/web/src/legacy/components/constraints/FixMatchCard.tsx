@@ -5,6 +5,8 @@ import { computeTimeSlots, courtsAtTime } from '../../utils/time'
 import { courtLabel } from '../../utils/courtLabel'
 import { t } from '@/i18n'
 import { Field, Select } from '@/components/Field'
+import { Card } from '../../../components/Card'
+import Icon from '../../../components/Icon'
 import { SlotPicker } from './SlotPicker'
 
 // ── Fix Match card ────────────────────────────────────────────────────────────
@@ -50,59 +52,63 @@ export function FixMatchCard({
   const isPinned = match.mode === 'pinned'
 
   return (
-    <div className={`bg-slate-900 border rounded-lg p-3 flex flex-col gap-2 ${isPinned ? 'border-indigo-700' : 'border-slate-800'}`}>
+    <Card padding="sm" radius="xl" className={`flex flex-col gap-2.5 ${isPinned ? 'border-accent/50' : ''}`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          {isPinned && <span className="text-xs">📌</span>}
-          <span className="text-xs text-slate-400 font-medium">{t('wizard.constraints.match', { n: index + 1 })}</span>
+          <span className="text-xs font-mono tabular-nums text-fg-dim font-medium">{t('wizard.constraints.match', { n: index + 1 })}</span>
         </div>
         <div className="flex gap-2">
           <button
+            type="button"
             onClick={() => duplicateFixMatch(match.id)}
-            className="text-xs text-slate-400 hover:text-slate-200 px-2.5 py-1.5 rounded hover:bg-slate-800 transition-colors hit44"
+            className="inline-flex min-h-11 items-center justify-center text-xs text-fg-dim hover:text-fg px-2.5 py-1.5 rounded-lg hover:bg-elevated transition-colors focus-ring"
           >
             {t('legacy.copy')}
           </button>
           <button
+            type="button"
             onClick={() => removeFixMatch(match.id)}
-            className="text-xs text-slate-400 hover:text-red-400 px-2.5 py-1.5 rounded hover:bg-slate-800 transition-colors hit44"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs text-fg-dim hover:text-error px-2.5 py-1.5 rounded-lg hover:bg-elevated transition-colors focus-ring"
             aria-label={t('wizard.constraints.remove')}
           >
-            ✕
+            <Icon name="close" size={14} />
           </button>
         </div>
       </div>
 
       {/* Mode toggle */}
-      <div className="flex gap-1">
+      <div className="flex gap-1.5">
         <button
+          type="button"
           onClick={() => updateFixMatch(match.id, { mode: 'flexible' } as Partial<MatchConstraint>)}
-          className={`hit44 text-xs px-3 py-1 rounded-lg border transition-colors ${
+          className={`hit44 text-xs px-3 py-1 rounded-lg border font-medium transition-colors ${
             !isPinned
-              ? 'bg-slate-700 border-slate-600 text-white'
-              : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+              ? 'bg-elevated border-border text-fg'
+              : 'bg-ground border-border-subtle text-fg-dim hover:text-fg'
           }`}
         >
           {t('legacy.flexible')}
         </button>
         <button
+          type="button"
           onClick={() => updateFixMatch(match.id, { mode: 'pinned' })}
-          className={`hit44 text-xs px-3 py-1 rounded-lg border transition-colors ${
+          className={`hit44 text-xs px-3 py-1 rounded-lg border font-medium transition-colors ${
             isPinned
-              ? 'bg-indigo-900/60 border-indigo-700 text-indigo-300'
-              : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-indigo-300'
+              ? 'bg-accent/15 border-accent/40 text-accent'
+              : 'bg-ground border-border-subtle text-fg-dim hover:text-fg'
           }`}
         >
-          {t('wizard.constraints.pinned')}</button>
+          {t('wizard.constraints.pinned')}
+        </button>
       </div>
 
       {/* Player selectors */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
         <div className="flex gap-1.5 flex-1 min-w-0">
           <SlotPicker label="A1" value={A1} onChange={(v) => setSlot(0, v)} players={players} exclude={used.filter((id) => id !== A1)} />
           <SlotPicker label="A2" value={A2} onChange={(v) => setSlot(1, v)} players={players} exclude={used.filter((id) => id !== A2)} />
         </div>
-        <span className="text-slate-400 font-bold text-xs shrink-0">{t('shared.versus')}</span>
+        <span className="text-fg-dim font-mono font-bold text-xs shrink-0 text-center">{t('shared.versus')}</span>
         <div className="flex gap-1.5 flex-1 min-w-0">
           <SlotPicker label="B1" value={B1} onChange={(v) => setSlot(2, v)} players={players} exclude={used.filter((id) => id !== B1)} />
           <SlotPicker label="B2" value={B2} onChange={(v) => setSlot(3, v)} players={players} exclude={used.filter((id) => id !== B2)} />
@@ -144,22 +150,25 @@ export function FixMatchCard({
       {conflicts.length > 0 && (
         <div className="flex flex-col gap-0.5">
           {conflicts.map((msg, i) => (
-            <p key={i} className="text-2xs text-red-400">⚠ {msg}</p>
+            <p key={i} className="text-2xs text-error flex items-center gap-1.5">
+              <Icon name="alert" size={14} className="shrink-0" />
+              <span>{msg}</span>
+            </p>
           ))}
         </div>
       )}
 
       {/* Description hint */}
       {hint && !isPinned && (
-        <p className="text-xs text-indigo-400 bg-indigo-900/20 border border-indigo-800/40 rounded-lg px-3 py-1.5">
+        <p className="text-xs text-fg-dim bg-elevated border border-border-subtle rounded-lg px-3 py-1.5">
           {hint}
         </p>
       )}
       {hint && isPinned && match.pinnedTime && match.pinnedCourt !== undefined && (
-        <p className="text-xs text-indigo-400 bg-indigo-900/20 border border-indigo-800/40 rounded-lg px-3 py-1.5">
-          📌 {match.pinnedTime} · {courtLabel(session.courtNames, match.pinnedCourt)} · {hint}
+        <p className="text-xs text-accent bg-accent/10 border border-accent/30 rounded-lg px-3 py-1.5">
+          <span className="font-mono tabular-nums">{match.pinnedTime}</span> · {courtLabel(session.courtNames, match.pinnedCourt)} · {hint}
         </p>
       )}
-    </div>
+    </Card>
   )
 }

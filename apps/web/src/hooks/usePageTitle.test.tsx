@@ -27,7 +27,17 @@ describe('titleKeyForPath', () => {
 
   it('reads a detail path as the screen it is, not its list', () => {
     expect(titleKeyForPath('/players/p1')).toBe('player.title')
+    expect(titleKeyForPath('/rankings/p1')).toBe('player.title')
+    expect(titleKeyForPath('/tournaments/new')).toBe('legacy.newTournament.title')
+    expect(titleKeyForPath('/tournaments/new/classic')).toBe('legacy.newTournament.title')
     expect(titleKeyForPath('/tournaments/t1')).toBe('tournaments.title')
+  })
+
+  it('tells the admin sections apart', () => {
+    expect(titleKeyForPath('/admin')).toBe('nav.admin')
+    expect(titleKeyForPath('/admin/sessions')).toBe('admin.sectionSession')
+    expect(titleKeyForPath('/admin/ratings')).toBe('admin.sectionRating')
+    expect(titleKeyForPath('/admin/tournaments')).toBe('admin.sectionTournament')
   })
 
   it('falls back to home for a path it does not know', () => {

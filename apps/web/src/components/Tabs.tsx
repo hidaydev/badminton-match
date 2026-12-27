@@ -26,12 +26,14 @@ type TabsProps = {
 
 const VARIANT: Record<TabVariant, (active: boolean) => string> = {
   pill: (active) =>
-    `focus-ring inline-flex min-h-11 items-center text-xs font-semibold px-4 rounded-lg transition-colors ${
-      active ? 'bg-accent text-ground' : 'text-fg-dim hover:text-fg'
+    `focus-ring inline-flex min-h-11 items-center justify-center text-xs font-semibold px-4 rounded-lg transition-colors ${
+      active
+        ? 'bg-elevated text-fg border border-border shadow-sm'
+        : 'text-fg-dim border border-transparent hover:text-fg'
     }`,
   underline: (active) =>
     `focus-ring inline-flex min-h-11 items-center text-sm font-semibold border-b-2 transition-colors ${
-      active ? 'text-accent border-accent' : 'text-fg-dim border-transparent hover:text-fg'
+      active ? 'text-fg border-accent' : 'text-fg-dim border-transparent hover:text-fg'
     }`,
 }
 

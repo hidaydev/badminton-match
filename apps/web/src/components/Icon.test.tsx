@@ -4,9 +4,9 @@ import Icon, { type IconName } from './Icon'
 
 const NAMES: IconName[] = [
   'plus', 'sessions', 'history', 'ratings', 'scoreboard', 'tournament', 'admin',
-  'post', 'download', 'download-tray', 'play', 'unlock', 'players', 'season',
+  'post', 'download', 'download-tray', 'play', 'unlock', 'lock', 'players', 'season',
   'camera', 'chevron-left', 'chevron-right', 'check', 'close', 'refresh', 'sync',
-  'rotate', 'share', 'trash', 'user', 'list',
+  'rotate', 'share', 'trash', 'user', 'list', 'search', 'alert',
 ]
 
 describe('Icon', () => {

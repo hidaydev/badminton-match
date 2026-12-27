@@ -1,8 +1,8 @@
 // src/components/admin/Pager.tsx: the pagination control for the admin pages.
 import { useEffect } from 'react'
-import { t } from '@/i18n'
+import { PAGE_SIZE_DEFAULT, PaginationBar } from '../../../components/PaginationBar'
 
-const PAGE = 10
+export const ADMIN_PAGE_SIZE = PAGE_SIZE_DEFAULT
 
 interface PagerProps {
   page: number
@@ -11,7 +11,8 @@ interface PagerProps {
 }
 
 export default function Pager({ page, total, onPage }: PagerProps) {
-  const pages = Math.max(1, Math.ceil(total / PAGE))
+  const pages = Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE))
+  const safePage = Math.min(page, pages - 1)
 
   // Clamp page when total shrinks (e.g. last item deleted on last page)
   useEffect(() => {
@@ -20,24 +21,13 @@ export default function Pager({ page, total, onPage }: PagerProps) {
     }
   }, [page, pages, onPage])
 
-  if (pages <= 1) return null
   return (
-    <div className="flex items-center justify-between px-1 py-1">
-      <button
-        onClick={() => onPage(page - 1)}
-        disabled={page <= 0}
-        className="text-xs px-4 min-h-11 rounded-lg border border-border-subtle bg-surface text-fg-dim hover:text-fg disabled-dim-ghost transition-colors cursor-pointer"
-      >
-        {t('common.prev')}
-      </button>
-      <span className="text-xs font-mono text-fg-dim">{page + 1} / {pages}</span>
-      <button
-        onClick={() => onPage(page + 1)}
-        disabled={page >= pages - 1}
-        className="text-xs px-4 min-h-11 rounded-lg border border-border-subtle bg-surface text-fg-dim hover:text-fg disabled-dim-ghost transition-colors cursor-pointer"
-      >
-        {t('common.next')}
-      </button>
-    </div>
+    <PaginationBar
+      page={safePage}
+      totalPages={pages}
+      totalItems={total}
+      onPrev={() => onPage(Math.max(0, safePage - 1))}
+      onNext={() => onPage(Math.min(pages - 1, safePage + 1))}
+    />
   )
 }

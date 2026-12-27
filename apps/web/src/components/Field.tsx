@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, useId } from 'react'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 import { ErrorText } from './ErrorText'
+import Icon from './Icon'
 
 /**
  * One named control with an optional hint and error. The id is generated unless
@@ -10,7 +11,7 @@ import { ErrorText } from './ErrorText'
  * invalid border and ring already declared on the shared control class.
  */
 const CONTROL =
-  'mt-1 min-h-11 rounded-xl border border-border bg-elevated px-3 text-sm text-fg focus-ring disabled:cursor-not-allowed disabled-dim-soft read-only:opacity-60 aria-invalid:border-error aria-invalid:ring-1 aria-invalid:ring-error'
+  'min-h-11 rounded-xl border border-border bg-elevated px-3 text-sm text-fg focus-ring disabled:cursor-not-allowed disabled-dim-soft read-only:opacity-60 aria-invalid:border-error aria-invalid:ring-1 aria-invalid:ring-error'
 
 /**
  * The recipe fills its row unless the caller sizes it. Emitting `w-full` anyway
@@ -61,7 +62,7 @@ export function Field({ label, hint, error, id, children, className }: FieldProp
 
   return (
     <div className={join('block text-xs text-fg-dim', className)}>
-      <label htmlFor={controlId}>{label}</label>
+      <label htmlFor={controlId} className="mb-1 block">{label}</label>
       {control}
       {hint !== undefined && (
         <p id={hintId} className="mt-1 text-xs text-fg-dim">
@@ -79,6 +80,24 @@ export function Field({ label, hint, error, id, children, className }: FieldProp
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input {...props} className={join(CONTROL, width(className), className)} />
+}
+
+export function SearchInput({
+  className,
+  containerClassName,
+  type = 'search',
+  ...props
+}: ComponentProps<'input'> & { containerClassName?: string }) {
+  return (
+    <div className={join('relative', containerClassName)}>
+      <Icon
+        name="search"
+        size={15}
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-dim"
+      />
+      <Input {...props} type={type} className={join('pl-9', className)} />
+    </div>
+  )
 }
 
 /**

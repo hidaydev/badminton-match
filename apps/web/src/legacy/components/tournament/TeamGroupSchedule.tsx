@@ -1,4 +1,5 @@
 // apps/web/src/components/tournament/TeamGroupSchedule.tsx
+import { useState } from 'react'
 import {
   buildTeamMatchFiles,
   teamName,
@@ -9,6 +10,7 @@ import {
 import { useImageUploadMap } from '../../hooks/useImageUploadMap'
 import TeamMatchCard from './TeamMatchCard'
 import { Button } from '../../../components/Button'
+import { Chip } from '../../../components/Chip'
 import { FileInput } from '../../../components/Field'
 import { shareOrDownload } from '../../utils/share'
 import { t } from '../../../i18n'
@@ -78,6 +80,11 @@ export default function TeamGroupSchedule({
     await shareOrDownload(files, `${tNameA} vs ${tNameB}`)
   }
 
+  const [selectedTeam, setSelectedTeam] = useState<string>('all')
+  const visibleMatches = selectedTeam === 'all'
+    ? groupMatches
+    : groupMatches.filter((m) => m.teamA === selectedTeam || m.teamB === selectedTeam)
+
   return (
     <div className="flex flex-col gap-4">
       {canEdit && groupMatches.length === 0 && (
@@ -85,7 +92,33 @@ export default function TeamGroupSchedule({
           {t('legacy.groupDrawTitle')}</Button>
       )}
 
-      {groupMatches.map((m) => {
+      {groupMatches.length > 0 && teams.length > 1 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 -my-0.5 no-scrollbar text-xs">
+          <Chip
+            variant="pill"
+            size="sm"
+            selected={selectedTeam === 'all'}
+            onClick={() => setSelectedTeam('all')}
+            className="shrink-0"
+          >
+            {t('tournament.allTeams')}
+          </Chip>
+          {teams.map((tm) => (
+            <Chip
+              key={tm.id}
+              variant="pill"
+              size="sm"
+              selected={selectedTeam === tm.id}
+              onClick={() => setSelectedTeam(tm.id)}
+              className="shrink-0"
+            >
+              {tm.name}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      {visibleMatches.map((m) => {
         const matchIdx = matches.indexOf(m)
         const isPostMode = postModeMatches[m.id] ?? false
 
@@ -106,7 +139,7 @@ export default function TeamGroupSchedule({
               onTogglePostMode: () => onSetPostMode(m.id, !isPostMode),
               partaiPhotos: PARTAI_CLASSES.map((_, pi) => partaiPhotos[`${m.id}-${pi}`]),
               onUploadPartai: (pi) => openUpload(`${m.id}-${pi}`),
-              onDownload: () => { void handleDownload(m) },
+              onDownload: () => handleDownload(m),
               uploadedCount: uploadedCount(m.id),
             }}
           />

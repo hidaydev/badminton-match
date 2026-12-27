@@ -136,9 +136,9 @@ describe('TournamentRouter', () => {
     renderInTournamentRoute(<TournamentRouter />)
 
     expect(await screen.findByRole('heading', { name: 'Team Cup' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Schedule' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Final' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Bracket' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Schedule' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Final' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Bracket' })).not.toBeInTheDocument()
   })
 
   it('renders the classic screen for any other format', async () => {

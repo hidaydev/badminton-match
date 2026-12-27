@@ -5,9 +5,9 @@ import type { SVGProps } from 'react'
 
 export type IconName =
   | 'plus' | 'sessions' | 'history' | 'ratings' | 'scoreboard' | 'tournament'
-  | 'admin' | 'post' | 'download' | 'download-tray' | 'play' | 'unlock' | 'players'
+  | 'admin' | 'post' | 'download' | 'download-tray' | 'play' | 'unlock' | 'lock' | 'players'
   | 'season' | 'camera' | 'chevron-left' | 'chevron-right' | 'check' | 'close'
-  | 'refresh' | 'sync' | 'rotate' | 'share' | 'trash' | 'user' | 'list'
+  | 'refresh' | 'sync' | 'rotate' | 'share' | 'trash' | 'user' | 'list' | 'search' | 'alert'
 
 export default function Icon({ name, size = 20, ...rest }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
   const common: SVGProps<SVGSVGElement> = {
@@ -47,6 +47,8 @@ export default function Icon({ name, size = 20, ...rest }: { name: IconName; siz
       return <svg {...common}><path d="M6 4l14 8-14 8V4z" /></svg>
     case 'unlock':
       return <svg {...common}><rect x="4" y="11" width="16" height="10" rx="1" /><path d="M8 11V7a4 4 0 0 1 7.9-1" /></svg>
+    case 'lock':
+      return <svg {...common}><rect x="4" y="11" width="16" height="10" rx="1" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
     case 'players':
       return <svg {...common}><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 15.5c1.6.8 2.5 2 2.5 4.5" /></svg>
     case 'season':
@@ -75,6 +77,10 @@ export default function Icon({ name, size = 20, ...rest }: { name: IconName; siz
       return <svg {...common}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></svg>
     case 'list':
       return <svg {...common}><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3 6h.01M3 12h.01M3 18h.01" /></svg>
+    case 'search':
+      return <svg {...common}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+    case 'alert':
+      return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></svg>
     default:
       return null
   }

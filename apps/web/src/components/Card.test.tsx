@@ -6,7 +6,7 @@ describe('Card', () => {
   it('renders the container recipe with no padding by default', () => {
     const { container } = render(<Card>Body</Card>)
 
-    expect(container.firstElementChild).toHaveClass('rounded-2xl', 'border', 'border-border-subtle', 'bg-surface')
+    expect(container.firstElementChild).toHaveClass('rounded-xl', 'border', 'border-border-subtle', 'bg-surface')
     expect(container.firstElementChild).not.toHaveClass('p-4')
   })
 
@@ -27,10 +27,10 @@ describe('Card', () => {
   })
 
   it('keeps the radius a migrated site already had', () => {
-    const { container } = render(<Card radius="xl">Body</Card>)
+    const { container } = render(<Card radius="2xl">Body</Card>)
 
-    expect(container.firstElementChild).toHaveClass('rounded-xl')
-    expect(container.firstElementChild).not.toHaveClass('rounded-2xl')
+    expect(container.firstElementChild).toHaveClass('rounded-2xl')
+    expect(container.firstElementChild).not.toHaveClass('rounded-xl')
   })
 
   it('clips a flush card so its rows own the dividers', () => {

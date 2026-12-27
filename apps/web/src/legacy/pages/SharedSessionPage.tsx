@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useParams, useNavigate, useLegacySlug } from '../router'
+import { useParams, useNavigate, useLegacySlug } from '../router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useGetSession,
@@ -32,11 +32,13 @@ import { getSaveErrorMessage } from '../queries/errors'
 import { communityQueryKey } from '../queries/keys'
 import { communityHref } from '../../routes.manifest'
 import { t } from '../../i18n'
-import Icon from '../components/Icon'
 import { PAGE_COLUMN } from '../../components/Page'
 import { SkipLink } from '../../components/SkipLink'
+import { TopBar } from '../../components/TopBar'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { Button, ButtonLink, IconButton } from '../../components/Button'
+import { Button, ButtonLink } from '../../components/Button'
+import { EmptyState } from '../../components/EmptyState'
+import { LoadingState } from '../../components/LoadingState'
 
 export default function SharedSessionPage() {
   const { sessionId = '' } = useParams<{ sessionId: string }>()
@@ -45,6 +47,7 @@ export default function SharedSessionPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [registering, setRegistering] = useState(false)
   // Hook wajib sebelum early return di bawah.
   const globalAmbiguous = useAmbiguousNames()
   // The server only accepts session writes from a host or admin, so a member
@@ -63,7 +66,17 @@ export default function SharedSessionPage() {
   const { mutate: changePlayer, isPending: changePlayerPending } = useChangePlayer(sessionId)
   const { mutateAsync: setSessionLocked, isPending: lockPending } = useSetSessionLock(sessionId)
 
-  const isSaving = togglePlayedPending || setScorePending || swapPlayersPending || setAbsentPending || setSkippedPending || replacePlayerPending || swapSlotsPending || swapTeamsPending || changePlayerPending
+  const isSaving =
+    registering ||
+    togglePlayedPending ||
+    setScorePending ||
+    swapPlayersPending ||
+    setAbsentPending ||
+    setSkippedPending ||
+    replacePlayerPending ||
+    swapSlotsPending ||
+    swapTeamsPending ||
+    changePlayerPending
 
   const { connected: realtimeConnected, reconnecting: realtimeReconnecting } = useSessionRealtime(sessionId)
 
@@ -88,34 +101,21 @@ export default function SharedSessionPage() {
   }, [save, sessionId, slug, snapshot])
 
   const header = (
-    <header className="border-b border-border-subtle bg-surface sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
-      <div className={`${PAGE_COLUMN} py-2.5 flex flex-wrap items-center gap-2`}>
-        <IconButton
-          label={t('shell.back')}
-          size="sm"
-          onClick={() => navigate(-1)}
-          className="-ml-1.5 shrink-0"
-        >
-          <Icon name="chevron-left" size={18} />
-        </IconButton>
-        <Link to="/" className="flex items-center gap-2">
-          <img src="/logo-192.png" alt="" className="w-6 h-6 shrink-0 object-contain" />
-          <span className="text-sm font-bold text-fg tracking-tight">{t('app.name')}</span>
-        </Link>
-        <h1 className="sr-only">{snapshot?.session.title || t('sessions.title')}</h1>
-        {/* The logo also resolves to the community; this labelled link makes
-            the way back explicit on a screen outside HomeLayout. */}
-        <Link
-          to={communityHref(slug, '/')}
-          className="ml-auto inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs text-fg-dim hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {t('session.backToCommunity')}
-        </Link>
-        {realtimeReconnecting && (
-          <span className="text-xs text-amber-400 animate-pulse">{t('legacy.sharedSession.reconnecting')}</span>
-        )}
-      </div>
-    </header>
+    <TopBar
+      title={snapshot?.session.title || t('shared.title')}
+      onBack={() => (window.history.length <= 1 ? navigate('/sessions') : navigate(-1))}
+      right={
+        realtimeReconnecting ? (
+          <span role="status" className="text-xs text-warning">
+            {t('legacy.sharedSession.reconnecting')}
+          </span>
+        ) : undefined
+      }
+    >
+      {!snapshot?.session.title && (
+        <h1 className="sr-only">{t('sessions.title')}</h1>
+      )}
+    </TopBar>
   )
 
   if (isLoading) {
@@ -123,8 +123,8 @@ export default function SharedSessionPage() {
       <div className="min-h-screen bg-ground text-fg flex flex-col">
         <SkipLink />
         {header}
-        <main id="main" className="flex-1 flex items-center justify-center">
-          <span className="text-slate-400 text-sm">{t('legacy.common.loadingSession')}</span>
+        <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+          <LoadingState label={t('legacy.common.loadingSession')} rows={4} />
         </main>
       </div>
     )
@@ -139,18 +139,21 @@ export default function SharedSessionPage() {
       <div className="min-h-screen bg-ground text-fg flex flex-col">
         <SkipLink />
         {header}
-        <main id="main" className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <span className="text-slate-300 text-sm">{t('session.error.load')}</span>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Button variant="secondary" size="sm" className="font-semibold" onClick={() => void refetch()}>
-              {t('session.action.retry')}
-            </Button>
-            <Link
-              to={communityHref(slug, '/')}
-              className="inline-flex min-h-11 items-center text-xs text-indigo-400 hover:text-white underline underline-offset-2"
-            >
-              {t('session.backToCommunity')}
-            </Link>
+        <main id="main" className={`flex-1 flex items-center justify-center ${PAGE_COLUMN} pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+          <div role="alert" className="w-full">
+            <EmptyState
+              title={t('session.error.load')}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <Button variant="secondary" size="sm" className="font-semibold" onClick={() => void refetch()}>
+                    {t('session.action.retry')}
+                  </Button>
+                  <ButtonLink variant="ghost" size="sm" to={communityHref(slug, '/')}>
+                    {t('session.backToCommunity')}
+                  </ButtonLink>
+                </div>
+              }
+            />
           </div>
         </main>
       </div>
@@ -162,11 +165,15 @@ export default function SharedSessionPage() {
       <div className="min-h-screen bg-ground text-fg flex flex-col">
         <SkipLink />
         {header}
-        <main id="main" className="flex-1 flex flex-col items-center justify-center gap-4">
-          <span className="text-slate-300 text-sm">{t('session.error.notFound')}</span>
-          <ButtonLink variant="ghost" size="sm" to={communityHref(slug, '/')}>
-            {t('session.backToCommunity')}
-          </ButtonLink>
+        <main id="main" className={`flex-1 flex items-center justify-center ${PAGE_COLUMN} pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+          <EmptyState
+            title={t('session.error.notFound')}
+            action={
+              <ButtonLink variant="ghost" size="sm" to={communityHref(slug, '/')}>
+                {t('session.backToCommunity')}
+              </ButtonLink>
+            }
+          />
         </main>
       </div>
     )
@@ -191,10 +198,11 @@ export default function SharedSessionPage() {
 
   return (
     <AmbiguousNamesProvider value={ambiguousNames}>
-    <SkipLink />
-    <main id="main" className="min-h-screen bg-ground text-fg flex flex-col pb-[env(safe-area-inset-bottom)]">
-      {header}
-      {saveError && <Toast message={saveError} onDismiss={() => setSaveError(null)} />}
+      <div className="min-h-screen bg-ground text-fg flex flex-col">
+        <SkipLink />
+        {header}
+        <main id="main" className="flex-1 flex flex-col">
+          {saveError && <Toast message={saveError} onDismiss={() => setSaveError(null)} />}
       <SummaryModal
         result={result}
         playerMap={playerMap}
@@ -224,17 +232,21 @@ export default function SharedSessionPage() {
           await setSkippedAsync({ key, playerIds }, mutationToastHandlers(setSaveError))
         }}
         onReplacePlayer={async (playerId, newName) => {
+          setRegistering(true)
           try {
             await registerPlayer(newName)
           } catch (err) {
             setSaveError(getSaveErrorMessage(err))
             return
+          } finally {
+            setRegistering(false)
           }
           replacePlayer({ playerId, newName }, mutationToastHandlers(setSaveError))
         }}
         onSwapSlots={(g1: SlotSwapTarget, g2: SlotSwapTarget) => swapSlots({ g1, g2 }, mutationToastHandlers(setSaveError))}
         onSwapTeams={(t1: TeamSwapTarget, t2: TeamSwapTarget) => swapTeams({ t1, t2 }, mutationToastHandlers(setSaveError))}
         onChangePlayer={async (target: SwapTarget, newName: string) => {
+          setRegistering(true)
           try {
             // Check if typed name matches an existing player in the snapshot
             const existingPlayer = snapshot?.players.find(
@@ -246,6 +258,8 @@ export default function SharedSessionPage() {
             changePlayer({ target, newName: playerId, playerName: newName }, mutationToastHandlers(setSaveError))
           } catch (err) {
             setSaveError(getSaveErrorMessage(err))
+          } finally {
+            setRegistering(false)
           }
         }}
         standalone
@@ -268,7 +282,8 @@ export default function SharedSessionPage() {
         } : undefined}
         lockBusy={lockPending}
       />
-    </main>
+        </main>
+      </div>
     </AmbiguousNamesProvider>
   )
 }

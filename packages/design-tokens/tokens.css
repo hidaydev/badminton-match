@@ -1,19 +1,29 @@
-/* The semantic palette both frontends render with. `apps/web` declares the
-   stock-scale remaps around it; this file is the part they must not disagree
-   on. Colours are hex so the values are readable next to docs/design-system.md;
-   an app that wrote `rgb()` for the same colour compiles to the same pixels. */
+/* Majadu v4.1 — Ultra-Clean Minimalist Utility (Apple Sports / Linear).
+   5-step warm-graphite luminance ladder + earned Majadu Gold (#e3b341).
+   Shared across `apps/web` and `apps/scoreboard`. */
 @theme {
-  --color-ground: #0b0e13;
-  --color-surface: #14181f;
-  --color-elevated: #1c212b;
-  --color-border: #2a313c;
-  --color-border-subtle: #22272f;
-  --color-fg: #eef0f3;
-  --color-fg-dim: #8b939c;
+  --color-ground: #090b0f;
+  --color-surface: #11141a;
+  --color-elevated: #181c24;
+  --color-border: #2a313e;
+  --color-border-subtle: #1d222c;
+  --color-fg: #f3f5f8;
+  --color-fg-dim: #8a929e;
   --color-accent: #e3b341;
   --color-accent-alt: #6d9dc8;
-  --color-success: #43a57d;
-  --color-error: #d86f6a;
-  --color-warning: #e0985c;
+  --color-success: #3fb984;
+  --color-error: #e06c68;
+  --color-warning: #e5a04b;
   --color-info: #5b8fbd;
+
+  /* Typography — Native mobile Apple Sports / Linear feel + tabular mono */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'SF Mono', 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Type scale. Everything below 12px is a single tracked label, never data;
+     `text-2xs` is the floor. Paired line-heights keep the steps readable. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-meta: 0.625rem;
+  --text-meta--line-height: 0.875rem;
 }

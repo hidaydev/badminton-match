@@ -134,16 +134,25 @@ export default function SharedSessionPage() {
   // into ellipses. The strip above it keeps the column, so the label still
   // lines up with the panel's left edge.
   return (
-    <main className="flex min-h-screen w-full flex-col bg-ground text-fg pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex w-full max-w-panel flex-col px-4 pt-4">
-        <header className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-semibold text-accent">{t('shared.title')}</p>
+    <main className="flex min-h-screen w-full flex-col bg-ground text-fg">
+      <div
+        className={`mx-auto flex w-full max-w-3xl flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))]${
+          session === null ? ' pb-[calc(3rem+env(safe-area-inset-bottom))]' : ''
+        }`}
+      >
+        <header className="flex items-center justify-between gap-3 pb-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="text-xs font-medium text-fg-dim">{t('shared.title')}</p>
+            <span className="bg-elevated border border-border-subtle rounded-lg px-2 py-0.5 text-2xs font-mono text-fg-dim">
+              {t('shared.readOnly')}
+            </span>
+          </div>
           {session !== null && (
-            <p className="text-xs text-fg-dim">{session.community.name}</p>
+            <p className="truncate text-xs text-fg-dim">{session.community.name}</p>
           )}
         </header>
 
-        {loading && <LoadingState label={t('app.loading')} rows={1} />}
+        {loading && <LoadingState label={t('app.loading')} rows={1} className="mt-4" />}
         {current?.error === 'notFound' && (
           <ErrorText className="mt-4">{t('shared.error.missing')}</ErrorText>
         )}

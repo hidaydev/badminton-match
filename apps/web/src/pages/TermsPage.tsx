@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { PAGE_COLUMN } from '../components/Page'
+import { SkipLink } from '../components/SkipLink'
+import { TopBar } from '../components/TopBar'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { t } from '../i18n'
 
@@ -31,19 +34,15 @@ function Section({
 export default function TermsPage() {
   usePageTitle('terms.title')
   return (
-    <main className="min-h-screen bg-ground text-fg">
-      <article className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-        <Link
-          to="/"
-          className="inline-flex min-h-11 items-center rounded-lg text-sm text-fg-dim hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {t('terms.back')}
-        </Link>
-
-        <h1 className="mt-2 text-lg font-bold tracking-tight text-fg sm:text-xl">
-          {t('terms.title')}
-        </h1>
-        <p className="mt-1 font-mono text-xs uppercase tracking-wide text-fg-dim">
+    <div className="min-h-screen bg-ground text-fg flex flex-col">
+      <SkipLink />
+      <TopBar title={t('terms.title')} backTo="/" />
+      <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+        <article>
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">
+            {t('terms.title')}
+          </h1>
+        <p className="mt-1 font-mono text-xs text-fg-dim tabular-nums">
           {t('terms.updated')}
         </p>
 
@@ -112,7 +111,7 @@ export default function TermsPage() {
               {t('terms.changes.contactPrefix')}{' '}
               <a
                 href="mailto:hello@qouver.com"
-                className="text-accent underline underline-offset-2 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent"
+                className="rounded-sm text-accent underline underline-offset-2 hover:opacity-90 focus-ring"
               >
                 {t('terms.changes.contactEmail')}
               </a>
@@ -124,7 +123,7 @@ export default function TermsPage() {
                 href={SECURITY_ADVISORY}
                 target="_blank"
                 rel="noreferrer"
-                className="text-accent underline underline-offset-2 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent"
+                className="rounded-sm text-accent underline underline-offset-2 hover:opacity-90 focus-ring"
               >
                 {t('terms.changes.securityLink')}
               </a>
@@ -132,7 +131,15 @@ export default function TermsPage() {
             </p>
           </Section>
         </div>
-      </article>
-    </main>
+
+        <Link
+          to="/"
+          className="mt-8 inline-flex min-h-11 items-center rounded-xl text-sm text-accent hover:underline focus-ring"
+        >
+          {t('terms.back')}
+        </Link>
+        </article>
+      </main>
+    </div>
   )
 }

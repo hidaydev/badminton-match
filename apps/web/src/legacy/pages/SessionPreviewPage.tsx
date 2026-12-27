@@ -16,14 +16,14 @@ export default function SessionPreviewPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-ground flex items-center justify-center text-slate-400 text-sm">
+      <div className="min-h-screen bg-ground flex items-center justify-center text-fg-dim text-sm">
         {t('legacy.common.loadingSession')}</div>
     )
   }
 
   if (isError || !snapshot) {
     return (
-      <div className="min-h-screen bg-ground flex items-center justify-center text-slate-400 text-sm">
+      <div className="min-h-screen bg-ground flex items-center justify-center text-fg-dim text-sm">
         {t('legacy.failedToLoadSession')}
       </div>
     )
@@ -46,7 +46,7 @@ export default function SessionPreviewPage() {
   return (
     <AmbiguousNamesProvider value={ambiguousNames}>
       <div className="min-h-screen bg-ground text-fg p-4">
-        <div className="mb-4 text-xs text-slate-500 font-mono">
+        <div className="mb-4 text-xs text-fg-dim font-mono">
           {t('legacy.sessionPreview.badge', { id: SESSION_ID })}</div>
         <ScheduleGrid
           data={{
@@ -67,14 +67,16 @@ export default function SessionPreviewPage() {
           locked={true}
           saving={false}
         />
-        <PlayerStatsPanel
-          schedule={snapshot.schedule}
-          playerMap={playerMap}
-          absentPlayers={snapshot.absentPlayers ?? []}
-          standalone={true}
-          highlightedPlayerId={highlightedPlayerId}
-          onSelectPlayer={(id) => setHighlightedPlayerId((prev) => prev === id ? null : id)}
-        />
+        <div className="mt-5">
+          <PlayerStatsPanel
+            schedule={snapshot.schedule}
+            playerMap={playerMap}
+            absentPlayers={snapshot.absentPlayers ?? []}
+            standalone={true}
+            highlightedPlayerId={highlightedPlayerId}
+            onSelectPlayer={(id) => setHighlightedPlayerId((prev) => prev === id ? null : id)}
+          />
+        </div>
       </div>
     </AmbiguousNamesProvider>
   )

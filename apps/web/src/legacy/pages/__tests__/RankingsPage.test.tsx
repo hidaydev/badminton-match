@@ -81,10 +81,10 @@ describe('RankingsPage', () => {
 
     expect(screen.queryByText('Cici')).not.toBeInTheDocument()
     expect(screen.getByText('Bima')).toBeInTheDocument()
-    // The chip counts stay board-wide; the subtitle is the line that follows
-    // the filter and names the tier.
-    expect(screen.getByRole('button', { name: /^A\+\s*\(2\)$/ })).toBeInTheDocument()
-    expect(screen.getByText(t('rankings.tierSubtitle', { tier: 'A+' }))).toBeInTheDocument()
+    // The chip counts stay board-wide; the active chip and search placeholder reflect the tier.
+    const tierChip = screen.getByRole('button', { name: /^A\+\s*\(2\)$/ })
+    expect(tierChip).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByPlaceholderText(t('rankings.searchTier', { tier: 'A+' }))).toBeInTheDocument()
     expect(screen.getByTestId('search')).toHaveTextContent('tier=A%2B')
   })
 
