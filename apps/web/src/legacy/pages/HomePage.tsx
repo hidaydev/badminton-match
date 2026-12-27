@@ -6,7 +6,7 @@ import { useLatestDraftSession } from '../queries'
 import { useAdmin } from '../context/AdminContext'
 import { communityHref } from '../../routes.manifest'
 import { useCommunity } from '../../community/CommunityContext'
-import { useMyPlayer } from '../../players/hooks'
+import { useMyPlayerRead } from '../../players/hooks'
 import InstallModal from '../components/InstallModal'
 import Icon, { type IconName } from '../../components/Icon'
 import AdminMenuGrid from '../components/admin/AdminMenuGrid'
@@ -46,6 +46,11 @@ async function openScoreboard(navigate: (path: string) => void) {
   navigate('/scoreboard')
 }
 
+/** A quiet group label: a heading for the list below, not a banner. */
+function GroupLabel({ children }: { children: string }) {
+  return <h2 className="px-1 text-xs font-medium text-fg-dim">{children}</h2>
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const { isAdmin } = useAdmin()
@@ -57,7 +62,11 @@ export default function HomePage() {
   // empty community.
   const draftQuery = useLatestDraftSession()
   const draftSession = draftQuery.data ?? null
-  const myPlayer = useMyPlayer(current?.slug ?? null)
+  const myPlayerRead = useMyPlayerRead(current?.slug ?? null)
+  const myPlayer = myPlayerRead.player
+  // The link prompt is only true for a known "not linked": while the read is
+  // pending or has failed, the card stays hidden rather than inviting a claim.
+  const showLinkProfile = current !== null && !myPlayerRead.isPending && !myPlayerRead.isError
   const [manualInstallOpen, setManualInstallOpen] = useState(false)
   // The install sheet only opens from the "Install App" card. Opening it by
   // itself once a day covered the New Session CTA on the landing screen, so
@@ -110,8 +119,8 @@ export default function HomePage() {
           </div>
           <div className="flex items-center justify-between gap-3 w-full">
             <div className="flex flex-col gap-1 min-w-0">
-              <span className="text-base font-semibold text-fg leading-snug tracking-tight truncate">
-                {draftSession.title || 'Untitled Session'}
+              <span className="text-base font-semibold text-fg leading-snug tracking-tight line-clamp-2 break-words">
+                {draftSession.title || t('sessions.untitled')}
               </span>
               <span className="text-xs font-mono text-fg-dim tabular-nums">
                 {t('legacy.home.draftMeta', { players: draftSession.playerCount, games: draftSession.totalGames })}
@@ -122,15 +131,21 @@ export default function HomePage() {
         </Card>
       )}
 
-      {/* Primary Action — New Session (host/admin only) */}
+      {/* Primary Action — New Session (host/admin only). With no draft in
+          progress, the hint says what the button does before anyone taps it. */}
       {isAdmin && (
-        <ButtonLink
-          to={communityHref(current?.slug ?? '', '/session/new')}
-          className="inline-flex w-full items-center justify-center gap-2 py-3 text-sm font-semibold"
-        >
-          <Icon name="plus" size={18} />
-          {t('home.newSession')}
-        </ButtonLink>
+        <div className="flex flex-col gap-2">
+          <ButtonLink
+            to={communityHref(current?.slug ?? '', '/session/new')}
+            className="inline-flex w-full items-center justify-center gap-2 py-3 text-sm font-semibold"
+          >
+            <Icon name="plus" size={18} />
+            {t('home.newSession')}
+          </ButtonLink>
+          {current && draftQuery.isSuccess && draftSession === null && (
+            <p className="px-1 text-xs text-fg-dim">{t('home.noDraft')}</p>
+          )}
+        </div>
       )}
 
       {/* Personal Stats Strip (when claimed) or Link Profile CTA (when unclaimed) */}
@@ -146,15 +161,15 @@ export default function HomePage() {
           <div className="flex items-center gap-3 min-w-0">
             <Icon name="ratings" size={18} className="text-accent shrink-0" />
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium text-fg leading-snug truncate">{t('home.card.myStats')}</span>
-              <span className="text-xs text-fg-dim leading-snug truncate">
+              <span className="text-sm font-medium text-fg leading-snug">{t('home.card.myStats')}</span>
+              <span className="text-xs text-fg-dim leading-snug break-words">
                 {t('home.card.myStats.hint', { name: myPlayer.name })}
               </span>
             </div>
           </div>
           <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
         </Card>
-      ) : current !== null ? (
+      ) : showLinkProfile ? (
         <Card
           as="button"
           variant="interactive"
@@ -166,8 +181,8 @@ export default function HomePage() {
           <div className="flex items-center gap-3 min-w-0">
             <Icon name="user" size={18} className="text-accent shrink-0" />
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium text-fg leading-snug truncate">{t('home.linkProfile')}</span>
-              <span className="text-xs text-fg-dim leading-snug truncate">{t('home.linkProfile.hint')}</span>
+              <span className="text-sm font-medium text-fg leading-snug">{t('home.linkProfile')}</span>
+              <span className="text-xs text-fg-dim leading-snug">{t('home.linkProfile.hint')}</span>
             </div>
           </div>
           <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
@@ -175,52 +190,58 @@ export default function HomePage() {
       ) : null}
 
       {/* Club Navigation — Grouped Hairline List */}
-      <Card variant="flush" radius="xl">
-        <div className="divide-y divide-border-subtle">
-          {clubItems.map((item) => (
-            <button
-              key={item.to}
-              type="button"
-              onClick={() => {
-                void navigate(item.to)
-              }}
-              className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Icon name={item.icon} size={18} className="text-fg-dim shrink-0" />
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-medium text-fg leading-snug">{t(item.label)}</span>
-                  <span className="text-xs text-fg-dim leading-snug truncate">{t(item.description)}</span>
+      <section className="flex flex-col gap-2">
+        <GroupLabel>{t('home.group.club')}</GroupLabel>
+        <Card variant="flush" radius="xl">
+          <div className="divide-y divide-border-subtle">
+            {clubItems.map((item) => (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => {
+                  void navigate(item.to)
+                }}
+                className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon name={item.icon} size={18} className="text-fg-dim shrink-0" />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-sm font-medium text-fg leading-snug">{t(item.label)}</span>
+                    <span className="text-xs text-fg-dim leading-snug break-words">{t(item.description)}</span>
+                  </div>
                 </div>
-              </div>
-              <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
-            </button>
-          ))}
-        </div>
-      </Card>
+                <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+              </button>
+            ))}
+          </div>
+        </Card>
+      </section>
 
       {/* Courtside & Media — 2-Column Split */}
-      <div className="grid grid-cols-2 gap-3">
-        {toolItems.map((item) => (
-          <Card
-            as="button"
-            key={item.to}
-            variant="interactive"
-            radius="xl"
-            onClick={() => {
-              if (item.to === '/scoreboard') void openScoreboard((path) => { void navigate(path) })
-              else void navigate(item.to)
-            }}
-            className="flex items-center gap-2.5 px-3 py-3"
-          >
-            <Icon name={item.icon} size={18} className="text-fg-dim shrink-0" />
-            <div className="flex flex-col min-w-0">
-              <span className="text-sm font-medium text-fg leading-snug">{t(item.label)}</span>
-              <span className="text-xs text-fg-dim leading-tight">{t(item.description)}</span>
-            </div>
-          </Card>
-        ))}
-      </div>
+      <section className="flex flex-col gap-2">
+        <GroupLabel>{t('home.group.tools')}</GroupLabel>
+        <div className="grid grid-cols-2 gap-3">
+          {toolItems.map((item) => (
+            <Card
+              as="button"
+              key={item.to}
+              variant="interactive"
+              radius="xl"
+              onClick={() => {
+                if (item.to === '/scoreboard') void openScoreboard((path) => { void navigate(path) })
+                else void navigate(item.to)
+              }}
+              className="flex items-start gap-2.5 px-3 py-3 min-h-11"
+            >
+              <Icon name={item.icon} size={18} className="text-fg-dim shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-sm font-medium text-fg leading-snug">{t(item.label)}</span>
+                <span className="text-xs text-fg-dim leading-snug break-words">{t(item.description)}</span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
 
       {isInstallable && (
         <Card

@@ -9,7 +9,7 @@ import { formatDiff } from '../utils/formatDiff'
  *
  * The six surfaces do not share one shape: the session ledger and the public
  * share page print five fixed columns, the group card prints a one-line grid,
- * the team tournament prints points pills over a member list, the classic
+ * the team tournament prints points pills on one line, the classic
  * tournament prints a stage line under the name, and the rankings page prints a
  * drill-in row with a movement arrow. Each shape is a `layout` here, and each
  * layout keeps the classes it had at its call site, because the screens are
@@ -35,8 +35,6 @@ export type StandingsRow = {
   pointsAgainst?: number
   /** Record layout: the line under the name, e.g. the tournament stage. */
   sublabel?: ReactNode
-  /** Team layout: the block under the row, e.g. the team's players. */
-  details?: ReactNode
   /** Rank layout: the movement cell (▲ / ▼ / ·). */
   delta?: ReactNode
   /** Rank layout: the second rank line, e.g. the global rank inside a tier. */
@@ -114,7 +112,7 @@ function Ledger({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
       <ol role="list" className="divide-y divide-border-subtle">
         {rows.map((row, index) => {
           const rank = index + 1
-          const nameClass = `min-w-0 truncate ${nameTone(rank)}`
+          const nameClass = `min-w-0 break-words ${nameTone(rank)}`
           return (
             <li
               key={row.key}
@@ -126,14 +124,14 @@ function Ledger({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
                 {row.rank ?? rank}
               </span>
               {row.onSelect === undefined ? (
-                <span className={`flex-1 ${nameClass}`}>{row.name}</span>
+                <span className={`flex-1 line-clamp-2 ${nameClass}`}>{row.name}</span>
               ) : (
                 <button
                   type="button"
                   onClick={row.onSelect}
                   className={`flex-1 min-h-11 inline-flex items-center text-left cursor-pointer active:opacity-70 focus-ring ${nameClass}`}
                 >
-                  <span className="truncate">{row.name}</span>
+                  <span className="line-clamp-2 break-words">{row.name}</span>
                 </button>
               )}
               <span
@@ -189,7 +187,7 @@ function Compact({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Sta
             <span className={`font-bold font-mono tabular-nums ${row.highlighted === true ? 'text-accent' : 'text-fg-dim'}`}>
               {index + 1}
             </span>
-            <span className={`min-w-0 truncate font-medium ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
+            <span className={`min-w-0 line-clamp-2 break-words font-medium ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
               {row.name}
             </span>
             <span className={`text-center font-mono tabular-nums ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
@@ -211,7 +209,10 @@ function Compact({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Sta
   )
 }
 
-/** Team tournament: points, win record and for/against, with a member line below. */
+/**
+ * Team tournament: points, win record and for/against on one line. The roster is
+ * not repeated here; the Squads tab is where a team's players are listed.
+ */
 function Team({ rows, labels }: { rows: readonly StandingsRow[]; labels?: StandingsLabels }) {
   if (labels?.pointsSuffix === undefined) {
     throw new Error('StandingsTable: the team layout needs a pointsSuffix label')
@@ -229,7 +230,7 @@ function Team({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Standi
             >
               {row.rank ?? index + 1}
             </span>
-            <span className="flex-1 min-w-0 text-sm font-medium text-fg truncate">{row.name}</span>
+            <span className="flex-1 min-w-0 text-sm font-medium text-fg line-clamp-2 break-words">{row.name}</span>
             <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
               <span className={`bg-elevated px-2 py-0.5 rounded-lg text-xs font-mono font-bold ${index === 0 ? 'text-accent' : 'text-fg'}`}>
                 {row.points ?? row.pointsFor ?? 0}{labels.pointsSuffix}
@@ -242,9 +243,6 @@ function Team({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Standi
               </span>
             </div>
           </div>
-          {row.details !== undefined && (
-            <div className="px-4 pb-2.5 pt-0 flex flex-wrap gap-x-3 gap-y-0.5">{row.details}</div>
-          )}
         </div>
       ))}
     </>
@@ -269,7 +267,7 @@ function Record({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
             {row.rank ?? index + 1}
           </span>
           <div className="flex-1 min-w-0">
-            <div className="text-sm text-fg font-medium truncate">{row.name}</div>
+            <div className="text-sm text-fg font-medium line-clamp-2 break-words">{row.name}</div>
             <div className="text-2xs text-fg-dim mt-0.5">{row.sublabel}</div>
           </div>
           <div className="text-right shrink-0">
@@ -315,7 +313,7 @@ function Rank({ rows }: { rows: readonly StandingsRow[] }) {
               </span>
             )}
             <div className="flex-1 min-w-0 flex items-center gap-2">
-              <span className="text-sm font-medium text-fg truncate">{row.name}</span>
+              <span className="text-sm font-medium text-fg line-clamp-2 break-words">{row.name}</span>
               {row.nameExtra}
             </div>
             <div className="shrink-0 flex items-center gap-2">

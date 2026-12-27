@@ -1,7 +1,7 @@
 # deps.lock — pinned toolchain, Nim packages, and gate tools.
 # Format: docs/handbook/deps-format.md. Verify with ./task deps-check.
 # tree = sha256 over the sorted entry lines below (comments excluded).
-tree 73c293af516299569f53aba39bbb0ac6c72eee5922b20036917b117124595fb4
+tree 0cc5bd2b18deae8ade2e98cb615949729ec732e7e9225c745a9851880107c62f
 
 # Nim toolchain
 nim 2.4.2 toolchain:nim -
@@ -66,6 +66,7 @@ firefox 1572 playwright-browser:firefox -
 webkit 2388 playwright-browser:webkit -
 
 # Locally served fonts (sha256 of the file bytes)
+anton - repo:apps/web/public/fonts/anton.ttf fd9301f2837c99df2be07cc7f0be66e9470f5354d8fcf1606027c67fcd637a53
 edosz - repo:apps/web/public/edosz.ttf bc67cf1c852c6d4ffbb7bc8fb4cd702d293ee49bda3de12c94e3635d80a4d55b
 ibm-plex-mono-latin-400 - repo:apps/web/public/fonts/ibm-plex-mono-latin-400.woff2 c36f509c0a8f9f85f29cb44bc8701d8a9e0b14c499e77a884f789ead7093a7ac
 ibm-plex-mono-latin-500 - repo:apps/web/public/fonts/ibm-plex-mono-latin-500.woff2 a76f53ca6612e7b3828eec2311098675b7f9849ae4169a8bcef6302aec02a6c0

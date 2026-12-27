@@ -27,10 +27,9 @@ export default function DirectoryPage() {
   return (
     <div className="min-h-screen bg-ground text-fg flex flex-col">
       <SkipLink />
-      <TopBar
-        title={t('directory.page.title')}
-        onBack={() => (window.history.length <= 1 ? navigate('/') : navigate(-1))}
-      />
+      {/* The PageHeader below carries the title; the top bar is back-only so the
+          same words do not appear twice on one screen. */}
+      <TopBar onBack={() => (window.history.length <= 1 ? navigate('/') : navigate(-1))} />
       <main
         id="main"
         className={`flex-1 ${PAGE_COLUMN} flex flex-col gap-4 pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}

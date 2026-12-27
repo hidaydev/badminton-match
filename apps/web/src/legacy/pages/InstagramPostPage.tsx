@@ -9,6 +9,7 @@ import { isPlaceholderName } from '../utils/placeholders'
 import type { SessionMeta } from '../queries'
 import { context2d, loadImage, drawStandingsCanvas, type OverlayImages } from '../utils/canvasPost'
 import { drawPostCanvas } from '../utils/canvas-templates'
+import { loadPosterFonts } from '../utils/canvas-templates/posterFonts'
 import { loadOverlayImages } from '../utils/overlays'
 import { LoadingState } from '../../components/LoadingState'
 import { todayLocal } from '../utils/time'
@@ -69,13 +70,15 @@ export default function InstagramPostPage() {
     return parseIso(dateValue) ?? parseIso(todayLocal()) ?? { day: '1', month: MONTHS[0], year: '2026' }
   }, [dateValue])
 
-  // Wait for browser to finish loading the @font-face fonts declared in index.html
+  // Force-load the poster faces before the first draw. `document.fonts.ready`
+  // resolves without them because only the canvas uses them.
   useEffect(() => {
-    document.fonts.ready
+    loadPosterFonts()
       .then(() => setFontReady(true))
       .catch(() => {
-        // `fonts.ready` does not reject in current browsers; if a future engine
-        // does, mount with the fallback faces rather than never mounting.
+        // A failed face still ends the wait: the poster with a fallback face is
+        // better than a skeleton that never resolves. The exports re-check the
+        // faces and refuse to encode a fallback (see redrawPosterForExport).
         setFontReady(true)
       })
   }, [])
@@ -347,7 +350,15 @@ export default function InstagramPostPage() {
     }
   }, [pendingStandingMode, fetchSession, overlays, triggerDownload, closeSheet, photoOffset, photoZoom, userPhoto, setExportError, setIsGenerating])
 
-  const handleDownloadPost = useCallback(() => {
+  // Every poster export redraws the poster only after its faces are confirmed
+  // loaded, so an encoded image never carries a fallback face. A failed load
+  // throws to the caller, which reports it instead of downloading.
+  const redrawPosterForExport = useCallback(async (canvas: HTMLCanvasElement) => {
+    await loadPosterFonts()
+    drawPostCanvas({ canvas, userPhoto, photoOffset, photoZoom, overlays, date: parsedDate })
+  }, [userPhoto, photoOffset, photoZoom, overlays, parsedDate])
+
+  const handleDownloadPost = useCallback(async () => {
     const canvas = canvasRef.current
     if (!canvas || !userPhoto) {
       closeSheet()
@@ -355,6 +366,13 @@ export default function InstagramPostPage() {
       return
     }
     closeSheet()
+    try {
+      await redrawPosterForExport(canvas)
+    } catch (err) {
+      console.error('Poster fonts failed to load for post download', err)
+      setExportError(t('instagram.error.fonts'))
+      return
+    }
     canvas.toBlob((blob) => {
       if (!blob) {
         console.error('toBlob returned null for post download')
@@ -363,9 +381,9 @@ export default function InstagramPostPage() {
       }
       triggerDownload(blob, `majadu-post-${dateValue}.jpg`)
     }, 'image/jpeg', 0.92)
-  }, [userPhoto, dateValue, triggerDownload, closeSheet, setExportError])
+  }, [userPhoto, dateValue, triggerDownload, closeSheet, setExportError, redrawPosterForExport])
 
-  const handleDownloadStory = useCallback(() => {
+  const handleDownloadStory = useCallback(async () => {
     const postCanvas = canvasRef.current
     if (!postCanvas || !userPhoto) {
       closeSheet()
@@ -373,6 +391,13 @@ export default function InstagramPostPage() {
       return
     }
     closeSheet()
+    try {
+      await redrawPosterForExport(postCanvas)
+    } catch (err) {
+      console.error('Poster fonts failed to load for story download', err)
+      setExportError(t('instagram.error.fonts'))
+      return
+    }
 
     const W = STORY_WIDTH, H = STORY_HEIGHT
     const offscreen = document.createElement('canvas')
@@ -424,7 +449,7 @@ export default function InstagramPostPage() {
       }
       triggerDownload(blob, `majadu-story-${dateValue}.jpg`)
     }, 'image/jpeg', 0.92)
-  }, [userPhoto, overlays, dateValue, triggerDownload, closeSheet, setExportError])
+  }, [userPhoto, overlays, dateValue, triggerDownload, closeSheet, setExportError, redrawPosterForExport])
 
   return (
     <div className="flex flex-col gap-4">

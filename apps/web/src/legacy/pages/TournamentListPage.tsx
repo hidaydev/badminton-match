@@ -172,19 +172,17 @@ export default function TournamentListPage() {
                   </span>
                 </div>
 
-                {/* Name & Format */}
+                {/* Name, then one metadata line: format and year */}
                 <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-                  <span className="text-sm font-semibold text-fg truncate">
-                    {tItem.name || 'Untitled Tournament'}
+                  <span className="text-sm font-semibold text-fg line-clamp-2 break-words">
+                    {tItem.name || t('tournaments.untitled')}
                   </span>
-                  <div className="flex items-center gap-1.5 text-2xs font-mono min-w-0">
-                    <span className="truncate text-fg-dim tabular-nums">
-                      <span className={isTeam ? 'text-accent font-semibold' : 'text-info font-semibold'}>
-                        {isTeam ? t('tournaments.formatTeam') : t('tournaments.formatClassic')}
-                      </span>
-                      {year ? ` · ${year}` : ''}
+                  <span className="block truncate text-2xs font-mono tabular-nums text-fg-dim">
+                    <span className={isTeam ? 'text-accent font-semibold' : 'text-info font-semibold'}>
+                      {isTeam ? t('tournaments.formatTeam') : t('tournaments.formatClassic')}
                     </span>
-                  </div>
+                    {year ? ` · ${year}` : ''}
+                  </span>
                 </div>
 
                 {/* Arrow */}

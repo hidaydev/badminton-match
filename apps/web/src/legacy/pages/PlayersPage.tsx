@@ -30,6 +30,7 @@ import { Chip } from '../../components/Chip'
 import { EmptyState } from '../../components/EmptyState'
 import { Card } from '../../components/Card'
 import { Input, SearchInput } from '../../components/Field'
+import { WizardCta } from '../components/wizard/WizardCta'
 
 // Convert canonical tier string (D..A+) to numeric (1..8)
 function tierStringToNumber(tier: string): Tier {
@@ -119,7 +120,7 @@ function PlayerRow({ player, onRemove, isRegistered, ambiguousMatches }: {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="min-w-0 flex-1 min-h-11 text-left truncate text-fg font-medium text-sm hover:text-accent transition-colors focus-ring"
+            className="min-w-0 flex-1 min-h-11 text-left break-words text-fg font-medium text-sm hover:text-accent transition-colors focus-ring"
           >
             {player.name}
             {isPlaceholderName(player.name) && (
@@ -441,7 +442,7 @@ export default function PlayersPage() {
                     }}
                     className="w-full min-h-11 flex items-center justify-between gap-2 px-3.5 py-2 text-left hover:bg-elevated/60 transition-colors focus-ring"
                   >
-                    <span className="text-sm font-medium text-fg truncate">{c.name}</span>
+                    <span className="min-w-0 text-sm font-medium text-fg break-words">{c.name}</span>
                     <span className="flex items-center gap-2 shrink-0">
                       <span className="text-2xs font-mono text-fg-dim">
                         {TIER_LABELS[c.tier]} · {c.gender}
@@ -570,19 +571,21 @@ export default function PlayersPage() {
         </p>
       )}
 
-      <Button
-        className="w-full"
-        disabled={!isComplete || !session.locked || hasAmbiguous}
-        onClick={() => navigate('/session/constraints')}
-      >
-        {!session.locked
-          ? 'Go to Setup to start session'
-          : hasAmbiguous
-          ? t('wizard.players.ambiguous')
-          : isComplete
-          ? 'Next: Constraints →'
-          : `Add players (${players.length}/${required})`}
-      </Button>
+      <WizardCta>
+        <Button
+          className="w-full"
+          disabled={!isComplete || !session.locked || hasAmbiguous}
+          onClick={() => navigate('/session/constraints')}
+        >
+          {!session.locked
+            ? t('wizard.players.locked')
+            : hasAmbiguous
+            ? t('wizard.players.ambiguous')
+            : isComplete
+            ? t('wizard.players.next')
+            : t('wizard.players.needPlayers', { count: players.length, required })}
+        </Button>
+      </WizardCta>
     </div>
   )
 }

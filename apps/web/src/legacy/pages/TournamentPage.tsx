@@ -184,7 +184,7 @@ export default function TournamentPage() {
           )}
         </div>
         {snapshot && (
-          <p className="text-xs font-mono tabular-nums text-fg-dim mt-0.5 mb-3">
+          <p className="text-xs font-mono tabular-nums text-fg-dim mt-0.5 mb-3 break-words">
             {formatLongDate(date, false)} · {t(pairs.length === 1 ? 'classic.header.pair' : 'classic.header.pairs', { count: pairs.length })} · {t(groupCount === 1 ? 'classic.header.group' : 'classic.header.groups', { count: groupCount })}
           </p>
         )}

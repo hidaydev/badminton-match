@@ -6,8 +6,18 @@ Each one stays under its own terms, and this repository grants no rights to it.
 ## Fonts
 
 All fonts are self-hosted from `apps/web/public/` and are loaded by the
-`@font-face` rules in `apps/web/index.html`. Road Rage and Edo SZ are used only
-to draw the date overlay on exported social images.
+`@font-face` rules in `apps/web/index.html`. Anton, Road Rage and Edo SZ are used
+only to draw the date overlay on exported social images.
+
+### Anton — `apps/web/public/fonts/anton.ttf`
+
+Copyright 2020 The Anton Project Authors
+(<https://github.com/googlefonts/AntonFont>).
+
+Licensed under the SIL Open Font License, Version 1.1. The full license text is
+shipped next to the font as `apps/web/public/fonts/Anton-OFL.txt`. Use,
+modification and redistribution are permitted under those terms. The repository
+does not modify the font file, so the reserved font name is not at issue.
 
 ### Road Rage — `apps/web/public/road-rage.ttf`
 

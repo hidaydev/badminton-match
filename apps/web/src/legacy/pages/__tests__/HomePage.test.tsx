@@ -74,6 +74,30 @@ function renderHome() {
   )
 }
 
+describe('HomePage groups and fallbacks', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.history.replaceState({}, '', '/c/acme')
+  })
+
+  it('labels the club list and the courtside tools as two groups', () => {
+    sessionsFetch([])
+
+    renderHome()
+
+    expect(screen.getByRole('heading', { level: 2, name: t('home.group.club') })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: t('home.group.tools') })).toBeInTheDocument()
+  })
+
+  it('names an untitled draft with the shared fallback instead of a hardcoded English string', async () => {
+    sessionsFetch([row({ id: 's2', title: '', date: '2026-11-08' })])
+
+    renderHome()
+
+    expect(await screen.findByText(t('sessions.untitled'))).toBeInTheDocument()
+  })
+})
+
 describe('HomePage continue-session card', () => {
   beforeEach(() => {
     window.localStorage.clear()

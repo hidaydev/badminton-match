@@ -309,7 +309,7 @@ export default function TeamTournamentPage() {
           <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl leading-tight min-w-0 truncate">{snap.name}</h1>
           {publish.isPending && <span className="text-xs text-fg-dim shrink-0">{t('teamTournament.saving')}</span>}
         </div>
-        <p className="text-xs font-mono tabular-nums text-fg-dim mt-0.5 mb-3">
+        <p className="text-xs font-mono tabular-nums text-fg-dim mt-0.5 mb-3 break-words">
           {t('legacy.teamTournament.meta', { date: snap.date, groupTarget: teamTarget('group'), finalTarget: teamTarget('final') })}</p>
         <Tabs
           items={tabs}
@@ -320,7 +320,7 @@ export default function TeamTournamentPage() {
           idPrefix="team-tournament-tabs-tab"
           variant="underline"
           className="flex"
-          tabClassName={() => 'flex-1 justify-center py-2.5'}
+          tabClassName={() => 'flex-1 py-2.5'}
         />
       </div>
 
@@ -339,32 +339,18 @@ export default function TeamTournamentPage() {
               <StandingsTable
                 layout="team"
                 labels={{ pointsSuffix: 'pt' }}
-                rows={standings.map((r, i) => {
-                  const team = teams.find((t) => t.id === r.teamId)
-                  const members =
-                    team === undefined || team.players.length === 0 ? undefined : (
-                      <>
-                        {team.players.map((p) => (
-                          <span key={p.name} className="text-2xs text-fg-dim">
-                            <span className="font-mono font-semibold text-fg-dim">{p.cls}</span> {p.name}
-                          </span>
-                        ))}
-                      </>
-                    )
-                  return {
-                    key: r.teamId,
-                    rank: i + 1,
-                    // Nama tim fixed & terkunci (dipilih saat registrasi) — tidak bisa diedit di sini.
-                    name: r.teamName,
-                    points: r.points,
-                    wins: r.teamWins,
-                    losses: r.teamLosses,
-                    pointsFor: r.pointsFor,
-                    pointsAgainst: r.pointsAgainst,
-                    highlighted: i < 2 && groupComplete,
-                    details: members,
-                  }
-                })}
+                rows={standings.map((r, i) => ({
+                  key: r.teamId,
+                  rank: i + 1,
+                  // Nama tim fixed & terkunci (dipilih saat registrasi) — tidak bisa diedit di sini.
+                  name: r.teamName,
+                  points: r.points,
+                  wins: r.teamWins,
+                  losses: r.teamLosses,
+                  pointsFor: r.pointsFor,
+                  pointsAgainst: r.pointsAgainst,
+                  highlighted: i < 2 && groupComplete,
+                }))}
               />
             </Card>
             {groupMatches.length === 0 && (
@@ -516,7 +502,7 @@ export default function TeamTournamentPage() {
               </>
             ) : (
               <p className="text-fg-dim text-xs text-center py-8">
-                {groupComplete ? 'Click "Create Final" in the Standings tab.' : 'Finish the group phase first.'}
+                {groupComplete ? t('legacy.teamTournament.finalEmptyCreate') : t('legacy.teamTournament.finalEmptyWait')}
               </p>
             )}
           </>

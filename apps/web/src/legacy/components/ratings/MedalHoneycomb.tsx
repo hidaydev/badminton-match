@@ -6,14 +6,13 @@
 // The column count comes from the container width (ResizeObserver) so the grid
 // stays tidy on mobile and on desktop.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { MEDAL_HEX_RATIO as HEX_RATIO } from '../../../components/medalHexagon'
 
 interface MedalHoneycombProps {
   items: ReactNode[]
-  /** Lebar satu heksagon; tinggi diturunkan dari rasio √3:2. */
+  /** Width of one hexagon in px; the height follows the √3 : 2 ratio. */
   width?: number
 }
-
-const HEX_RATIO = 54 / 46.8
 
 export default function MedalHoneycomb({ items, width = 64 }: MedalHoneycombProps) {
   const ref = useRef<HTMLDivElement>(null)

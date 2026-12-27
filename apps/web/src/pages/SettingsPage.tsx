@@ -472,9 +472,12 @@ function CommunitySettings({
           )
         })}
         {canEdit && (
-          <div className="flex flex-wrap items-center gap-3">
+          // The save action is the form's one primary CTA: full width under the
+          // last field on a phone, and the status line sits beneath it.
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
             <Button
               type="submit"
+              className="w-full sm:w-auto"
               disabled={busy}
             >
               {t('community.settings.save')}
@@ -516,7 +519,7 @@ function Members({
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-1">
         <h2 className="text-xs font-medium text-fg-dim">{t('admin.members')}</h2>
-        <span className="text-2xs font-mono text-fg-dim tabular-nums">{members.length}</span>
+        <span className="text-xs font-mono text-fg-dim tabular-nums">{members.length}</span>
       </div>
       <Card variant="flush" radius="xl">
         <ul className="divide-y divide-border-subtle">
@@ -765,7 +768,7 @@ function JoinRequests({
       <div className="flex items-center justify-between px-1">
         <h2 className="text-xs font-medium text-fg-dim">{t('admin.requests')}</h2>
         {requests.length > 0 && (
-          <span className="font-mono text-2xs text-fg-dim tabular-nums">{requests.length}</span>
+          <span className="font-mono text-xs text-fg-dim tabular-nums">{requests.length}</span>
         )}
       </div>
       {requests.length === 0 ? (
@@ -889,7 +892,7 @@ function PendingClaims({
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-medium text-fg-dim">{t('admin.claims')}</h2>
           {claims.length > 0 && (
-            <span className="font-mono text-2xs text-fg-dim tabular-nums">{claims.length}</span>
+            <span className="font-mono text-xs text-fg-dim tabular-nums">{claims.length}</span>
           )}
         </div>
         <p className="mt-0.5 text-2xs text-fg-dim">{t('admin.claims.hint')}</p>

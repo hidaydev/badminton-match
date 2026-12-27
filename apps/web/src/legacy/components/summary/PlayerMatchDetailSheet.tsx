@@ -158,17 +158,17 @@ export default function PlayerMatchDetailSheet({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg min-w-0">
-                  <span className="font-medium min-w-0 truncate">
-                    {game.partner?.name ? <AnnotatedPlayerName name={game.partner.name} className="truncate" /> : '?'}
+                  <span className="font-medium min-w-0 break-words">
+                    {game.partner?.name ? <AnnotatedPlayerName name={game.partner.name} className="break-words" /> : '?'}
                   </span>
                   <span className="text-fg-dim shrink-0">{t('shared.versus')}</span>
                   <span className="text-fg-dim min-w-0 max-w-full inline-flex items-center gap-1">
-                    <span className="min-w-0 truncate">
-                      {game.opponents[0]?.name ? <AnnotatedPlayerName name={game.opponents[0].name} className="truncate" /> : '?'}
+                    <span className="min-w-0 break-words">
+                      {game.opponents[0]?.name ? <AnnotatedPlayerName name={game.opponents[0].name} className="break-words" /> : '?'}
                     </span>
                     <span className="shrink-0">{'&'}</span>
-                    <span className="min-w-0 truncate">
-                      {game.opponents[1]?.name ? <AnnotatedPlayerName name={game.opponents[1].name} className="truncate" /> : '?'}
+                    <span className="min-w-0 break-words">
+                      {game.opponents[1]?.name ? <AnnotatedPlayerName name={game.opponents[1].name} className="break-words" /> : '?'}
                     </span>
                   </span>
                 </div>

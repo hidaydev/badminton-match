@@ -32,6 +32,7 @@ import { Field, Input, Select } from '../components/Field'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
 import { PAGE_SIZE_COMPACT, PaginationBar } from '../components/PaginationBar'
+import { TierBadge } from '../components/TierBadge'
 
 type Run = (action: () => Promise<unknown>) => Promise<void>
 
@@ -49,7 +50,7 @@ export default function PlayerDetailPage() {
   const isAdmin = can('settings.edit')
   const canEdit = can('player.manage')
 
-  const { player, claims, loading, error, reload } = usePlayerDetail(
+  const { player, claims, loading, error, claimsLoading, claimsError, reload } = usePlayerDetail(
     slug === '' ? null : slug,
     playerId === '' ? null : playerId,
   )
@@ -114,8 +115,12 @@ export default function PlayerDetailPage() {
     return memberNames[claim.userId] ?? t('playerAdmin.claims.unknown')
   }
 
+  // The claim list is null while it loads or after it fails. Until it is known,
+  // the page cannot tell whether the viewer already has a claim, so no claim
+  // action is offered.
   const showClaimButton =
     player !== null &&
+    claims !== null &&
     ((player.userId === null && mine === undefined && player.viewerOwnsPlayer !== true) ||
       linkedToMe)
 
@@ -154,7 +159,7 @@ export default function PlayerDetailPage() {
 
       {player !== null && (
         <>
-          {/* FigCraft 04.5: PlayerHeaderCard with 44x44 initials + paired actions */}
+          {/* Identity: who this is, and the one action the viewer can take on it */}
           <Card padding="md" radius="xl" className="flex flex-col gap-3.5 border-border">
             <div className="flex items-center gap-3.5">
               <div className="w-11 h-11 rounded-xl bg-elevated border border-border flex items-center justify-center font-mono text-sm font-bold text-fg shrink-0 tracking-wider">
@@ -165,18 +170,19 @@ export default function PlayerDetailPage() {
                   title={player.name}
                   subtitle={
                     <>
-                      {player.tier ?? t('players.tier.none')} ·{' '}
+                      {!player.tier && `${t('players.tier.none')} · `}
                       {t(player.gender === 'F' ? 'player.gender.female' : 'player.gender.male')} ·{' '}
                       {player.userId === null ? t('players.unclaimed') : t('players.claimed')}
                     </>
                   }
                 />
                 {player.aliases !== undefined && player.aliases.length > 0 && (
-                  <p className="mt-1 text-2xs font-mono text-fg-dim truncate">
+                  <p className="mt-1 text-2xs font-mono text-fg-dim line-clamp-2 break-words">
                     {t('playerAdmin.aliases')}: {player.aliases.join(', ')}
                   </p>
                 )}
               </div>
+              {player.tier ? <TierBadge tier={player.tier} size="md" /> : null}
             </div>
 
             <div className={`grid gap-2 ${showClaimButton ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
@@ -189,6 +195,7 @@ export default function PlayerDetailPage() {
               </ButtonLink>
 
               {player.userId === null &&
+                claims !== null &&
                 mine === undefined &&
                 player.viewerOwnsPlayer !== true && (
                 <Button
@@ -221,23 +228,43 @@ export default function PlayerDetailPage() {
             <ErrorText>{actionError}</ErrorText>
           )}
 
+          {/* Manage: hosts edit the player here; the claim history is open to every viewer */}
           {canEdit && (
-            <EditPlayer
-              key={`${player.id}:${player.updatedAt}`}
-              slug={slug}
-              player={player}
-              busy={busy}
-              onRun={run}
-            />
+            <section aria-labelledby="player-manage-heading" className="flex flex-col gap-2">
+              <h2 id="player-manage-heading" className="px-1 text-xs font-medium text-fg-dim">
+                {t('playerAdmin.manage')}
+              </h2>
+              <EditPlayer
+                key={`${player.id}:${player.updatedAt}`}
+                slug={slug}
+                player={player}
+                busy={busy}
+                onRun={run}
+              />
+            </section>
           )}
 
-          <section className="flex flex-col gap-2">
-            <h2 className="text-xs font-medium text-fg-dim px-1">{t('playerAdmin.claims')}</h2>
-            {claims === null || claims.length === 0 ? (
+          <section aria-labelledby="player-claims-heading" className="flex flex-col gap-2">
+            <h2 id="player-claims-heading" className="px-1 text-xs font-medium text-fg-dim">
+              {t('playerAdmin.claims')}
+            </h2>
+            {claims === null && claimsLoading && (
+              <LoadingState label={t('app.loading')} rows={1} />
+            )}
+            {claims === null && claimsError && (
+              <div className="flex items-center gap-3">
+                <ErrorText>{t('playerAdmin.claims.error')}</ErrorText>
+                <Button variant="ghost" size="sm" onClick={reload}>
+                  {t('legacy.retry')}
+                </Button>
+              </div>
+            )}
+            {claims !== null && claims.length === 0 && (
               <Card radius="xl">
                 <EmptyState title={t('playerAdmin.claims.empty')} />
               </Card>
-            ) : (
+            )}
+            {claims !== null && claims.length > 0 && (
               <>
                 <Card variant="flush" radius="xl">
                   <ul className="divide-y divide-border-subtle">
@@ -268,8 +295,18 @@ export default function PlayerDetailPage() {
             )}
           </section>
 
+          {/* Danger zone: merge and delete are set apart from everything above and below */}
           {isAdmin && (
-            <>
+            <section
+              aria-labelledby="player-danger-heading"
+              className="flex flex-col gap-2 rounded-xl border border-error/40 bg-error/5 p-4"
+            >
+              <div className="px-1">
+                <h2 id="player-danger-heading" className="text-xs font-semibold text-error">
+                  {t('playerAdmin.dangerZone')}
+                </h2>
+                <p className="mt-1 text-xs text-fg-dim">{t('playerAdmin.dangerZone.hint')}</p>
+              </div>
               <MergePanel
                 slug={slug}
                 playerId={player.id}
@@ -281,8 +318,10 @@ export default function PlayerDetailPage() {
                 busy={busy}
                 onRun={run}
               />
-              <DeletePanel slug={slug} playerId={player.id} busy={busy} />
-            </>
+              <CollapsiblePanel title={t('playerAdmin.delete')}>
+                <DeletePanel slug={slug} playerId={player.id} busy={busy} />
+              </CollapsiblePanel>
+            </section>
           )}
         </>
       )}

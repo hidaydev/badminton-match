@@ -63,7 +63,7 @@ export function PaginationBar({
       <span className="text-xs font-mono text-fg-dim tabular-nums">
         {hasMore ? `${page + 1} / ${safeTotal}+` : `${page + 1} / ${safeTotal}`}
         {totalItems !== undefined && !hasMore && (
-          <span className="text-fg-dim/70"> · {totalItems}</span>
+          <span className="text-fg-dim"> · {totalItems}</span>
         )}
       </span>
 

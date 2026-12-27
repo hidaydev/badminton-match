@@ -27,4 +27,17 @@ describe('CollapsiblePanel', () => {
     expect(details).toHaveAttribute('id', 'panel')
     expect(details).toHaveAttribute('open')
   })
+
+  it('does not clip the summary, so its focus ring stays visible, and rounds the summary instead', () => {
+    const { container } = render(
+      <CollapsiblePanel title="Danger zone">
+        <p>Body</p>
+      </CollapsiblePanel>,
+    )
+
+    const details = container.querySelector('details')
+    const summary = container.querySelector('summary')
+    expect(details).not.toHaveClass('overflow-hidden')
+    expect(summary).toHaveClass('rounded-xl', 'group-open:rounded-b-none', 'focus-ring')
+  })
 })

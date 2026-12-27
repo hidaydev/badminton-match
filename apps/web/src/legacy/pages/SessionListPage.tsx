@@ -388,12 +388,12 @@ export default function SessionListPage() {
 
                   {/* Title & Status */}
                   <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-                    <span className="text-sm font-semibold text-fg truncate">
-                      {s.title || 'Untitled Session'}
+                    <span className="text-sm font-medium text-fg line-clamp-2 break-words">
+                      {s.title || t('sessions.untitled')}
                     </span>
                     <div className="flex items-center gap-1.5 text-2xs font-mono min-w-0">
                       {!s.locked && <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />}
-                      <span className="truncate text-fg-dim tabular-nums">
+                      <span className="break-words text-fg-dim tabular-nums">
                         <span className={s.locked ? 'text-fg-dim font-medium' : 'text-success font-semibold'}>
                           {s.locked ? t('sessions.locked') : t('sessions.active')}
                         </span>

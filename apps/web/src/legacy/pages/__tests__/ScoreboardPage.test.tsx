@@ -36,8 +36,10 @@ function renderStandalone() {
   )
 }
 
-function scoreFace(side: 'Red' | 'Blue', score: number) {
-  return screen.getByRole('button', { name: t('scoreboard.score', { side, score }) })
+// On game point the name leads with the game point label, as the score button announces it.
+function scoreFace(side: 'Red' | 'Blue', score: number, gamePoint = false) {
+  const label = t('scoreboard.score', { side, score })
+  return screen.getByRole('button', { name: gamePoint ? `${t('scoreboard.gamePoint')}, ${label}` : label })
 }
 
 function saveControl() {
@@ -135,10 +137,11 @@ describe('ScoreboardPage score bounds', () => {
 
   it('saturates the score at 99 and floors it at 0', () => {
     const high = renderScoreboard({ initialScoreA: 99, initialScoreB: 99 })
-    fireEvent.click(scoreFace('Red', 99))
-    fireEvent.click(scoreFace('Blue', 99))
-    expect(scoreFace('Red', 99)).toBeInTheDocument()
-    expect(scoreFace('Blue', 99)).toBeInTheDocument()
+    // At 99 both sides are on game point (the rule is 29 and up).
+    fireEvent.click(scoreFace('Red', 99, true))
+    fireEvent.click(scoreFace('Blue', 99, true))
+    expect(scoreFace('Red', 99, true)).toBeInTheDocument()
+    expect(scoreFace('Blue', 99, true)).toBeInTheDocument()
     high.unmount()
 
     renderScoreboard({ initialScoreA: 0, initialScoreB: 0 })

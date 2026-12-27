@@ -34,16 +34,16 @@ function NotPlayingList({
         <ul role="list" aria-labelledby={headingId} className="divide-y divide-border-subtle">
           {absentList.map(p => (
             <li key={p.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
-              <span className="min-w-0 truncate text-sm font-medium text-fg-dim line-through">
-                <AnnotatedPlayerName name={p.name} className="truncate" />
+              <span className="min-w-0 break-words text-sm font-medium text-fg-dim line-through">
+                <AnnotatedPlayerName name={p.name} className="break-words" />
               </span>
               <span className="text-2xs font-mono text-fg-dim shrink-0">{t('session.absent')}</span>
             </li>
           ))}
           {placeholderList.map(p => (
             <li key={p.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
-              <span className="min-w-0 truncate text-sm font-medium text-fg-dim">
-                <AnnotatedPlayerName name={p.name} className="truncate" />
+              <span className="min-w-0 break-words text-sm font-medium text-fg-dim">
+                <AnnotatedPlayerName name={p.name} className="break-words" />
               </span>
               <span className="text-2xs font-mono text-fg-dim shrink-0">{t('wizard.players.tbd')}</span>
             </li>

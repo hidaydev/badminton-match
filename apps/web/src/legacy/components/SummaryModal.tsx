@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   KeyboardSensor,
   PointerSensor,
@@ -240,6 +240,17 @@ export default function SummaryModal({
     return Math.max(0, maxSlots - firstSlot)
   }, [slotsPerCourt, result.schedule])
   const dialogRef = useRef<HTMLDivElement>(null)
+  // The confirm bars are fixed to the viewport and their height follows the
+  // wrapped text, so the scroll area reserves the measured height, not a guess.
+  const confirmBarsRef = useRef<HTMLDivElement>(null)
+  const [confirmBarsHeight, setConfirmBarsHeight] = useState(0)
+  useEffect(() => {
+    const bars = confirmBarsRef.current
+    if (bars === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setConfirmBarsHeight(bars.offsetHeight))
+    observer.observe(bars)
+    return () => observer.disconnect()
+  }, [])
   const panelId = useId()
   const scheduleTabId = `${panelId}-schedule`
   const standingsTabId = `${panelId}-standings`
@@ -326,8 +337,43 @@ export default function SummaryModal({
       aria-modal={standalone ? undefined : true}
       aria-label={t('summary.title')}
     >
-      {/* Toolbar — wraps instead of clipping on a 390px screen. */}
+      {/* One toolbar. The session line (overlay title, date, reload) sits above the
+          controls in the same bar, so the screen has one sticky header, not two. */}
       <div className="border-b border-border-subtle bg-ground/95 shrink-0">
+        {(title || date) && (
+          <div className={`${PAGE_COLUMN} flex items-start gap-2 pt-2.5`}>
+            <div className="flex-1 min-w-0">
+              {title && (
+                standalone ? (
+                  // The shared page shows the session title in its sticky top bar, so this heading is for assistive tech only.
+                  <h1 className="sr-only">{title}</h1>
+                ) : (
+                  <p className="text-fg font-bold text-lg sm:text-xl leading-tight tracking-tight line-clamp-2">{title}</p>
+                )
+              )}
+              {date && (
+                <p className="text-fg-dim text-xs font-mono tabular-nums mt-0.5">
+                  {formatLongDate(date)}
+                  {courtTimes.length > 0 && (
+                    <span className="text-fg-dim"> · {formatMergedCourtTimes(courtTimes)}</span>
+                  )}
+                </p>
+              )}
+            </div>
+            {onRefetch && (
+              <button
+                type="button"
+                onClick={onRefetch}
+                disabled={isRefetching}
+                className="p-1.5 rounded-lg text-fg-dim hover:text-fg hover:bg-elevated active:scale-90 transition-[color,transform] disabled-dim-faint shrink-0 hit44 focus-ring"
+                aria-label={t('summary.reload')}
+                aria-busy={isRefetching}
+              >
+                {isRefetching ? <Spinner size={16} /> : <Icon name="refresh" size={16} />}
+              </button>
+            )}
+          </div>
+        )}
         <div className={`${PAGE_COLUMN} flex flex-wrap items-center justify-between gap-2 py-2.5`}>
           <div className="flex items-center gap-3 min-w-0">
             <Tabs
@@ -485,55 +531,17 @@ export default function SummaryModal({
         </div>
       </div>
 
-      {/* Session header */}
-      {(title || date) && (
-        <div className="border-b border-border-subtle shrink-0">
-          <div className={`${PAGE_COLUMN} py-3 flex items-center gap-2`}>
-            <div className="flex-1 min-w-0">
-              {title && (
-                standalone ? (
-                  <h1 className="text-fg font-bold text-lg sm:text-xl leading-tight tracking-tight">{title}</h1>
-                ) : (
-                  <p className="text-fg font-bold text-lg sm:text-xl leading-tight tracking-tight">{title}</p>
-                )
-              )}
-              {date && (
-                <p className="text-fg-dim text-xs font-mono tabular-nums mt-0.5">
-                  {formatLongDate(date)}
-                  {courtTimes.length > 0 && (
-                    <span className="text-fg-dim"> · {formatMergedCourtTimes(courtTimes)}</span>
-                  )}
-                </p>
-              )}
-            </div>
-            {onRefetch && (
-              <button
-                type="button"
-                onClick={onRefetch}
-                disabled={isRefetching}
-                className="p-1.5 rounded-lg text-fg-dim hover:text-fg hover:bg-elevated active:scale-90 transition-[color,transform] disabled-dim-faint shrink-0 hit44"
-                aria-label={t('summary.reload')}
-                aria-busy={isRefetching}
-              >
-                {isRefetching ? <Spinner size={16} /> : <Icon name="refresh" size={16} />}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Content */}
       <div
         id={panelId}
         role="tabpanel"
         aria-labelledby={activeTab === 'standings' ? standingsTabId : scheduleTabId}
-        className={`flex-1 overflow-auto px-4 pt-4 max-w-3xl mx-auto w-full ${
-          pendingSwap || absentChanged || skipChanged || pendingTeamSwap || pendingChange
-            ? 'pb-[calc(11rem+env(safe-area-inset-bottom))]'
-            : pendingSlotSwap
-              ? 'pb-[calc(14rem+env(safe-area-inset-bottom))]'
-              : 'pb-[calc(3rem+env(safe-area-inset-bottom))]'
-        }`}
+        className="flex-1 overflow-auto px-4 pt-4 max-w-3xl mx-auto w-full"
+        style={{
+          paddingBottom: confirmBarsHeight > 0
+            ? `calc(${confirmBarsHeight}px + 1rem)`
+            : 'calc(3rem + env(safe-area-inset-bottom))',
+        }}
       >
         {mode === 'swap' && !pendingSwap && (
           <div className="mb-3 rounded-xl bg-accent/10 border border-accent/30 px-3.5 py-2.5 flex flex-col gap-1">
@@ -874,32 +882,34 @@ export default function SummaryModal({
         )}
       </div>
 
-      <ConfirmBars
-        pendingSwap={pendingSwap}
-        onCancelSwap={handleCancelSwap}
-        onConfirmSwap={handleConfirmSwap}
-        absentChanged={absentChanged}
-        absentPending={absentPending}
-        onCancelAbsent={exitCurrentMode}
-        onConfirmAbsent={handleConfirmAbsent}
-        skipChanged={skipChanged}
-        skipPending={skipPending}
-        onCancelSkip={exitCurrentMode}
-        onConfirmSkip={handleConfirmSkip}
-        pendingSlotSwap={pendingSlotSwap}
-        onCancelSlotSwap={handleCancelSlotSwap}
-        onConfirmSlotSwap={handleConfirmSlotSwap}
-        pendingTeamSwap={pendingTeamSwap}
-        onCancelTeamSwap={handleCancelTeamSwap}
-        onConfirmTeamSwap={handleConfirmTeamSwap}
-        pendingChange={pendingChange}
-        onCancelChange={handleCancelChange}
-        onConfirmChange={handleConfirmChange}
-        playerMap={playerMap}
-        schedule={result.schedule}
-        saving={saving}
-        courtLabel={(i) => courtLabel(courtNames, i)}
-      />
+      <div ref={confirmBarsRef} className="fixed inset-x-0 bottom-0 z-overlay">
+        <ConfirmBars
+          pendingSwap={pendingSwap}
+          onCancelSwap={handleCancelSwap}
+          onConfirmSwap={handleConfirmSwap}
+          absentChanged={absentChanged}
+          absentPending={absentPending}
+          onCancelAbsent={exitCurrentMode}
+          onConfirmAbsent={handleConfirmAbsent}
+          skipChanged={skipChanged}
+          skipPending={skipPending}
+          onCancelSkip={exitCurrentMode}
+          onConfirmSkip={handleConfirmSkip}
+          pendingSlotSwap={pendingSlotSwap}
+          onCancelSlotSwap={handleCancelSlotSwap}
+          onConfirmSlotSwap={handleConfirmSlotSwap}
+          pendingTeamSwap={pendingTeamSwap}
+          onCancelTeamSwap={handleCancelTeamSwap}
+          onConfirmTeamSwap={handleConfirmTeamSwap}
+          pendingChange={pendingChange}
+          onCancelChange={handleCancelChange}
+          onConfirmChange={handleConfirmChange}
+          playerMap={playerMap}
+          schedule={result.schedule}
+          saving={saving}
+          courtLabel={(i) => courtLabel(courtNames, i)}
+        />
+      </div>
     </div>
   )
 }

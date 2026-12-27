@@ -62,7 +62,7 @@ export default function AdminPageShell({ adminOnly = false, children }: AdminPag
     return (
       <div className="flex flex-col gap-3 py-10">
         <p className="text-fg-dim text-sm">
-          {adminOnly ? 'Admin role required.' : 'Admin access required.'}
+          {adminOnly ? t('admin.roleRequired') : t('admin.accessRequired')}
         </p>
         <button
           type="button"
@@ -78,9 +78,7 @@ export default function AdminPageShell({ adminOnly = false, children }: AdminPag
   return (
     <div className="flex flex-col gap-4">
       {/* FigCraft 07.2–07.3: Clean inline section header without redundant boxed card */}
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('nav.admin')}</h1>
-      </div>
+      <h1 className="px-1 text-lg font-bold tracking-tight text-fg sm:text-xl">{t('nav.admin')}</h1>
 
       {error && (
         <p role="alert" className="text-error text-xs bg-error/10 border border-error/30 rounded-xl px-3 py-2 font-medium">

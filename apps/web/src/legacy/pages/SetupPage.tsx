@@ -16,6 +16,7 @@ import { Card } from '../../components/Card'
 import { ErrorText } from '../../components/ErrorText'
 import { Field, Input, Select } from '../../components/Field'
 import Icon from '../../components/Icon'
+import { WizardCta } from '../components/wizard/WizardCta'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -507,6 +508,14 @@ export default function SetupPage() {
               {t('legacy.resetAll')}
             </Button>
           </div>
+        ) : null}
+      </div>
+
+      <WizardCta>
+        {session.locked ? (
+          <Button className="w-full" onClick={() => void navigate('/session/players')}>
+            {t('wizard.setup.nextPlayers')}
+          </Button>
         ) : (
           <Button
             className="w-full"
@@ -516,7 +525,7 @@ export default function SetupPage() {
             {t('wizard.setup.start')}
           </Button>
         )}
-      </div>
+      </WizardCta>
     </div>
   )
 }

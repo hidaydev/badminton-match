@@ -37,6 +37,7 @@ describe('PaginationBar', () => {
 
     expect(screen.getByText('2 / 4')).toBeInTheDocument()
     expect(screen.getByText('· 80')).toBeInTheDocument()
+    expect(screen.getByText('· 80')).toHaveClass('text-fg-dim')
 
     fireEvent.click(screen.getByRole('button', { name: t('common.prev') }))
     fireEvent.click(screen.getByRole('button', { name: t('common.next') }))

@@ -34,7 +34,7 @@ describe('InstagramPostPage photo memory', () => {
   beforeEach(() => {
     Object.defineProperty(document, 'fonts', {
       configurable: true,
-      value: { ready: Promise.resolve() },
+      value: { ready: Promise.resolve(), load: vi.fn(() => Promise.resolve([{ family: 'Anton' }])) },
     })
     URL.createObjectURL = vi.fn(() => 'blob:photo')
     URL.revokeObjectURL = vi.fn()

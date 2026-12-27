@@ -1,5 +1,5 @@
 import { act } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import InstagramPostPage from '../InstagramPostPage'
 import { t } from '../../../i18n'
@@ -30,7 +30,7 @@ describe('InstagramPostPage overlay loading', () => {
   beforeEach(() => {
     Object.defineProperty(document, 'fonts', {
       configurable: true,
-      value: { ready: Promise.resolve() },
+      value: { ready: Promise.resolve(), load: vi.fn(() => Promise.resolve([{ family: 'Anton' }])) },
     })
   })
 
@@ -68,5 +68,31 @@ describe('InstagramPostPage overlay loading', () => {
 
     expect(screen.queryByRole('status')).toBeNull()
     expect(canvas.className).not.toContain('invisible')
+  })
+})
+
+describe('InstagramPostPage poster fonts', () => {
+  beforeEach(() => {
+    mocks.loadOverlayImages.mockResolvedValue({})
+    URL.createObjectURL = vi.fn(() => 'blob:photo')
+    URL.revokeObjectURL = vi.fn()
+  })
+
+  it('names the poster font and suggests a reload when the export cannot load it', async () => {
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: Promise.resolve(), load: vi.fn(() => Promise.resolve([])) },
+    })
+
+    const { container } = render(<InstagramPostPage />)
+    const input = container.querySelector('input[type="file"]')
+    if (!(input instanceof HTMLInputElement)) throw new Error('page did not mount')
+
+    fireEvent.change(input, { target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] } })
+    fireEvent.click(await screen.findByRole('button', { name: t('instagram.download') }))
+    fireEvent.click(screen.getByText(t('legacy.instagram.post')))
+
+    expect(await screen.findByText(t('instagram.error.fonts'))).toBeInTheDocument()
+    expect(screen.queryByText(t('instagram.error.generate'))).toBeNull()
   })
 })

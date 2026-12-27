@@ -91,6 +91,8 @@ describe('players', () => {
 
     renderAt('/c/acme/players/p1')
 
+    // The merge picker sits in the collapsed danger zone, so the admin opens it first.
+    fireEvent.click(await screen.findByText(t('playerAdmin.merge'), { selector: 'summary' }))
     expect(await screen.findByRole('option', { name: 'Player 50' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Player 51' })).toBeNull()
 
@@ -289,5 +291,20 @@ describe('players', () => {
 
     expect(await screen.findByRole('link', { name: /Anita/ })).toBeInTheDocument()
     expect(window.location.search).toBe('?q=Ani')
+  })
+
+  it('wraps a long player name onto a second line instead of cutting it to an ellipsis', async () => {
+    const long = { ...ani, id: 'p9', name: 'Ani Rahmawati Puspitasari Nasution Harahap' }
+    mockFetch({
+      'GET /api/auth/me': () => ({ body: sessionUser }),
+      'GET /api/communities': () => ({ body: { items: [membership('member')] } }),
+      'GET /api/c/acme/players?limit=50': () => ({ body: { items: [long] } }),
+    })
+
+    renderAt('/c/acme/players')
+
+    const name = await screen.findByText(long.name)
+    expect(name.className).toContain('break-words')
+    expect(name.className).not.toContain('truncate')
   })
 })

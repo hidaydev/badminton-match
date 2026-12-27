@@ -10,6 +10,8 @@ type ConfirmButtonProps = {
   disabled?: boolean
   variant?: 'primary' | 'secondary' | 'danger'
   className?: string
+  /** Id of the visible text that explains what the action does. */
+  'aria-describedby'?: string
 }
 
 /**
@@ -25,6 +27,7 @@ export function ConfirmButton({
   disabled,
   variant = 'danger',
   className,
+  'aria-describedby': ariaDescribedBy,
 }: ConfirmButtonProps) {
   const [armed, setArmed] = useState(false)
 
@@ -33,6 +36,7 @@ export function ConfirmButton({
       variant={variant}
       className={className}
       disabled={disabled}
+      aria-describedby={ariaDescribedBy}
       aria-live="polite"
       onBlur={() => setArmed(false)}
       onClick={() => {

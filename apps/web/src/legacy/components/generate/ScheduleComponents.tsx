@@ -61,7 +61,7 @@ function PlayerLine({
     >
       {align === 'right' && tierBadge}
       {align === 'right' && b2bBadge}
-      <span className="text-xs font-medium text-fg truncate">
+      <span className="min-w-0 text-xs font-medium text-fg break-words">
         <AnnotatedPlayerName name={player.name} />
       </span>
       {align === 'left' && b2bBadge}
@@ -324,11 +324,14 @@ export function QualityBanner({ result, playerMap, fixMatches, onRetryUntilGood,
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`text-sm font-semibold ${hasBad ? 'text-error' : hasWarn ? 'text-warning' : 'text-success'}`}>
-              {hasBad ? '⚠ Consider regenerating' : hasWarn ? '~ Could be better' : '✓ Good schedule'}
+              <span aria-hidden="true">{hasBad ? '⚠' : hasWarn ? '~' : '✓'}</span>{' '}
+              {hasBad ? t('wizard.generate.quality.regenerate') : hasWarn ? t('wizard.generate.quality.warn') : t('wizard.generate.quality.good')}
             </span>
             {retryInfo && (
               <span className="text-2xs font-mono text-fg-dim tabular-nums">
-                {retryInfo.perfect ? `· found in ${retryInfo.attempts} attempt${retryInfo.attempts > 1 ? 's' : ''}` : `· best of ${retryInfo.attempts} attempts`}
+                {retryInfo.perfect
+                  ? t(retryInfo.attempts === 1 ? 'wizard.generate.quality.foundOne' : 'wizard.generate.quality.foundOther', { count: retryInfo.attempts })
+                  : t(retryInfo.attempts === 1 ? 'wizard.generate.quality.bestOfOne' : 'wizard.generate.quality.bestOfOther', { count: retryInfo.attempts })}
               </span>
             )}
           </div>
@@ -348,7 +351,7 @@ export function QualityBanner({ result, playerMap, fixMatches, onRetryUntilGood,
             <div key={item.label} className="flex items-center gap-1.5 min-w-0">
               <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot[item.level]}`} />
               <span className="text-2xs text-fg-dim shrink-0">{item.label}:</span>
-              <span className={`text-2xs font-mono font-medium truncate tabular-nums ${text[item.level]}`}>{item.detail}</span>
+              <span className={`text-2xs font-mono font-medium break-words min-w-0 tabular-nums ${text[item.level]}`}>{item.detail}</span>
               {item.hint && (
                 <span title={item.hint} className="text-2xs text-fg-dim cursor-help shrink-0">ⓘ</span>
               )}

@@ -572,9 +572,9 @@ export function drawDate(
   const monthSize = 82
   const yearSize = 72
 
-  ctx.font = `${daySize}px Granesta, Impact, sans-serif`
+  ctx.font = `${daySize}px "Road Rage", Impact, sans-serif`
   const dayW = ctx.measureText(day).width
-  ctx.font = `${monthSize}px Granesta, Impact, sans-serif`
+  ctx.font = `${monthSize}px "Road Rage", Impact, sans-serif`
   const monthW = ctx.measureText(month).width
   ctx.font = `${yearSize}px Edosz, Impact, sans-serif`
   const yearW = ctx.measureText(year).width
@@ -598,7 +598,7 @@ export function drawDate(
 
   // Day — black shadow + yellow fill
   ctx.save()
-  ctx.font = `${daySize}px Granesta, Impact, sans-serif`
+  ctx.font = `${daySize}px "Road Rage", Impact, sans-serif`
   ctx.fillStyle = C.black
   ctx.fillText(day, startX + 5, dayBaselineY + 20)
   ctx.fillStyle = C.brand
@@ -607,7 +607,7 @@ export function drawDate(
 
   // Month — black, rotated -5deg
   ctx.save()
-  ctx.font = `${monthSize}px Granesta, Impact, sans-serif`
+  ctx.font = `${monthSize}px "Road Rage", Impact, sans-serif`
   const mCX = rightColX + monthW / 2
   const mCY = monthBaselineY - monthH / 2
   ctx.translate(mCX, mCY)

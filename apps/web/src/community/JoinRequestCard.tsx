@@ -66,8 +66,8 @@ export function JoinRequestCard({
               }}
             />
           </Field>
-          <Button type="submit" variant="secondary" className="w-full" disabled={sending}>
-            {t('join.submit')}
+          <Button type="submit" className="w-full" disabled={sending}>
+            {sending ? t('join.sending') : t('join.submit')}
           </Button>
         </form>
         {sent && (
