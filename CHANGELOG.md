@@ -5,6 +5,17 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.8.1] - 2026-12-27
+
+### Changed
+- test(e2e): update linux visual baselines for the v4.1 layout pass (0bbbc69; e2e/__screenshots__/linux/community-desktop.png, e2e/__screenshots__/linux/community-iphone-17.png, e2e/__screenshots__/linux/community-poco-f5.png (+22 more))
+- test(e2e): refresh darwin visual baselines for the v4.1 layout pass (7e6833e; e2e/__screenshots__/darwin/community-desktop.png, e2e/__screenshots__/darwin/community-iphone-17.png, e2e/__screenshots__/darwin/community-poco-f5.png (+23 more))
+
+### Fixed
+- fix(scoreboard): clear the game-point badge and name the game point (0c032c3; apps/scoreboard/src/components/scoreboard-layout.test.tsx)
+- fix(scoreboard): clear the game-point badge and name the game point (4ccae5b; apps/scoreboard/src/components/scoreboard-side.test.tsx, apps/scoreboard/src/pages/ScoreboardPage.test.tsx, apps/scoreboard/src/scoreboardLabels.ts (+2 more))
+- fix(web): polish v4.1 layouts across admin, player, sessions and tournaments (225217e; THIRD-PARTY-NOTICES.md, apps/web/index.html, apps/web/public/fonts/Anton-OFL.txt (+95 more))
+
 ## [2.8.0] - 2026-12-27
 
 ### Added
