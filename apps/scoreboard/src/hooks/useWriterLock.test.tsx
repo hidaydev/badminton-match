@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useWriterLock, WRITER_LOCK } from './useWriterLock'
@@ -20,8 +21,9 @@ function setLocks(granted: boolean) {
   return { request, held }
 }
 
-afterEach(() => {
+afterEach(async () => {
   Reflect.deleteProperty(navigator, 'locks')
+  await Promise.resolve()
 })
 
 describe('useWriterLock', () => {
@@ -58,5 +60,30 @@ describe('useWriterLock', () => {
     // releases it.
     unmount()
     await expect(held[0]).resolves.toBeUndefined()
+  })
+
+  it('stays writable across React StrictMode double-mount with async lock callbacks', async () => {
+    let locked = false
+    const request = vi.fn<Request>((_name, _options, callback) => {
+      if (locked) {
+        return Promise.resolve().then(() => {
+          callback(null)
+        })
+      }
+      locked = true
+      return Promise.resolve().then(async () => {
+        try {
+          await callback({})
+        } finally {
+          locked = false
+        }
+      })
+    })
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true })
+
+    const { result, unmount } = renderHook(() => useWriterLock(), { wrapper: StrictMode })
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+    expect(result.current).toBe(true)
+    unmount()
   })
 })

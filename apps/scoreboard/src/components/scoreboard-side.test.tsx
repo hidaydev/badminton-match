@@ -32,7 +32,7 @@ describe('ScoreboardSide', () => {
 
     expect(screen.getByText('7')).toBeInTheDocument()
     expect(screen.getByText('Arya')).toBeInTheDocument()
-    expect(container.firstElementChild?.getAttribute('style')).toContain('rgb(185, 28, 28)')
+    expect(container.firstElementChild?.getAttribute('style')).toContain('rgb(185, 43, 39)')
   })
 
   it('keeps the visible words inside the accessible name', () => {
@@ -67,12 +67,31 @@ describe('ScoreboardSide', () => {
     expect(onScore).toHaveBeenCalledTimes(1)
   })
 
-  it('disables the score and minus controls when read only', () => {
+  it('disables the score and minus controls and hides the tap hint when read only', () => {
     render(<ScoreboardSide {...props({ readOnly: true })} />)
 
     expect(scoreButton()).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Decrease red score' })).toBeDisabled()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('tap to score')).not.toBeInTheDocument()
+  })
+
+  it('announces the serving side to screen readers when serving', () => {
+    render(<ScoreboardSide {...props({ isServing: true })} />)
+
+    const label = screen.getByText('Serving')
+    expect(label).toHaveClass('sr-only')
+  })
+
+  it('applies portrait and landscape safe-area padding cleanly', () => {
+    const { container, rerender } = render(<ScoreboardSide {...props({ orientation: 'portrait' })} />)
+    expect(container.firstElementChild?.className).not.toContain('safe-area-inset-left')
+
+    rerender(<ScoreboardSide {...props({ side: 'red', orientation: 'landscape' })} />)
+    expect(container.firstElementChild?.className).toContain('pl-[env(safe-area-inset-left)]')
+
+    rerender(<ScoreboardSide {...props({ side: 'blue', orientation: 'landscape' })} />)
+    expect(container.firstElementChild?.className).toContain('pr-[env(safe-area-inset-right)]')
   })
 
   it('does not score while typing a space or pressing Enter in the name input', () => {
@@ -157,7 +176,7 @@ describe('ScoreboardSide', () => {
 
   it('scales the score while the pop flag is set', () => {
     const { rerender } = render(<ScoreboardSide {...props({ isPop: true })} />)
-    expect(screen.getByText('7')).toHaveStyle({ transform: 'scale(1.1)' })
+    expect(screen.getByText('7')).toHaveStyle({ transform: 'scale(1.06)' })
 
     rerender(<ScoreboardSide {...props({ isPop: false })} />)
     expect(screen.getByText('7')).toHaveStyle({ transform: 'scale(1)' })
