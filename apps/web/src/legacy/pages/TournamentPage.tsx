@@ -14,6 +14,9 @@ import { t } from '../../i18n'
 import { Tabs } from '../../components/Tabs'
 import { useAutoDismiss, mutationToastHandlers } from '../hooks/useAutoDismiss'
 import { useAdmin } from '../context/AdminContext'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { ErrorText } from '../../components/ErrorText'
 import { Toast } from '../../components/Toast'
 import GroupAssignment from '../components/tournament/GroupAssignment'
 import GroupMatches from '../components/tournament/GroupMatches'
@@ -73,7 +76,7 @@ export default function TournamentPage() {
   useAutoDismiss(saveError, setSaveError, 5000)
 
   const queryClient = useQueryClient()
-  const { data: snapshot, isFetching, refetch } = useGetTournament(id)
+  const { data: snapshot, isFetching, isError, refetch } = useGetTournament(id)
 
   // Halaman ini khusus format classic — narrow dari union snapshot.
   const classic = snapshot && snapshot.format !== 'team' ? snapshot : null
@@ -134,13 +137,23 @@ export default function TournamentPage() {
 
   // Tanpa id di URL (mis. akses langsung /tournament) → kembali ke list.
   if (!id) return <Navigate to="/tournaments" replace />
+  if (isError) {
+    return (
+      <Card padding="md" radius="xl" className="flex items-center justify-between gap-3 border-error/30 bg-error/10">
+        <ErrorText>{t('tournaments.loadFailed')}</ErrorText>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+          {t('legacy.retry')}
+        </Button>
+      </Card>
+    )
+  }
   // A 404 comes back as `null`, not an empty snapshot: show that instead of a
   // fabricated bracket with today's date.
   if (snapshot === null) {
     return (
       <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
         <p className="text-sm text-fg-dim">{t('tournaments.error.notFound')}</p>
-        <Link to="/tournaments" className="text-sm font-semibold text-accent">
+        <Link to="/tournaments" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
           {t('tournaments.backToList')}
         </Link>
       </div>
@@ -156,22 +169,22 @@ export default function TournamentPage() {
   const handleTabChange = (newTab: Tab) => setTab(newTab)
 
   return (
-    <div className="flex flex-col gap-0 -mx-3 -mt-4">
-      {saveError && <Toast message={saveError} />}
+    <div className="flex flex-col gap-0 -mx-4 -mt-4">
+      {saveError && <Toast message={saveError} onDismiss={() => setSaveError(null)} />}
       {/* Header */}
-      <div className="bg-surface px-4 pt-3 pb-0 border-b border-border">
-        <div className="flex items-center gap-2">
-          <h1 className="text-lg font-bold text-fg sm:text-xl leading-tight">{name}</h1>
+      <div className="bg-surface px-4 pt-3 pb-0 border-b border-border-subtle">
+        <div className="flex items-center gap-2 min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl leading-tight min-w-0 truncate">{name}</h1>
           {groupsFull && (
             isSaving ? (
-              <Spinner size={14} className="text-fg-dim" label={t('app.loading')} />
+              <Spinner size={14} className="text-fg-dim shrink-0" label={t('app.loading')} />
             ) : (
-              <Icon name="check" size={14} className="text-fg-dim" />
+              <Icon name="check" size={14} className="text-fg-dim shrink-0" />
             )
           )}
         </div>
         {snapshot && (
-          <p className="text-xs text-fg-dim mt-0.5 mb-3">
+          <p className="text-xs font-mono tabular-nums text-fg-dim mt-0.5 mb-3">
             {formatLongDate(date, false)} · {t(pairs.length === 1 ? 'classic.header.pair' : 'classic.header.pairs', { count: pairs.length })} · {t(groupCount === 1 ? 'classic.header.group' : 'classic.header.groups', { count: groupCount })}
           </p>
         )}
@@ -193,7 +206,7 @@ export default function TournamentPage() {
         id="tournament-tabs-panel"
         role="tabpanel"
         aria-labelledby={`tournament-tabs-tab-${tab}`}
-        className="px-3 pt-4 pb-8"
+        className="px-4 pt-4"
       >
         {tab === 'groups' && (
           isFetching && snapshot === undefined

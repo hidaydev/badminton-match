@@ -51,9 +51,9 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     glyphStops: ['#ffe2c7', '#df8c49', '#8a4213'],
     specular: '#ffe4cc',
     glow: 'rgba(192, 133, 82, 0.45)',
-    pillBg: 'bg-amber-950/40',
-    pillText: 'text-[#e0985c]',
-    pillBorder: 'border-[#b36d33]/50',
+    pillBg: 'bg-warning/15',
+    pillText: 'text-warning',
+    pillBorder: 'border-warning/30',
   },
   {
     level: 2,
@@ -64,9 +64,9 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     glyphStops: ['#ffffff', '#cfd6de', '#717d8c'],
     specular: '#ffffff',
     glow: 'rgba(199, 204, 209, 0.45)',
-    pillBg: 'bg-slate-800/60',
-    pillText: 'text-[#e3e7ec]',
-    pillBorder: 'border-[#b2bac4]/50',
+    pillBg: 'bg-elevated',
+    pillText: 'text-fg-dim',
+    pillBorder: 'border-border',
   },
   {
     level: 3,
@@ -77,9 +77,9 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     glyphStops: ['#fff8d9', '#f3c144', '#946108'],
     specular: '#fffbe8',
     glow: 'rgba(227, 179, 65, 0.5)',
-    pillBg: 'bg-yellow-950/40',
-    pillText: 'text-[#f8d254]',
-    pillBorder: 'border-[#d89b1c]/50',
+    pillBg: 'bg-accent/15',
+    pillText: 'text-accent',
+    pillBorder: 'border-accent/40',
   },
   {
     level: 4,
@@ -90,9 +90,9 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     glyphStops: ['#f0fdff', '#85dceb', '#2c7c8c'],
     specular: '#e8fbff',
     glow: 'rgba(165, 216, 224, 0.5)',
-    pillBg: 'bg-sky-950/40',
-    pillText: 'text-[#73c9d8]',
-    pillBorder: 'border-[#42a8b9]/50',
+    pillBg: 'bg-info/15',
+    pillText: 'text-info',
+    pillBorder: 'border-info/30',
   },
   {
     level: 5,
@@ -103,9 +103,9 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     glyphStops: ['#f1f5f9', '#94a3b8', '#475569'],
     specular: '#f8fafc',
     glow: 'rgba(154, 164, 178, 0.45)',
-    pillBg: 'bg-slate-900/80',
-    pillText: 'text-[#cbd5e1]',
-    pillBorder: 'border-[#64748b]/50',
+    pillBg: 'bg-elevated',
+    pillText: 'text-fg',
+    pillBorder: 'border-border',
   },
 ]
 
@@ -122,9 +122,9 @@ export const UNKNOWN_MEDAL_STYLE: MedalTierStyle = {
   glyphStops: ['#cdd6e0', '#94a0af', '#4d5765'],
   specular: '#dbe3ea',
   glow: 'rgba(148, 163, 184, 0.22)',
-  pillBg: 'bg-slate-900/70',
-  pillText: 'text-slate-300',
-  pillBorder: 'border-slate-600/50',
+  pillBg: 'bg-elevated',
+  pillText: 'text-fg-dim',
+  pillBorder: 'border-border',
 }
 
 function parseHex(hex: string): [number, number, number] {
@@ -168,7 +168,7 @@ export function getEventMedalStyle(toneHex: string): MedalTierStyle {
     ],
     specular: blendRgb(rgb, white, 0.8),
     glow: `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.45)`,
-    pillBg: 'bg-slate-800/50',
+    pillBg: 'bg-elevated',
     pillText: 'text-fg',
     pillBorder: 'border-border',
   }

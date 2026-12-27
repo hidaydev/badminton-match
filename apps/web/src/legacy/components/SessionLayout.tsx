@@ -1,16 +1,17 @@
-import { Link, Outlet, useLocation, useNavigate } from '../router'
+import { useState } from 'react'
+import { Outlet, useLocation, useNavigate } from '../router'
 import { useStore } from '../store'
 import { t } from '../../i18n'
 import { SkipLink } from '../../components/SkipLink'
 import { usePageTitle, titleKeyForPath } from '../../hooks/usePageTitle'
-import Icon from '../../components/Icon'
 import { PAGE_COLUMN } from '../../components/Page'
+import { TopBar } from '../../components/TopBar'
 
 const steps = [
-  { to: '/session/new', label: 'Setup' },
-  { to: '/session/players', label: 'Players' },
-  { to: '/session/constraints', label: 'Constraints' },
-  { to: '/session/generate', label: 'Generate' },
+  { to: '/session/new', labelKey: 'wizard.step.setup' as const },
+  { to: '/session/players', labelKey: 'wizard.step.players' as const },
+  { to: '/session/constraints', labelKey: 'wizard.step.constraints' as const },
+  { to: '/session/generate', labelKey: 'wizard.step.generate' as const },
 ]
 
 export default function SessionLayout() {
@@ -19,9 +20,11 @@ export default function SessionLayout() {
   const playerCount = useStore((s) => s.session.playerCount)
   const hasSchedule = useStore((s) => s.schedule.length > 0)
   const resetSession = useStore((s) => s.resetSession)
+  const [confirmingReset, setConfirmingReset] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  usePageTitle(titleKeyForPath(location.pathname))
+  const pageTitleKey = titleKeyForPath(location.pathname)
+  usePageTitle(pageTitleKey)
 
   const currentIndex = Math.max(
     0,
@@ -39,61 +42,90 @@ export default function SessionLayout() {
   return (
     <div className="min-h-screen bg-ground text-fg flex flex-col">
       <SkipLink />
-      <header className="border-b border-border-subtle bg-surface sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
-        <div className={`${PAGE_COLUMN} py-2.5 flex items-center gap-2`}>
-          <button
-            onClick={() => navigate(-1)}
-            className="flex h-11 w-11 -ml-[13px] -mr-[7px] -my-[7px] items-center justify-center rounded-lg text-fg-dim hover:text-fg active:scale-90 transition-[color,transform] shrink-0"
-            aria-label={t('shell.back')}
-          >
-            <Icon name="chevron-left" size={18} />
-          </button>
-          <Link to="/" className="flex min-h-11 -my-[10px] items-center gap-2">
-            <img src="/logo-192.png" alt="" className="w-6 h-6 shrink-0 object-contain" />
-            <span className="text-sm font-bold text-fg tracking-tight whitespace-nowrap">{t('app.name')}</span>
-          </Link>
-          {locked && (
-            <div className="ml-auto flex items-center gap-2 shrink-0">
+      <TopBar
+        title={t(pageTitleKey)}
+        onBack={() => (window.history.length <= 1 ? navigate('/') : navigate(-1))}
+        right={
+          locked ? (
+            <>
               <span className="flex items-center gap-1.5 text-xs text-fg-dim">
                 <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
                 {t('legacy.active')}
               </span>
-              <button
-                onClick={() => { resetSession(); void navigate('/') }}
-                className="inline-flex min-h-11 min-w-11 -my-[10px] items-center justify-center rounded-lg border border-border-subtle px-2 py-1 text-xs text-fg-dim hover:text-error transition-colors"
-              >
-                {t('legacy.reset')}
-              </button>
+              {!confirmingReset && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border-subtle px-2 py-1 text-xs text-fg-dim hover:text-error transition-colors focus-ring"
+                >
+                  {t('legacy.reset')}
+                </button>
+              )}
+            </>
+          ) : undefined
+        }
+      >
+        {locked && confirmingReset && (
+          <div className="border-t border-b border-border-subtle bg-surface/95 mb-2">
+            <div className={`${PAGE_COLUMN} py-2 flex items-center justify-between gap-2`}>
+              <span className="text-xs text-fg-dim">{t('wizard.resetConfirm')}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingReset(false)
+                    resetSession()
+                    void navigate('/')
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-error/40 bg-error/10 px-2.5 py-1 text-xs font-medium text-error hover:bg-error/20 transition-colors focus-ring"
+                >
+                  {t('wizard.resetConfirmYes')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(false)}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-subtle px-2.5 py-1 text-xs text-fg-dim hover:text-fg transition-colors focus-ring"
+                >
+                  {t('legacy.cancel')}
+                </button>
+              </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* Progress: 4 segmen tipis (indikator — navigasi via Back/Next di konten) */}
-        <div className={`${PAGE_COLUMN} pb-2`}>
-          <div className="flex items-center gap-2">
-            <div className="flex gap-1 flex-1">
-              {steps.map((s, i) => {
-                const done = i < maxReached
-                const active = i === currentIndex
-                return (
+        {/* Progress: FigCraft v4.1 4-column labeled step bar */}
+        <nav aria-label={t('nav.sessions')} className={`${PAGE_COLUMN} pb-2.5`}>
+          <div className="grid grid-cols-4 gap-2">
+            {steps.map((s, i) => {
+              const done = i < maxReached
+              const active = i === currentIndex
+              return (
+                <div
+                  key={s.to}
+                  aria-current={active ? 'step' : undefined}
+                  className="flex flex-col gap-1 min-w-0"
+                >
                   <div
-                    key={s.to}
-                    aria-hidden
-                    className={`h-1 flex-1 rounded-full transition-colors ${
-                      active || done ? 'bg-accent' : 'bg-slate-700'
+                    aria-hidden="true"
+                    className={`h-0.5 rounded-full transition-colors ${
+                      active || done ? 'bg-accent' : 'bg-elevated'
                     }`}
                   />
-                )
-              })}
-            </div>
-            <span className="text-meta font-sans text-fg-dim uppercase shrink-0" style={{ letterSpacing: '0.08em' }}>
-              {currentIndex + 1} · {steps[currentIndex].label}
-            </span>
+                  <span
+                    className={`text-2xs truncate ${
+                      active ? 'font-semibold text-fg' : done ? 'font-medium text-fg-dim' : 'text-fg-dim/60'
+                    }`}
+                  >
+                    <span className="font-mono tabular-nums">{i + 1}.</span> {t(s.labelKey)}
+                  </span>
+                </div>
+              )
+            })}
           </div>
-        </div>
-      </header>
+        </nav>
+      </TopBar>
 
-      <main id="main" className={`flex-1 ${PAGE_COLUMN} py-4 pb-[env(safe-area-inset-bottom)]`}>
+      <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
         <Outlet />
       </main>
     </div>

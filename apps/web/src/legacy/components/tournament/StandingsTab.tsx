@@ -2,8 +2,11 @@ import { useMemo } from 'react'
 import { computeGroupStandings, GROUP_IDS, QF_IDS, FINAL_ID, THIRD_PLACE_ID } from '../../utils/tournament'
 import type { TournamentMatch, TournamentPair, GroupId } from '../../utils/tournament'
 import { Card } from '../../../components/Card'
+import { EmptyState } from '../../../components/EmptyState'
+import Icon from '../../../components/Icon'
 import { StandingsTable } from '../../../components/StandingsTable'
 import { t } from '../../../i18n'
+import ChampionCard from './ChampionCard'
 
 const STAGE_LABEL = ['Champion', 'Runner-up', '3rd Place', '4th Place', 'QF Exit', 'Group Stage']
 
@@ -66,70 +69,56 @@ export default function StandingsTab({ pairs, groups, matches }: StandingsTabPro
 
   if (!matches.length) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-        <span className="text-4xl">📊</span>
-        <p className="text-fg-dim text-sm">{t('legacy.tournamentStandings.empty')}</p>
-      </div>
+      <Card radius="xl">
+        <EmptyState
+          title={t('legacy.tournamentStandings.empty')}
+          icon={<Icon name="ratings" size={32} />}
+        />
+      </Card>
     )
   }
 
-  const top3 = [
-    {
-      p: ranked[1],
-      rank: '2',
-      badgeBg: 'bg-gradient-to-b from-slate-200/20 to-slate-400/5',
-      badgeBorder: 'border-slate-300/40 shadow-[0_0_12px_rgba(199,204,209,0.2)]',
-      cls: 'text-slate-200',
-      size: 'text-xl',
-      circleSize: 'w-10 h-10',
-      mt: '',
-      isChamp: false,
-    },
-    {
-      p: ranked[0],
-      rank: '1',
-      badgeBg: 'bg-gradient-to-b from-yellow-300/25 to-yellow-600/10',
-      badgeBorder: 'border-accent/60 shadow-[0_0_16px_rgba(227,179,65,0.35)]',
-      cls: 'text-accent',
-      size: 'text-2xl',
-      circleSize: 'w-13 h-13',
-      mt: '-mt-4',
-      isChamp: true,
-    },
-    {
-      p: ranked[2],
-      rank: '3',
-      badgeBg: 'bg-gradient-to-b from-[#e0985c]/20 to-[#713b16]/10',
-      badgeBorder: 'border-[#b36d33]/50 shadow-[0_0_12px_rgba(192,133,82,0.2)]',
-      cls: 'text-[#e0985c]',
-      size: 'text-xl',
-      circleSize: 'w-10 h-10',
-      mt: '',
-      isChamp: false,
-    },
-  ]
+  const champion = ranked[0]
+  const hasChampion = champion !== undefined && stageRank(champion.id, matches) === 0
+  const runnerUp = hasChampion ? ranked[1] : undefined
+  const thirdPlace = hasChampion ? ranked[2] : undefined
+  const champRecord = champion ? totalRecord[champion.id] : undefined
 
   return (
-    <div className="space-y-4">
-      {/* Podium */}
-      <Card padding="md" radius="xl" className="flex justify-around items-end shadow-xs">
-        {top3.map(({ p, rank, badgeBg, badgeBorder, cls, size, circleSize, mt, isChamp }) => (
-          <div key={p?.id ?? rank} className={`flex flex-col items-center text-center ${mt}`}>
-            <div className={`flex items-center justify-center rounded-full border ${badgeBg} ${badgeBorder} ${circleSize} mb-1`}>
-              <span className={`${size} font-bold font-sans ${cls}`}>
-                {rank}
-              </span>
-            </div>
-            <div className={`text-xs mt-1 font-medium max-w-24 truncate ${isChamp ? 'text-fg text-sm font-semibold' : 'text-fg-dim'}`}>
-              {p ? getPairName(p.id) : 'TBD'}
-            </div>
-          </div>
-        ))}
-      </Card>
+    <div className="flex flex-col gap-4">
+      {/* FigCraft 06.6: Minimalist Champion Card — only once the Final is decided */}
+      {hasChampion && (
+        <ChampionCard
+          label={t('tournament.champion')}
+          name={getPairName(champion.id)}
+          subtitle={
+            champRecord
+              ? `${t('legacy.ratingPlayer.wins', { wins: champRecord.wins })} – ${t('legacy.ratingPlayer.losses', { losses: champRecord.losses })}`
+              : undefined
+          }
+        />
+      )}
+
+      {hasChampion && (runnerUp || thirdPlace) && (
+        <div className="grid grid-cols-2 gap-2.5">
+          {runnerUp && (
+            <Card padding="sm" radius="xl" className="min-w-0 flex flex-col gap-0.5">
+              <span className="text-2xs font-mono tabular-nums text-fg-dim">#2 · {STAGE_LABEL[1]}</span>
+              <span className="text-sm font-semibold text-fg truncate">{getPairName(runnerUp.id)}</span>
+            </Card>
+          )}
+          {thirdPlace && (
+            <Card padding="sm" radius="xl" className="min-w-0 flex flex-col gap-0.5">
+              <span className="text-2xs font-mono tabular-nums text-fg-dim">#3 · {STAGE_LABEL[2]}</span>
+              <span className="text-sm font-semibold text-fg truncate">{getPairName(thirdPlace.id)}</span>
+            </Card>
+          )}
+        </div>
+      )}
 
       {/* Full ranking */}
-      <Card variant="flush" radius="xl" className="shadow-xs">
-        <div className="px-4 py-2.5 border-b border-border-subtle text-xs text-fg-dim font-semibold flex items-center justify-between">
+      <Card variant="flush" radius="xl">
+        <div className="px-4 py-2.5 border-b border-border-subtle text-xs text-fg-dim font-medium flex items-center justify-between">
           <span>{t('legacy.tournamentStandings.full')}</span>
         </div>
         <ol role="list">

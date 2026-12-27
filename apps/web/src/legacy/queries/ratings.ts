@@ -1,6 +1,6 @@
 // src/queries/ratings.ts — hooks rating (plan RATINGS_FRONTEND_PLAN.md §6.3)
 import { useQuery } from '@tanstack/react-query'
-import { getPlayerAchievements, getRankings, getPlayerRankPoints, getPlayerStatsRaw, request, communityApiPath, toRatingPlayer } from './endpoints'
+import { getPlayerAchievements, getRankings, getPlayerRankPoints, getPlayerStatsRaw, listSessions, listTournaments, request, communityApiPath, toRatingPlayer } from './endpoints'
 import type { V2PlayerStats, RatingPlayer, AchievementRow, RankPointsBoard, PlayerRankPoints, PlayerRecap } from './endpoints'
 import { communityQueryKey } from './keys'
 import { collectPages } from '../../api/paged'
@@ -68,7 +68,10 @@ export function useRatingPlayerAchievements(playerId: string | undefined) {
 export interface RatingSourceRow {
   source_id: string
   source_name: string
+  /** True when `source_name` came from a session/tournament title rather than the kind+date fallback. */
+  hasTitle: boolean
   source_kind: string
+  source_date: string
   finalized: boolean
   ingested_at: string
   event_count: number
@@ -76,18 +79,45 @@ export interface RatingSourceRow {
   event_id: string | null
 }
 
+function sourceKindLabel(kind: string): string {
+  if (kind === 'tournament' || kind.startsWith('tournament')) return 'Tournament'
+  if (kind === 'manual') return 'Manual'
+  return 'Session'
+}
+
 export function useRatingSources() {
   return useQuery<RatingSourceRow[]>({
     queryKey: communityQueryKey('ratings', 'sources'),
     queryFn: async ({ signal }) => {
-      const events = await collectPages<RatingSource>((offset, limit) =>
-        request<RatingSourcePage>(
-          'GET',
-          communityApiPath('/rating-sources') + `?limit=${limit}&offset=${offset}`,
-          undefined,
-          signal,
+      const [events, sessionsResult, tournamentsResult] = await Promise.all([
+        collectPages<RatingSource>((offset, limit) =>
+          request<RatingSourcePage>(
+            'GET',
+            communityApiPath('/rating-sources') + `?limit=${limit}&offset=${offset}`,
+            undefined,
+            signal,
+          ),
         ),
-      )
+        collectPages((offset, limit) =>
+          listSessions({ limit, offset, signal }).then((page) => ({
+            items: page.items,
+            total: page.total,
+            nextCursor: page.nextOffset !== null ? String(page.nextOffset) : '',
+          })),
+        ).catch(() => [] as Array<{ id: string; title: string }>),
+        listTournaments(signal).catch(() => []),
+      ])
+
+      const titles = new Map<string, string>()
+      for (const s of sessionsResult) {
+        const title = s.title?.trim()
+        if (s.id && title) titles.set(s.id, title)
+      }
+      for (const tm of tournamentsResult) {
+        const name = tm.name?.trim()
+        if (tm.id && name) titles.set(tm.id, name)
+      }
+
       const grouped = new Map<string, RatingSourceRow>()
       for (const event of events) {
         const sourceId = event.sourceId || event.id
@@ -97,10 +127,15 @@ export function useRatingSources() {
         const eventId = event.id === sourceId ? null : event.id
         const current = grouped.get(sourceId)
         if (current === undefined) {
+          const resolvedTitle = titles.get(sourceId)
+          const kindLabel = sourceKindLabel(event.type)
+          const fallbackName = event.date ? `${kindLabel} · ${event.date}` : kindLabel
           grouped.set(sourceId, {
             source_id: sourceId,
-            source_name: `${event.type === 'tournament' ? 'Tournament' : 'Session'} · ${event.date}`,
+            source_name: resolvedTitle ?? fallbackName,
+            hasTitle: resolvedTitle !== undefined,
             source_kind: event.type,
+            source_date: event.date,
             finalized: event.finalized,
             ingested_at: event.finalizedAt ?? '',
             event_count: event.deltas,

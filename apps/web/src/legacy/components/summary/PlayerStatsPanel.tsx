@@ -21,12 +21,12 @@ export function GeneratedPlayerStats({ schedule, playerMap }: GeneratedPlayerSta
   const idealPlays = (schedule.length * 4) / players.length
 
   return (
-    <Card padding="sm" radius="lg" className="mt-6 flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-white">{t('legacy.playerStats.title')}</span>
-        <span className="text-xs text-slate-400">{t('legacy.playerStats.targetPlays', { plays: idealPlays.toFixed(1) })}</span>
+    <Card padding="md" radius="xl" className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-fg-dim">{t('legacy.playerStats.title')}</span>
+        <span className="text-2xs font-mono text-fg-dim tabular-nums">{t('legacy.playerStats.targetPlays', { plays: idealPlays.toFixed(1) })}</span>
       </div>
-      <div className="grid grid-cols-1 gap-y-2">
+      <div className="divide-y divide-border-subtle/50">
         {players
           .sort((a, b) => (playCount[b.id] ?? 0) - (playCount[a.id] ?? 0))
           .map((p) => {
@@ -37,18 +37,19 @@ export function GeneratedPlayerStats({ schedule, playerMap }: GeneratedPlayerSta
             const over = plays > Math.ceil(idealPlays)
             const under = plays < Math.floor(idealPlays)
             return (
-              <div key={p.id} className="flex items-center gap-2">
-                <span className="text-xs text-slate-300 w-20 truncate"><AnnotatedPlayerName name={p.name} /></span>
-                <span className={`text-xs font-bold w-8 ${over ? 'text-amber-400' : under ? 'text-sky-400' : 'text-emerald-400'}`}>
+              <div key={p.id} className="flex items-center gap-2 py-1.5">
+                <span className="text-xs font-medium text-fg flex-1 min-w-0 truncate"><AnnotatedPlayerName name={p.name} /></span>
+                <span className={`text-xs font-mono font-bold w-8 text-right tabular-nums shrink-0 ${over ? 'text-warning' : under ? 'text-info' : 'text-success'}`}>
                   {plays}×
                 </span>
-                <span className="text-2xs text-slate-400">
-                  {t('legacy.playerStats.counts', { sits: sits, partners: partners, opponents: opponents })}</span>
+                <span className="text-2xs font-mono text-fg-dim tabular-nums shrink-0">
+                  {t('legacy.playerStats.counts', { sits: sits, partners: partners, opponents: opponents })}
+                </span>
               </div>
             )
           })}
       </div>
-      <p className="text-2xs text-slate-400">{t('legacy.playerStats.legend')}</p>
+      <p className="text-2xs text-fg-dim">{t('legacy.playerStats.legend')}</p>
     </Card>
   )
 }
@@ -95,12 +96,12 @@ export default function PlayerStatsPanel({
     })
 
     return (
-      <Card padding="sm" radius="lg" className="mt-6 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-white">{t('legacy.playerStats.title')}</span>
-          <span className="text-2xs text-slate-400">{t('legacy.playerStats.tapHint')}</span>
+      <Card padding="md" radius="xl" className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-fg-dim">{t('legacy.playerStats.title')}</span>
+          <span className="text-2xs text-fg-dim">{t('legacy.playerStats.tapHint')}</span>
         </div>
-        <div className="grid grid-cols-3 gap-x-2 gap-y-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {sorted.map((id) => {
             const p = playerMap.get(id)
             const name = p?.name ?? id
@@ -116,19 +117,23 @@ export default function PlayerStatsPanel({
             return (
               <button
                 key={id}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => onSelectPlayer?.(id)}
-                className={`hit44 flex items-center justify-between gap-1 min-w-0 rounded px-1 -mx-1 py-0.5 text-left transition-colors ${
-                  isSelected && !teamTheme ? 'bg-yellow-400/15 ring-1 ring-yellow-400/40' : 'hover:bg-slate-700/50 active:bg-slate-700'
+                className={`min-h-11 flex items-center justify-between gap-2 min-w-0 rounded-lg border px-2.5 py-1.5 text-left transition-colors focus-ring ${
+                  isSelected && !teamTheme
+                    ? 'bg-accent/12 border-accent/40'
+                    : 'border-border-subtle bg-elevated/40 hover:bg-elevated active:bg-elevated'
                 } ${isAbsent || isDimmed ? 'opacity-40' : ''}`}
                 style={selectedStyle}
               >
-                <span className={`inline-flex items-center gap-1 text-xs truncate ${isAbsent ? 'text-slate-400 line-through' : isSelected && !teamTheme ? 'text-yellow-300' : 'text-slate-300'}`}
+                <span className={`min-w-0 flex-1 inline-flex items-center gap-1 text-xs ${isAbsent ? 'text-fg-dim line-through' : isSelected && !teamTheme ? 'text-accent font-semibold' : 'text-fg'}`}
                   style={isSelected && teamTheme ? { color: teamTheme.color } : undefined}>
-                  <AnnotatedPlayerName name={name} />
-                  {teamTheme && <img src={teamTheme.logo} style={{ width: teamKey === 'Green Grove' ? 18 : 15, height: teamKey === 'Green Grove' ? 18 : 15, objectFit: 'contain', flexShrink: 0 }} />}
+                  <AnnotatedPlayerName name={name} className="min-w-0 truncate" />
+                  {teamTheme && <img src={teamTheme.logo} alt="" style={{ width: teamKey === 'Green Grove' ? 18 : 15, height: teamKey === 'Green Grove' ? 18 : 15, objectFit: 'contain', flexShrink: 0 }} />}
                 </span>
-                {isAbsent && <span className="text-2xs text-slate-300 bg-slate-800 rounded px-1 py-0.5 shrink-0">{t('session.absent')}</span>}
-                <span className={`text-xs font-bold shrink-0 ${isAbsent ? 'text-slate-400' : isSelected && !teamTheme ? 'text-yellow-400' : 'text-white'}`}
+                {isAbsent && <span className="text-meta font-mono text-fg-dim bg-elevated rounded-lg px-1 py-0.5 shrink-0">{t('session.absent')}</span>}
+                <span className={`text-xs font-mono font-semibold shrink-0 tabular-nums ${isAbsent ? 'text-fg-dim' : isSelected && !teamTheme ? 'text-accent' : 'text-fg-dim'}`}
                   style={isSelected && teamTheme ? { color: teamTheme.color } : undefined}>
                   {plays}×
                 </span>

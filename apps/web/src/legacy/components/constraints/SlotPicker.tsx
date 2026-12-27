@@ -36,10 +36,10 @@ export function SlotPicker({
           ))}
         </Select>
       </Field>
-      <span className={`text-2xs text-center h-3 leading-3 ${selected ? selected.gender === 'M' ? 'text-blue-400' : 'text-red-400' : 'text-transparent'}`}>
+      <span className={`text-2xs text-center h-3 leading-3 ${selected ? selected.gender === 'M' ? 'text-info' : 'text-error' : 'text-transparent'}`}>
         {selected ? (
           <>
-            {selected.gender} · <span className={TIER_COLORS[selected.tier] ?? 'text-slate-400'}>
+            {selected.gender} · <span className={TIER_COLORS[selected.tier] ?? 'text-fg-dim'}>
               {t('wizard.constraints.tier', { label: TIER_LABELS[selected.tier] ?? selected.tier })}</span>
           </>
         ) : '—'}

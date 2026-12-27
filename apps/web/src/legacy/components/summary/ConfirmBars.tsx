@@ -2,24 +2,22 @@ import type { Player, ScheduleSlot } from '../../types'
 import type { SwapTarget, TeamSwapTarget } from '../../utils/swap'
 import type { SlotSwapTarget } from '../../utils/slotSwap'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
+import { Card } from '@/components/Card'
+import Icon from '@/components/Icon'
 import { Spinner } from '@/components/Spinner'
 import { t } from '@/i18n'
 
-type BarColor = 'indigo' | 'red' | 'orange' | 'violet' | 'sky' | 'amber'
+type BarTone = 'accent' | 'danger'
 
-const COLOR_MAP: Record<BarColor, { border: string; bg: string; btn: string; btnHover: string; btnText: string; accent: string }> = {
-  indigo: { border: 'border-indigo-900/40', bg: 'bg-indigo-950/50 border-indigo-800/50', btn: 'bg-indigo-400', btnHover: 'hover:bg-indigo-300', btnText: 'text-slate-950', accent: 'text-indigo-200' },
-  red:    { border: 'border-red-900/40',    bg: 'bg-red-950/40 border-red-800/50',     btn: 'bg-red-700',    btnHover: 'hover:bg-red-600',    btnText: 'text-white', accent: 'text-red-300' },
-  orange: { border: 'border-amber-900/40', bg: 'bg-amber-950/40 border-amber-800/40', btn: 'bg-amber-600', btnHover: 'hover:bg-amber-500', btnText: 'text-white', accent: 'text-amber-300' },
-  violet: { border: 'border-sky-900/40', bg: 'bg-sky-950/50 border-sky-800/50', btn: 'bg-sky-600', btnHover: 'hover:bg-sky-500', btnText: 'text-white', accent: 'text-sky-200' },
-  sky:    { border: 'border-sky-900/40',    bg: 'bg-sky-950/40 border-sky-800/40',     btn: 'bg-sky-600',    btnHover: 'hover:bg-sky-500',    btnText: 'text-white', accent: 'text-sky-300' },
-  amber:  { border: 'border-amber-900/40',  bg: 'bg-amber-950/40 border-amber-800/40',   btn: 'bg-amber-600',  btnHover: 'hover:bg-amber-500',  btnText: 'text-white', accent: 'text-amber-200' },
+const TONE_MAP: Record<BarTone, { btn: string; btnText: string }> = {
+  accent: { btn: 'bg-accent hover:brightness-105', btnText: 'text-ground' },
+  danger: { btn: 'bg-error hover:brightness-110', btnText: 'text-fg' },
 }
 
 const SPINNER = <Spinner size={12} />
 
 function ConfirmActionBar({
-  color,
+  tone,
   description,
   warning,
   extraWarning,
@@ -28,7 +26,7 @@ function ConfirmActionBar({
   saving,
   children,
 }: {
-  color: BarColor
+  tone: BarTone
   description: React.ReactNode
   warning?: string
   extraWarning?: string
@@ -37,40 +35,49 @@ function ConfirmActionBar({
   saving: boolean
   children?: React.ReactNode
 }) {
-  const c = COLOR_MAP[color]
-  // Escape cancels, the same way the ✕ button does.
+  const c = TONE_MAP[tone]
   useEscapeKey(onCancel)
   return (
-    <div className={`fixed bottom-0 left-0 right-0 z-overlay bg-ground border-t ${c.border} px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
-      <div className="max-w-panel mx-auto">
-        <div className={`${c.bg} border rounded-xl px-3 py-2.5`}>
+    <div className="fixed bottom-0 left-0 right-0 z-overlay bg-ground/95 backdrop-blur-sm border-t border-border-subtle px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="max-w-3xl mx-auto">
+        <Card padding="sm" radius="xl" className="border-border flex flex-col gap-3">
           {children}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 min-w-0">
-              {/* Live region: `role="status"` carries an implicit polite
-                  `aria-live`, so the confirmation is announced when the bar
-                  mounts or its pending selection changes. */}
-              <div role="status" className="text-xs font-semibold text-slate-200 truncate">{description}</div>
-              {warning && <p className="text-2xs text-red-400 mt-0.5">⚠ {warning}</p>}
-              {extraWarning && <p className="text-2xs text-amber-400 mt-0.5">⚠ {extraWarning}</p>}
-            </div>
+          <div className="min-w-0">
+            <div role="status" className="text-sm font-medium text-fg">{description}</div>
+            {warning && (
+              <p className="flex items-center gap-1.5 text-xs text-error mt-1">
+                <Icon name="alert" size={14} className="shrink-0" />
+                <span>{warning}</span>
+              </p>
+            )}
+            {extraWarning && (
+              <p className="flex items-center gap-1.5 text-xs text-warning mt-1">
+                <Icon name="alert" size={14} className="shrink-0" />
+                <span>{extraWarning}</span>
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             <button
+              type="button"
               onClick={onCancel}
-              className="text-xs text-slate-400 hover:text-slate-200 px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-800/60 transition-colors shrink-0 hit44"
+              disabled={saving}
+              className="min-h-11 rounded-xl border border-border bg-elevated px-3 text-xs font-semibold text-fg hover:bg-surface transition-colors disabled-dim hit44 focus-ring"
               aria-label={t('summary.cancel')}
             >
-              ✕
+              {t('summary.cancel')}
             </button>
             <button
+              type="button"
               onClick={onConfirm}
               disabled={saving}
-              className={`hit44 text-xs font-bold px-4 py-1.5 rounded-lg ${c.btn} ${c.btnHover} ${c.btnText} transition-colors disabled-dim shrink-0 flex items-center gap-1.5`}
+              className={`min-h-11 hit44 rounded-xl px-4 text-xs font-semibold ${c.btn} ${c.btnText} transition-[filter] disabled-dim flex items-center justify-center gap-1.5 focus-ring`}
             >
               {saving && SPINNER}
-              {saving ? 'Saving…' : 'Confirm'}
+              {saving ? t('common.loading') : t('legacy.confirm')}
             </button>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   )
@@ -108,21 +115,21 @@ function SlotSwapConfirmBar({
 
   return (
     <ConfirmActionBar
-      color="orange"
+      tone="accent"
       description={
         <div className="flex flex-col gap-1.5">
           <div>
-            <span className="text-meta font-bold text-amber-400 label-meta">{s1.label}</span>
-            {s1.players && <p className="text-xs text-slate-200 leading-snug mt-0.5">{s1.players}</p>}
+            <span className="text-xs font-mono tabular-nums font-medium text-accent">{s1.label}</span>
+            {s1.players && <p className="text-xs text-fg leading-snug mt-0.5">{s1.players}</p>}
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="h-px flex-1 bg-amber-900/40" />
-            <span className="text-2xs text-amber-500 font-bold">{t('legacy.confirmBars.switch')}</span>
-            <div className="h-px flex-1 bg-amber-900/40" />
+            <div className="h-px flex-1 bg-border-subtle" />
+            <span className="text-2xs text-accent font-bold">{t('legacy.confirmBars.switch')}</span>
+            <div className="h-px flex-1 bg-border-subtle" />
           </div>
           <div>
-            <span className="text-meta font-bold text-amber-400 label-meta">{s2.label}</span>
-            {s2.players && <p className="text-xs text-slate-200 leading-snug mt-0.5">{s2.players}</p>}
+            <span className="text-xs font-mono tabular-nums font-medium text-accent">{s2.label}</span>
+            {s2.players && <p className="text-xs text-fg leading-snug mt-0.5">{s2.players}</p>}
           </div>
         </div>
       }
@@ -160,12 +167,12 @@ function TeamSwapConfirmBar({
 
   return (
     <ConfirmActionBar
-      color="violet"
+      tone="accent"
       description={
         <>
-          <span className="text-sky-200">{t1names}</span>
+          <span className="text-accent font-semibold">{t1names}</span>
           {' '}⇄{' '}
-          <span className="text-sky-200">{t2names}</span>
+          <span className="text-accent font-semibold">{t2names}</span>
         </>
       }
       warning="Cannot be undone"
@@ -195,13 +202,13 @@ function ChangeConfirmBar({
 
   return (
     <ConfirmActionBar
-      color="sky"
+      tone="accent"
       description={
         <>
-          <span className="text-slate-400 line-through">{oldName}</span>
+          <span className="text-fg-dim line-through">{oldName}</span>
           {' '}→{' '}
-          <span className="text-sky-300">{pendingChange.newName}</span>
-          <span className="text-slate-400 ml-1">{t('legacy.confirmBars.slotCourt', { slot: pendingChange.target.slot + 1, court: courtLabel(pendingChange.target.court) })}</span>
+          <span className="text-accent font-semibold">{pendingChange.newName}</span>
+          <span className="text-fg-dim ml-1">{t('legacy.confirmBars.slotCourt', { slot: pendingChange.target.slot + 1, court: courtLabel(pendingChange.target.court) })}</span>
         </>
       }
       warning="Cannot be undone"
@@ -289,12 +296,12 @@ export default function ConfirmBars({
     <>
       {pendingSwap && (
         <ConfirmActionBar
-          color="indigo"
+          tone="accent"
           description={
             <>
-              <span className="text-indigo-200">{playerMap.get(pendingSwap.t1.playerId)?.name}</span>
+              <span className="text-accent font-semibold">{playerMap.get(pendingSwap.t1.playerId)?.name}</span>
               {' '}⇄{' '}
-              <span className="text-indigo-200">{playerMap.get(pendingSwap.t2.playerId)?.name}</span>
+              <span className="text-accent font-semibold">{playerMap.get(pendingSwap.t2.playerId)?.name}</span>
             </>
           }
           warning="Cannot be undone"
@@ -306,7 +313,7 @@ export default function ConfirmBars({
 
       {absentChanged && (
         <ConfirmActionBar
-          color="red"
+          tone="danger"
           description={
             absentPending.size === 0
               ? 'Remove all absent tags'
@@ -321,7 +328,7 @@ export default function ConfirmBars({
 
       {skipChanged && skipPending && onCancelSkip && onConfirmSkip && (
         <ConfirmActionBar
-          color="amber"
+          tone="accent"
           description={
             [...skipPending.entries()].length === 0
               ? 'Clear all skips'

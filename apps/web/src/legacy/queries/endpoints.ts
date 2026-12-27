@@ -228,6 +228,7 @@ type V2SessionDetail = {
   version: number
   participants: Array<{ playerId: string; name: string; absent: boolean }>
   games: V2Game[]
+  courtNames?: string[]
   scoring?: SessionScoring
   skippedPlayers?: Record<string, string[]>
 }
@@ -319,7 +320,7 @@ function toCloudSnapshot(detail: V2SessionDetail): CloudSnapshot {
       slotMinutes: detail.slotMinutes,
       courtTimes,
       playerCount: detail.participants.length,
-      courtNames: [],
+      courtNames: detail.courtNames ?? [],
       locked: detail.status === 'locked',
       ...(detail.scoring ? { scoring: detail.scoring } : {}),
     },
@@ -1005,18 +1006,23 @@ export interface TournamentMeta {
   format: 'classic' | 'team'
 }
 
+type V2TournamentRow = { id: string; name: string; date: string; format?: string }
+
 export async function listTournaments(signal?: AbortSignal): Promise<TournamentMeta[]> {
-  const body = await request<{ items: Array<{ id: string; name: string; date: string; format?: string }> }>(
-    'GET',
-    communityPath('/tournaments'),
-    undefined,
-    signal,
-  )
-  if (!Array.isArray(body?.items)) {
-    console.warn('[listTournaments] response is not an array:', body)
-    throw new ApiError('Invalid tournament list received from server')
-  }
-  return body.items.map((row) => ({
+  const rows = await collectPages<V2TournamentRow>(async (offset, limit) => {
+    const body = await request<Page<V2TournamentRow>>(
+      'GET',
+      communityPath('/tournaments') + `?limit=${limit}&offset=${offset}`,
+      undefined,
+      signal,
+    )
+    if (!Array.isArray(body?.items)) {
+      console.warn('[listTournaments] response is not an array:', body)
+      throw new ApiError('Invalid tournament list received from server')
+    }
+    return body
+  })
+  return rows.map((row) => ({
     id: row.id,
     name: row.name,
     date: row.date,

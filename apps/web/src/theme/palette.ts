@@ -6,18 +6,18 @@
  * per medium instead of four.
  */
 export const PALETTE = {
-  ground: '#0b0e13',
-  surface: '#14181f',
-  elevated: '#1c212b',
-  border: '#2a313c',
-  borderSubtle: '#22272f',
-  fg: '#eef0f3',
-  fgDim: '#8b939c',
+  ground: '#090b0f',
+  surface: '#11141a',
+  elevated: '#181c24',
+  border: '#2a313e',
+  borderSubtle: '#1d222c',
+  fg: '#f3f5f8',
+  fgDim: '#8a929e',
   accent: '#e3b341',
   accentAlt: '#6d9dc8',
-  success: '#43a57d',
-  error: '#d86f6a',
-  warning: '#e0985c',
+  success: '#3fb984',
+  error: '#e06c68',
+  warning: '#e5a04b',
   info: '#5b8fbd',
   /** Named intentional extension for team highlights, not part of the UI scale. */
   teamGreen: '#2ea865',

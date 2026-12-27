@@ -10,39 +10,38 @@ export const TIER_LABELS: Record<number, string> = {
 }
 
 export const TIER_COLORS: Record<number, string> = {
-  1: 'text-green-400',
-  2: 'text-green-300',
-  3: 'text-yellow-400',
-  4: 'text-yellow-300',
-  5: 'text-amber-400',
-  6: 'text-amber-300',
-  7: 'text-red-400',
-  8: 'text-red-300',
+  1: 'text-fg-dim',
+  2: 'text-fg',
+  3: 'text-info/85',
+  4: 'text-info',
+  5: 'text-warning/85',
+  6: 'text-warning',
+  7: 'text-accent/85',
+  8: 'text-accent',
 }
 
 export const TIER_BADGE_COLORS: Record<number, string> = {
-  1: 'bg-green-500/20 text-green-400 border-green-600',
-  2: 'bg-green-500/20 text-green-300 border-green-500',
-  3: 'bg-yellow-500/20 text-yellow-400 border-yellow-600',
-  4: 'bg-yellow-500/20 text-yellow-300 border-yellow-500',
-  5: 'bg-amber-500/20 text-amber-400 border-amber-600',
-  6: 'bg-amber-500/20 text-amber-300 border-amber-500',
-  7: 'bg-red-500/20 text-red-400 border-red-600',
-  8: 'bg-red-500/20 text-red-300 border-red-500',
+  1: 'bg-elevated text-fg-dim border-border-subtle',
+  2: 'bg-elevated text-fg border-border',
+  3: 'bg-info/15 text-info border-info/30',
+  4: 'bg-info/20 text-info border-info/45',
+  5: 'bg-warning/15 text-warning border-warning/30',
+  6: 'bg-warning/20 text-warning border-warning/45',
+  7: 'bg-accent/15 text-accent border-accent/40',
+  8: 'bg-accent/25 text-accent border-accent/60',
 }
 
-// Selected/active pill: dark text on every band. White fails AA on the lighter
-// bands (green-500 3.04:1, amber-500 2.80:1, red-500 3.84:1); slate-900 clears
-// 4.5:1 on all eight (5.03:1 worst case, red-500).
+// Selected/active pill: dark `text-ground` ink on bright semantic bands clears
+// WCAG AA contrast; D uses elevated graphite surface with `text-fg`.
 export const TIER_ACTIVE: Record<number, string> = {
-  1: 'bg-green-500 text-slate-900',
-  2: 'bg-green-400 text-slate-900',
-  3: 'bg-yellow-500 text-slate-900',
-  4: 'bg-yellow-400 text-slate-900',
-  5: 'bg-amber-500 text-slate-900',
-  6: 'bg-amber-400 text-slate-900',
-  7: 'bg-red-500 text-slate-900',
-  8: 'bg-red-400 text-slate-900',
+  1: 'bg-elevated text-fg border border-border',
+  2: 'bg-fg-dim text-ground',
+  3: 'bg-info/85 text-ground',
+  4: 'bg-info text-ground',
+  5: 'bg-warning/85 text-ground',
+  6: 'bg-warning text-ground',
+  7: 'bg-accent/85 text-ground',
+  8: 'bg-accent text-ground',
 }
 
 export const TIER_NAMES: Record<number, string> = {

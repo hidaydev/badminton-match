@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { useNavigate } from '../router'
 import { isPlaceholderName } from '../utils/placeholders'
 import { useListPlayers } from '../queries'
+import { listSessions, getSession } from '../queries/endpoints'
 import { t } from '../../i18n'
 
 function parsePlayerList(raw: string): string[] {
@@ -23,12 +24,12 @@ function parsePlayerList(raw: string): string[] {
 }
 
 import { TIER_LABELS, TIER_BADGE_COLORS, TIER_ACTIVE, TIER_NAMES, TIERS } from '../config/tiers'
-import Icon from '../components/Icon'
+import Icon from '../../components/Icon'
 import { Button, IconButton } from '../../components/Button'
 import { Chip } from '../../components/Chip'
 import { EmptyState } from '../../components/EmptyState'
 import { Card } from '../../components/Card'
-import { Input } from '../../components/Field'
+import { Input, SearchInput } from '../../components/Field'
 
 // Convert canonical tier string (D..A+) to numeric (1..8)
 function tierStringToNumber(tier: string): Tier {
@@ -49,7 +50,7 @@ function GenderToggle({ value, onChange }: { value: Gender; onChange: (g: Gender
   return (
     <div className="flex shrink-0 gap-1">
       {(['M', 'F'] as Gender[]).map((g) => (
-        <Chip key={g} size="sm" selected={value === g} onClick={() => onChange(g)}>
+        <Chip key={g} size="sm" selected={value === g} onClick={() => onChange(g)} className="min-w-8 px-2">
           {g}
         </Chip>
       ))}
@@ -61,9 +62,9 @@ function TierToggle({ value, onChange }: { value: Tier; onChange: (t: Tier) => v
   return (
     // Eight chips do not fit one line at 360 with the name and the remove
     // button, so the group takes its own line below `sm` and wraps there.
-    <div className="flex w-full flex-wrap gap-1 sm:w-auto sm:flex-nowrap">
+    <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap">
       {TIERS.map((t) => (
-        <Chip key={t} size="sm" selected={value === t} onClick={() => onChange(t)}>
+        <Chip key={t} size="sm" selected={value === t} onClick={() => onChange(t)} className="min-w-11">
           {TIER_LABELS[t]}
         </Chip>
       ))}
@@ -96,9 +97,10 @@ function PlayerRow({ player, onRemove, isRegistered, ambiguousMatches }: {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Card padding="sm" radius="xl" className="flex flex-wrap items-center gap-1.5 sm:gap-2 group transition-colors">
+      {/* Player row inside grouped tier hairline card */}
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
         {/* Avatar */}
-        <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-300 shrink-0">
+        <div className="w-7 h-7 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center text-xs font-mono font-bold text-fg-dim shrink-0">
           {player.name[0].toUpperCase()}
         </div>
 
@@ -114,16 +116,17 @@ function PlayerRow({ player, onRemove, isRegistered, ambiguousMatches }: {
             aria-label={t('players.add.name')}
           />
         ) : (
-          <span
+          <button
+            type="button"
             onClick={() => setEditing(true)}
-            className="flex-1 text-white font-medium text-sm cursor-text hover:text-indigo-300 transition-colors"
+            className="min-w-0 flex-1 min-h-11 text-left truncate text-fg font-medium text-sm hover:text-accent transition-colors focus-ring"
           >
             {player.name}
             {isPlaceholderName(player.name) && (
-              <span className="ml-2 text-2xs font-bold text-amber-400/90 bg-amber-900/40 border border-amber-700/50 rounded px-1 py-0.5 label-meta">
+              <span className="ml-2 text-2xs font-mono font-bold text-warning bg-warning/10 border border-warning/30 rounded-lg px-1.5 py-0.5">
                 {t('wizard.players.tbd')}</span>
             )}
-          </span>
+          </button>
         )}
 
         {/* Gender picker */}
@@ -131,7 +134,7 @@ function PlayerRow({ player, onRemove, isRegistered, ambiguousMatches }: {
 
         {/* Tier — read-only badge untuk registered player, picker untuk new player */}
         {isRegistered ? (
-          <span className={`inline-flex items-center justify-center min-w-8 h-8 text-xs font-bold rounded-lg ${TIER_ACTIVE[player.tier]}`}>
+          <span className={`inline-flex items-center justify-center min-w-8 h-8 text-xs font-mono font-bold rounded-lg ${TIER_ACTIVE[player.tier]}`}>
             {TIER_LABELS[player.tier]}
           </span>
         ) : (
@@ -145,13 +148,13 @@ function PlayerRow({ player, onRemove, isRegistered, ambiguousMatches }: {
           onClick={onRemove}
           className="text-fg-dim hover:text-error"
         >
-          ✕
+          <Icon name="close" size={14} />
         </IconButton>
-      </Card>
+      </div>
 
       {ambiguousMatches && ambiguousMatches.length > 0 && (
-        <div className="bg-amber-950/70 border border-amber-600/70 rounded-xl p-2.5 flex flex-col gap-1.5 text-xs ml-1 mr-1">
-          <span className="text-amber-300 font-semibold flex items-center gap-1">
+        <div className="mx-4 mb-3 bg-warning/10 border border-warning/40 rounded-xl p-3 flex flex-col gap-2 text-xs">
+          <span className="text-warning font-semibold flex items-center gap-1">
             {t('legacy.players.ambiguous', { name: player.name, count: ambiguousMatches.length })}</span>
           <div className="flex flex-wrap gap-1.5">
             {ambiguousMatches.map((m) => (
@@ -205,8 +208,8 @@ function AddPlayerRow({ onAdd, onCancel, canonicalPlayers }: {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-center gap-2 bg-slate-900 border border-indigo-600 rounded-xl px-3 py-2">
-      <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 text-xs shrink-0">
+    <form onSubmit={submit} className="flex flex-wrap items-center gap-2 bg-surface border border-accent/60 rounded-xl px-3 py-2.5">
+      <div className="w-7 h-7 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim font-mono text-xs shrink-0">
         ?
       </div>
       {/* Inline add row: the placeholder is the only place a name fits, and the
@@ -228,7 +231,7 @@ function AddPlayerRow({ onAdd, onCancel, canonicalPlayers }: {
         {t('legacy.add')}
       </Button>
       <IconButton label={t('wizard.players.addCancel')} size="sm" onClick={onCancel}>
-        ✕
+        <Icon name="close" size={14} />
       </IconButton>
     </form>
   )
@@ -263,11 +266,11 @@ function BulkImport({ onClose, existingCount, max, canonicalPlayers }: {
   }
 
   return (
-    <div className="bg-elevated border border-border rounded-xl p-4 flex flex-col gap-4">
+    <Card padding="md" radius="xl" className="flex flex-col gap-3 border-border">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-white">{t('wizard.players.bulkTitle')}</span>
+        <span className="text-sm font-semibold text-fg">{t('wizard.players.bulkTitle')}</span>
         <IconButton label={t('players.bulkClose')} size="sm" onClick={onClose}>
-          ✕
+          <Icon name="close" size={14} />
         </IconButton>
       </div>
       <textarea
@@ -275,19 +278,20 @@ function BulkImport({ onClose, existingCount, max, canonicalPlayers }: {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={"1. Rakha ✅\n2. Vina ✅\n3. Fakhri ✅"}
+        aria-label={t('wizard.players.bulkTitle')}
         rows={6}
-        className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white placeholder-slate-500 text-sm font-sans focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent resize-none"
+        className="bg-ground border border-border rounded-xl px-3 py-2.5 text-fg placeholder:text-fg-dim text-sm font-sans focus-ring resize-none"
       />
       {preview.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-slate-400">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-fg-dim">
             {t('legacy.players.detected', { count: preview.length, plural: preview.length > 1 ? 's' : '', extra: overflow > 0 ? ` (${overflow} skipped — limit reached)` : '' })}</span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {preview.map((name) => (
-              <span key={name} className="text-xs bg-slate-700 text-slate-200 px-2 py-0.5 rounded-full">{name}</span>
+              <span key={name} className="text-xs bg-elevated border border-border-subtle text-fg px-2 py-0.5 rounded-lg">{name}</span>
             ))}
           </div>
-          <p className="text-xs text-slate-400 mt-1">{t('legacy.players.importDefaults')}</p>
+          <p className="text-xs text-fg-dim">{t('legacy.players.importDefaults')}</p>
         </div>
       )}
       <div className="flex gap-2">
@@ -301,7 +305,7 @@ function BulkImport({ onClose, existingCount, max, canonicalPlayers }: {
           {t('legacy.cancel')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -310,9 +314,12 @@ export default function PlayersPage() {
   const players = useStore((s) => s.players)
   const session = useStore((s) => s.session)
   const addPlayer = useStore((s) => s.addPlayer)
+  const addPlayers = useStore((s) => s.addPlayers)
   const removePlayer = useStore((s) => s.removePlayer)
   const [showForm, setShowForm] = useState(false)
   const [showBulk, setShowBulk] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [copyingLast, setCopyingLast] = useState(false)
   const navigate = useNavigate()
   // Canonical players for auto-fill — via react-query (sama seperti AdminPlayersPage).
   const { data: canonicalRows } = useListPlayers()
@@ -329,8 +336,46 @@ export default function PlayersPage() {
     return { canonicalPlayers: map, canonicalList: list }
   }, [canonicalRows])
 
+  const selectedNames = useMemo(
+    () => new Set(players.map((p) => p.name.trim().toLowerCase())),
+    [players],
+  )
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return []
+    return canonicalList
+      .filter((c) => !selectedNames.has(c.name.toLowerCase()) && c.name.toLowerCase().includes(q))
+      .slice(0, 6)
+  }, [searchQuery, canonicalList, selectedNames])
+  const quickRegulars = useMemo(
+    () => canonicalList.filter((c) => !selectedNames.has(c.name.toLowerCase())).slice(0, 8),
+    [canonicalList, selectedNames],
+  )
+
   const required = session.playerCount
   const isComplete = players.length === required
+
+  async function handleCopyLastSession() {
+    if (copyingLast || players.length >= required) return
+    setCopyingLast(true)
+    try {
+      const { items } = await listSessions({ limit: 1 })
+      const latest = items[0]
+      if (!latest) return
+      const snap = await getSession(latest.id)
+      if (!snap || snap.players.length === 0) return
+      const remaining = required - players.length
+      const toAdd = snap.players
+        .filter((p) => !selectedNames.has(p.name.trim().toLowerCase()))
+        .slice(0, remaining)
+        .map((p) => ({ name: p.name, gender: p.gender, tier: p.tier }))
+      if (toAdd.length > 0) addPlayers(toAdd)
+    } catch {
+      // Ignore network errors silently; user can still add players manually.
+    } finally {
+      setCopyingLast(false)
+    }
+  }
 
   function findAmbiguousMatches(name: string, isRegistered: boolean) {
     if (isRegistered) return []
@@ -355,60 +400,90 @@ export default function PlayersPage() {
   }))
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-bold text-fg sm:text-xl mb-0.5">{t('nav.players')}</h1>
-          <p className="text-slate-400 text-sm">{t('legacy.players.listHint')}</p>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('nav.players')}</h1>
+          <p className="text-fg-dim text-sm">{t('legacy.players.listHint')}</p>
         </div>
-        <span className={`text-sm font-semibold px-3 py-1 rounded-full border ${
+        <span className={`text-xs font-mono font-semibold px-2.5 py-1 rounded-full border tabular-nums shrink-0 ${
           isComplete
-            ? 'text-emerald-400 border-emerald-700 bg-emerald-900/30'
+            ? 'text-success border-success/40 bg-success/10'
             : players.length > required
-            ? 'text-red-400 border-red-700 bg-red-900/30'
-            : 'text-slate-300 border-slate-700 bg-slate-800'
+            ? 'text-error border-error/40 bg-error/10'
+            : 'text-fg-dim border-border bg-elevated'
         }`}>
           {players.length}/{required}
         </span>
       </div>
 
-      {/* Bulk import panel */}
-      {showBulk && (
-        <BulkImport onClose={() => setShowBulk(false)} existingCount={players.length} max={required} canonicalPlayers={canonicalPlayers} />
-      )}
+      {/* FigCraft 05.2: Live Club Search + Quick-Add Regulars + Copy Last Session */}
+      {canonicalList.length > 0 && players.length < required && (
+        <div className="flex flex-col gap-2.5">
+          <SearchInput
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('wizard.players.searchPlaceholder')}
+            aria-label={t('wizard.players.searchPlaceholder')}
+            className="text-sm"
+          />
 
-      {/* Player list grouped by tier */}
-      {players.length > 0 && (
-        <div className="flex flex-col gap-4">
-          {tierGroups.map(({ tier, players: group }) =>
-            group.length === 0 ? null : (
-              <div key={tier}>
-                <div className="flex items-center gap-2 mb-2">
-                  <TierBadge tier={tier} />
-                  <span className="text-xs text-slate-400">{TIER_NAMES[tier]}</span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  {group.map((player) => {
-                    const isReg = canonicalPlayers.has(player.name.toLowerCase())
-                    const amb = findAmbiguousMatches(player.name, isReg)
-                    return (
-                      <PlayerRow 
-                        key={player.id} 
-                        player={player} 
-                        onRemove={() => removePlayer(player.id)}
-                        isRegistered={isReg}
-                        ambiguousMatches={amb}
-                      />
-                    )
-                  })}
-                </div>
+          {searchResults.length > 0 && (
+            <Card variant="flush" radius="xl">
+              <div className="divide-y divide-border-subtle">
+                {searchResults.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => {
+                      addPlayer({ name: c.name, gender: c.gender, tier: c.tier })
+                      setSearchQuery('')
+                    }}
+                    className="w-full min-h-11 flex items-center justify-between gap-2 px-3.5 py-2 text-left hover:bg-elevated/60 transition-colors focus-ring"
+                  >
+                    <span className="text-sm font-medium text-fg truncate">{c.name}</span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className="text-2xs font-mono text-fg-dim">
+                        {TIER_LABELS[c.tier]} · {c.gender}
+                      </span>
+                      <Icon name="plus" size={14} className="text-accent" />
+                    </span>
+                  </button>
+                ))}
               </div>
-            )
+            </Card>
+          )}
+
+          {searchQuery.trim() === '' && quickRegulars.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="text-xs font-medium text-fg-dim">{t('wizard.players.recentRegulars')}</span>
+                <button
+                  type="button"
+                  disabled={copyingLast}
+                  onClick={() => { void handleCopyLastSession() }}
+                  className="text-2xs font-semibold text-accent hover:underline disabled-dim hit44"
+                >
+                  {copyingLast ? t('common.loading') : t('wizard.players.copyLast')}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {quickRegulars.map((c) => (
+                  <Chip
+                    key={c.name}
+                    size="sm"
+                    onClick={() => addPlayer({ name: c.name, gender: c.gender, tier: c.tier })}
+                  >
+                    {`+ ${c.name}`}
+                  </Chip>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}
 
-      {/* Add row */}
+      {/* Quick-add actions sit ABOVE the roster so hosts never scroll past 27+ players */}
       {showForm ? (
         <AddPlayerRow onAdd={handleAdd} onCancel={() => setShowForm(false)} canonicalPlayers={canonicalPlayers} />
       ) : (
@@ -429,24 +504,66 @@ export default function PlayersPage() {
             {t('legacy.players.addTbd')}</Button>
           <Button
             variant="dashed"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap"
             disabled={players.length >= required}
             onClick={() => setShowBulk((v) => !v)}
             title={t('players.bulkHint')}
           >
-            <Icon name="list" size={14} /> {' '}{t('legacy.players.bulk')}</Button>
+            <Icon name="list" size={14} />{t('legacy.players.bulk')}</Button>
+        </div>
+      )}
+
+      {/* Bulk import panel */}
+      {showBulk && (
+        <BulkImport onClose={() => setShowBulk(false)} existingCount={players.length} max={required} canonicalPlayers={canonicalPlayers} />
+      )}
+
+      {/* Player list grouped by tier — one clean hairline Card per tier */}
+      {players.length > 0 && (
+        <div className="flex flex-col gap-4">
+          {tierGroups.map(({ tier, players: group }) =>
+            group.length === 0 ? null : (
+              <section key={tier} className="flex flex-col gap-2">
+                <div className="flex items-center gap-2 px-1">
+                  <TierBadge tier={tier} />
+                  <span className="text-xs font-medium text-fg-dim">{TIER_NAMES[tier]}</span>
+                  <span className="text-2xs font-mono text-fg-dim ml-auto tabular-nums">{group.length}</span>
+                </div>
+                <Card variant="flush" radius="xl">
+                  <div className="divide-y divide-border-subtle">
+                    {group.map((player) => {
+                      const isReg = canonicalPlayers.has(player.name.toLowerCase())
+                      const amb = findAmbiguousMatches(player.name, isReg)
+                      return (
+                        <PlayerRow
+                          key={player.id}
+                          player={player}
+                          onRemove={() => removePlayer(player.id)}
+                          isRegistered={isReg}
+                          ambiguousMatches={amb}
+                        />
+                      )
+                    })}
+                  </div>
+                </Card>
+              </section>
+            )
+          )}
         </div>
       )}
 
       {players.length === 0 && !showForm && !showBulk && (
-        <EmptyState
-          title={t('wizard.players.empty', { required })}
-          icon={<Icon name="history" size={40} />}
-        />
+        <Card radius="xl">
+          <EmptyState
+            title={t('wizard.players.empty', { required })}
+            icon={<Icon name="history" size={40} />}
+          />
+        </Card>
       )}
 
       {/* Progress hint */}
       {players.length > 0 && !isComplete && (
-        <p className="text-xs text-center text-slate-400">
+        <p className="text-xs font-mono tabular-nums text-center text-fg-dim">
           {players.length < required
             ? `${required - players.length} more player${required - players.length > 1 ? 's' : ''} needed`
             : `${players.length - required} too many — remove ${players.length - required} to match session`}
@@ -454,14 +571,14 @@ export default function PlayersPage() {
       )}
 
       <Button
-        className="mt-2 w-full"
+        className="w-full"
         disabled={!isComplete || !session.locked || hasAmbiguous}
         onClick={() => navigate('/session/constraints')}
       >
         {!session.locked
           ? 'Go to Setup to start session'
           : hasAmbiguous
-          ? 'Select official player for ambiguous names ⚠️'
+          ? t('wizard.players.ambiguous')
           : isComplete
           ? 'Next: Constraints →'
           : `Add players (${players.length}/${required})`}

@@ -23,7 +23,7 @@ describe('CollapsiblePanel', () => {
     )
 
     const details = container.querySelector('details')
-    expect(details).toHaveClass('rounded-2xl', 'border', 'border-border-subtle', 'bg-surface', 'p-4', 'mt-8')
+    expect(details).toHaveClass('rounded-xl', 'border', 'border-border-subtle', 'bg-surface', 'mt-8')
     expect(details).toHaveAttribute('id', 'panel')
     expect(details).toHaveAttribute('open')
   })

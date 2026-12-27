@@ -18,9 +18,10 @@ import { buildPublishableSessionSnapshot } from '../utils/sessionSnapshot'
 import { communityHref } from '../../routes.manifest'
 import { t } from '../../i18n'
 import ResolvePlayersModal from './ResolvePlayersModal'
+import { ErrorText } from '../../components/ErrorText'
 import { Overlay } from '../../components/Overlay'
 import { findUnresolvedPlayers } from '../utils/resolvePlayers'
-import Icon from './Icon'
+import Icon from '../../components/Icon'
 
 export default function ShareButton() {
   const session = useStore((s) => s.session)
@@ -177,9 +178,13 @@ export default function ShareButton() {
   return (
     <>
       {error && (
-        <div className="max-w-sm rounded-xl border border-red-700 bg-red-950/80 px-3 py-2 text-xs text-red-200">
+        <ErrorText
+          as="div"
+          inherit
+          className="max-w-sm rounded-xl border border-error/40 bg-error/10 px-3 py-2 text-xs text-error"
+        >
           {error}
-        </div>
+        </ErrorText>
       )}
       <ResolvePlayersModal
         open={resolveOpen}
@@ -195,16 +200,18 @@ export default function ShareButton() {
           title={t('legacy.title.publishSession')}
           description={t('legacy.publishSessionHint')}
           footer={
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
+                type="button"
                 onClick={() => setConfirming(false)}
-                className="flex-1 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors hit44"
+                className="min-h-11 rounded-xl border border-border bg-elevated text-sm font-medium text-fg hover:bg-surface transition-colors hit44 focus-ring"
               >
                 {t('legacy.cancel')}
               </button>
               <button
+                type="button"
                 onClick={handleShareClick}
-                className="flex-1 py-2 rounded-xl text-sm font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition-colors hit44"
+                className="min-h-11 rounded-xl text-sm font-semibold bg-accent hover:brightness-105 text-ground transition-[filter] hit44 focus-ring"
               >
                 {t('legacy.publishShare')}
               </button>
@@ -212,43 +219,53 @@ export default function ShareButton() {
           }
         >
           <div className="flex flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 text-slate-400">
-              <span className="text-emerald-400">✓</span> {' '}{t('legacy.share.playedBullet')}</div>
-            <div className="flex items-center gap-2 text-slate-400">
-              <span className="text-emerald-400">✓</span> {' '}{t('legacy.share.scoresBullet')}</div>
-            <div className="flex items-center gap-2 text-slate-400">
-              <span className="text-red-400">✕</span> {' '}{t('legacy.share.regenerateBullet')}</div>
+            <div className="flex items-center gap-2 text-fg-dim">
+              <Icon name="check" size={14} className="text-success shrink-0" />
+              <span>{t('legacy.share.playedBullet')}</span>
+            </div>
+            <div className="flex items-center gap-2 text-fg-dim">
+              <Icon name="check" size={14} className="text-success shrink-0" />
+              <span>{t('legacy.share.scoresBullet')}</span>
+            </div>
+            <div className="flex items-center gap-2 text-fg-dim">
+              <Icon name="close" size={14} className="text-error shrink-0" />
+              <span>{t('legacy.share.regenerateBullet')}</span>
+            </div>
           </div>
         </Overlay>
       )}
 
       {/* Inline share URL (after publish) */}
       {shareUrl ? (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-elevated border border-border">
-          <span className="text-xs text-slate-400 truncate max-w-50">{shareUrl}</span>
+        <div className="flex w-full sm:w-auto items-center gap-1 px-3 rounded-xl bg-elevated border border-border">
+          <span className="text-xs font-mono text-fg-dim truncate min-w-0 flex-1 sm:max-w-50">{shareUrl}</span>
           {canNativeShare && (
             <button
+              type="button"
               onClick={handleNativeShare}
-              className="text-xs font-semibold shrink-0 text-indigo-400 hover:text-white transition-colors hit44"
+              className="inline-flex min-h-11 items-center px-2.5 text-xs font-semibold shrink-0 text-accent hover:underline transition-colors focus-ring rounded-lg"
             >
-              {t('legacy.share.shareCta')}</button>
+              {t('legacy.share.shareCta')}
+            </button>
           )}
           <button
+            type="button"
             onClick={handleCopy}
-            className={`hit44 text-xs font-semibold shrink-0 transition-colors ${copied ? 'text-emerald-400' : 'text-indigo-400 hover:text-white'}`}
+            className={`inline-flex min-h-11 items-center px-2.5 text-xs font-semibold shrink-0 transition-colors focus-ring rounded-lg ${copied ? 'text-success' : 'text-accent hover:underline'}`}
           >
-            {copied ? '✓ Copied!' : 'Copy'}
+            {copied ? t('legacy.share.copied') : t('legacy.share.copy')}
           </button>
         </div>
       ) : (
         <button
+          type="button"
           onClick={() => setConfirming(true)}
           disabled={publishing}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-900/50 hover:bg-indigo-800 border border-indigo-700 text-indigo-300 hover:text-white transition-colors disabled-dim hit44"
+          className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-xl text-xs font-semibold bg-accent hover:brightness-105 text-ground transition-[filter] disabled-dim hit44 focus-ring"
         >
-          {publishing ? 'Publishing…' : error ? '✕ Save conflict — retry?' : (
+          {publishing ? t('common.loading') : error ? t('legacy.share.retry') : (
             <>
-              <Icon name="share" size={12} />
+              <Icon name="share" size={14} />
               {t('legacy.share')}
             </>
           )}
@@ -260,7 +277,7 @@ export default function ShareButton() {
             activeCommunitySlug(),
             `/s/${encodeURIComponent(publishedSessionId)}`,
           )}
-          className="inline-flex items-center text-xs font-bold shrink-0 rounded-lg bg-emerald-400 hover:bg-emerald-300 px-2.5 py-1.5 text-slate-950 transition-colors"
+          className="inline-flex items-center justify-center min-h-11 text-xs font-semibold shrink-0 rounded-xl bg-success hover:brightness-105 px-3.5 text-ground transition-[filter]"
         >
           {t('wizard.generate.play')}
         </a>

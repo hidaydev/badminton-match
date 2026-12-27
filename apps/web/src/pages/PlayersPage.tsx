@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMembership } from '../community/membership'
 import { t } from '../i18n'
@@ -8,16 +8,22 @@ import { usePlayers } from '../players/hooks'
 import { describePlayerError, parseAliases } from '../players/text'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
+import { Chip } from '../components/Chip'
 import { CollapsiblePanel } from '../components/CollapsiblePanel'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorText } from '../components/ErrorText'
-import { Field, Input, Select } from '../components/Field'
+import { Field, Input, SearchInput, Select } from '../components/Field'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
+import { PaginationBar } from '../components/PaginationBar'
+import Icon from '../components/Icon'
+import { TierBadge } from '../components/TierBadge'
 
 /** A search fires after this pause, so typing a name is one request. */
 const SEARCH_DEBOUNCE_MS = 300
+/** Divides `PLAYER_PAGE` (50) evenly into 2 client pages per server cursor fetch. */
+const PLAYERS_PER_PAGE = 25
 
 export default function PlayersPage() {
   const { slug = '' } = useParams<{ slug: string }>()
@@ -30,23 +36,21 @@ export default function PlayersPage() {
   const query = searchParams.get('q') ?? ''
   const [draft, setDraft] = useState(query)
   const [draftOf, setDraftOf] = useState(query)
+  const [claimFilter, setClaimFilter] = useState<'all' | 'claimed' | 'unclaimed'>('all')
+  const [page, setPage] = useState(0)
+  const [pendingNext, setPendingNext] = useState(false)
 
-  // The empty state offers "Add player" and points at this panel. A `details`
-  // element is not opened by an anchor, so the link opens it itself; the panel
-  // stays uncontrolled so the summary keeps toggling with no state to sync.
   const addPanel = useRef<HTMLDetailsElement>(null)
+  const listTopRef = useRef<HTMLDivElement>(null)
+  const searchId = useId()
 
-  // The URL is the source of truth: when it changes from the outside (back
-  // button, a Find press), the box follows. Adjusting state during render is
-  // the documented way to reset from a prop without an effect.
   if (draftOf !== query) {
     setDraftOf(query)
     setDraft(query)
+    setPage(0)
+    setPendingNext(false)
   }
 
-  // Typing searches on its own, after a pause long enough that a fast typist
-  // does not issue a request per keystroke. The Find button stays for a search
-  // the moment it is typed.
   useEffect(() => {
     const next = draft.trim()
     if (next === query) return
@@ -60,6 +64,60 @@ export default function PlayersPage() {
     slug === '' ? null : slug,
     query,
   )
+
+  const filteredItems = items === null
+    ? null
+    : claimFilter === 'all'
+      ? items
+      : items.filter((p) => (claimFilter === 'claimed' ? p.userId !== null : p.userId === null))
+  const claimedCount = items ? items.filter((p) => p.userId !== null).length : 0
+  const unclaimedCount = items ? items.length - claimedCount : 0
+  const totalLoaded = filteredItems?.length ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalLoaded / PLAYERS_PER_PAGE))
+  const safePage = Math.min(page, totalPages - 1)
+
+  // When Next triggered a server cursor fetch, advance as soon as the new page arrives,
+  // or clear the pending flag if the cursor ran out or errored.
+  if (pendingNext) {
+    if (error !== null || (!loadingMore && !hasMore)) {
+      setPendingNext(false)
+    } else if (!loadingMore && safePage < totalPages - 1) {
+      setPendingNext(false)
+      setPage(safePage + 1)
+    }
+  }
+
+  const selectClaimFilter = (next: 'all' | 'claimed' | 'unclaimed') => {
+    setClaimFilter(next)
+    setPage(0)
+    setPendingNext(false)
+  }
+
+  const pageItems = filteredItems === null
+    ? null
+    : filteredItems.slice(safePage * PLAYERS_PER_PAGE, (safePage + 1) * PLAYERS_PER_PAGE)
+
+  const scrollListTop = () => {
+    if (typeof listTopRef.current?.scrollIntoView === 'function') {
+      listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
+
+  const handlePrev = () => {
+    setPendingNext(false)
+    setPage(Math.max(0, safePage - 1))
+    scrollListTop()
+  }
+
+  const handleNext = () => {
+    if (safePage < totalPages - 1) {
+      setPage(safePage + 1)
+      scrollListTop()
+    } else if (hasMore && !loadingMore) {
+      setPendingNext(true)
+      loadMore()
+    }
+  }
 
   const [name, setName] = useState('')
   const [gender, setGender] = useState<'M' | 'F'>('M')
@@ -88,120 +146,51 @@ export default function PlayersPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-3xl">
+    <section className="flex flex-col gap-4">
       <PageHeader title={t('players.title')} subtitle={t('players.subtitle')} />
 
+      {/* Search bar + claim filter chips (FigCraft 04.4) */}
       <form
-        className="mt-4 flex items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault()
           const next = draft.trim()
           setSearchParams(next === '' ? {} : { q: next }, { replace: true })
         }}
       >
-        <Field label={t('players.search')} className="min-w-0 flex-1">
-          <Input
-            type="search"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={t('players.search.placeholder')}
-          />
-        </Field>
-        <Button type="submit" variant="secondary">
-          {t('players.search.action')}
-        </Button>
+        <label htmlFor={searchId} className="sr-only">
+          {t('players.search')}
+        </label>
+        <SearchInput
+          id={searchId}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={t('players.search.placeholder')}
+        />
       </form>
 
-      {loading && <LoadingState label={t('app.loading')} rows={1} />}
-      {error !== null && (
-        <ErrorText className="mt-4">{t('players.error.load')}</ErrorText>
-      )}
-      {items !== null && items.length === 0 && (
-        <EmptyState
-          className="mt-4 border border-border-subtle bg-surface"
-          title={t('players.empty')}
-          description={
-            query !== '' || canManage
-              ? query === ''
-                ? t('players.empty.hint')
-                : t('players.empty.hintQuery', { query })
-              : undefined
-          }
-          action={
-            query !== '' ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setDraft('')
-                  setSearchParams({}, { replace: true })
-                }}
-              >
-                {t('players.empty.clear')}
-              </Button>
-            ) : canManage ? (
-              <Button
-                onClick={() => {
-                  if (addPanel.current !== null) {
-                    addPanel.current.open = true
-                    if (typeof addPanel.current.scrollIntoView === 'function') {
-                      addPanel.current.scrollIntoView()
-                    }
-                  }
-                }}
-              >
-                {t('players.add')}
-              </Button>
-            ) : undefined
-          }
-        />
-      )}
-
       {items !== null && items.length > 0 && (
-        <ul className="mt-4 space-y-3">
-          {items.map((player) => (
-            <li key={player.id}>
-              <Card
-                as={Link}
-                to={`/c/${encodeURIComponent(slug)}/players/${encodeURIComponent(player.id)}`}
-                radius="xl"
-                padding="sm"
-                className="flex min-h-11 items-center justify-between gap-3 hover:bg-elevated focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-fg">
-                    {player.name}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-fg-dim">
-                    {player.tier ?? t('players.tier.none')}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs text-fg-dim">
-                  {player.userId === null
-                    ? t('players.unclaimed')
-                    : t('players.claimed')}
-                </span>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Chip size="sm" variant="pill" selected={claimFilter === 'all'} onClick={() => selectClaimFilter('all')}>
+            <span>{t('players.filter.all')}</span>
+            <span className="font-mono text-2xs opacity-75 tabular-nums">{items.length}</span>
+          </Chip>
+          <Chip size="sm" variant="pill" selected={claimFilter === 'claimed'} onClick={() => selectClaimFilter('claimed')}>
+            <span>{t('players.filter.claimed')}</span>
+            <span className="font-mono text-2xs opacity-75 tabular-nums">{claimedCount}</span>
+          </Chip>
+          <Chip size="sm" variant="pill" selected={claimFilter === 'unclaimed'} onClick={() => selectClaimFilter('unclaimed')}>
+            <span>{t('players.filter.unclaimed')}</span>
+            <span className="font-mono text-2xs opacity-75 tabular-nums">{unclaimedCount}</span>
+          </Chip>
+        </div>
       )}
 
-      {hasMore && (
-        <Button
-          variant="secondary"
-          className="mt-3"
-          disabled={loadingMore}
-          onClick={loadMore}
-        >
-          {loadingMore ? t('players.loadingMore') : t('players.loadMore')}
-        </Button>
-      )}
-
+      {/* Add player — placed ABOVE the roster so admins never scroll past 169 rows */}
       {canManage && (
         <CollapsiblePanel
           ref={addPanel}
           id="players-add"
-          className="mt-8 scroll-mt-20"
+          className="scroll-mt-20"
           title={t('players.add')}
         >
           <form
@@ -211,9 +200,9 @@ export default function PlayersPage() {
             }}
           >
             {formError !== null && (
-              <ErrorText className="mt-2">{formError}</ErrorText>
+              <ErrorText className="mb-2">{formError}</ErrorText>
             )}
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('players.add.name')}>
                 <Input
                   value={name}
@@ -256,11 +245,138 @@ export default function PlayersPage() {
               type="submit"
               className="mt-3"
               disabled={busy || name.trim() === ''}
+              loading={busy}
             >
               {t('players.add.submit')}
             </Button>
           </form>
         </CollapsiblePanel>
+      )}
+
+      {loading && <LoadingState label={t('app.loading')} rows={1} />}
+      {error !== null && (
+        <div className="flex items-center gap-3">
+          <ErrorText>{t('players.error.load')}</ErrorText>
+          <Button variant="ghost" size="sm" onClick={reload}>
+            {t('legacy.retry')}
+          </Button>
+        </div>
+      )}
+      {filteredItems !== null && filteredItems.length === 0 && (
+        <Card radius="xl">
+          {items !== null && items.length === 0 ? (
+            <EmptyState
+              title={t('players.empty')}
+              description={
+                query !== '' || canManage
+                  ? query === ''
+                    ? t('players.empty.hint')
+                    : t('players.empty.hintQuery', { query })
+                  : undefined
+              }
+              action={
+                query !== '' ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setDraft('')
+                      setSearchParams({}, { replace: true })
+                    }}
+                  >
+                    {t('players.empty.clear')}
+                  </Button>
+                ) : canManage ? (
+                  <Button
+                    onClick={() => {
+                      if (addPanel.current !== null) {
+                        addPanel.current.open = true
+                        if (typeof addPanel.current.scrollIntoView === 'function') {
+                          addPanel.current.scrollIntoView()
+                        }
+                      }
+                    }}
+                  >
+                    {t('players.add')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <EmptyState
+              title={t('players.empty.filter')}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {hasMore && (
+                    <Button
+                      variant="secondary"
+                      disabled={loadingMore}
+                      loading={loadingMore}
+                      onClick={loadMore}
+                    >
+                      {loadingMore ? t('players.loadingMore') : t('players.loadMore')}
+                    </Button>
+                  )}
+                  <Button variant="secondary" onClick={() => selectClaimFilter('all')}>
+                    {t('players.filter.showAll')}
+                  </Button>
+                </div>
+              }
+            />
+          )}
+        </Card>
+      )}
+
+      {pageItems !== null && pageItems.length > 0 && (
+        <div ref={listTopRef} className="flex flex-col gap-3 scroll-mt-20">
+          <Card variant="flush" radius="xl">
+            <ul className="divide-y divide-border-subtle">
+              {pageItems.map((player) => (
+                <li key={player.id}>
+                  <Link
+                    to={`/c/${encodeURIComponent(slug)}/players/${encodeURIComponent(player.id)}`}
+                    className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
+                  >
+                    <span className="min-w-0 flex flex-col gap-0.5">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="truncate text-sm font-medium text-fg">
+                          {player.name}
+                        </span>
+                        {player.tier && <TierBadge tier={player.tier} size="sm" />}
+                      </span>
+                      {player.aliases && player.aliases.length > 0 && (
+                        <span className="truncate text-2xs text-fg-dim">
+                          {player.aliases.join(', ')}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 flex items-center gap-2">
+                      <span className={`rounded-lg px-2 py-0.5 text-2xs font-medium ${
+                        player.userId === null
+                          ? 'bg-elevated text-fg-dim'
+                          : 'bg-success/15 text-success'
+                      }`}>
+                        {player.userId === null
+                          ? t('players.unclaimed')
+                          : t('players.claimed')}
+                      </span>
+                      <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <PaginationBar
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={totalLoaded}
+            hasMore={hasMore}
+            loadingMore={loadingMore}
+            onPrev={handlePrev}
+            onNext={handleNext}
+          />
+        </div>
       )}
     </section>
   )

@@ -15,8 +15,9 @@ import { todayLocal } from '../utils/time'
 import { Overlay } from '../../components/Overlay'
 import { Spinner } from '../../components/Spinner'
 import { FileInput, Input } from '../../components/Field'
-import { IconButton } from '../../components/Button'
+import { Button, IconButton } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { ErrorText } from '../../components/ErrorText'
 import Icon from '../../components/Icon'
 import { t } from '../../i18n'
 import { recallPosterPhoto, rememberPosterPhoto } from '../store/posterPhoto'
@@ -56,8 +57,16 @@ export default function InstagramPostPage() {
   const drawing = fontReady && overlaysReady
 
   const parsedDate = useMemo(() => {
-    const [year, month, day] = dateValue.split('-')
-    return { day: String(parseInt(day)), month: MONTHS[parseInt(month) - 1], year }
+    const parseIso = (iso: string) => {
+      const [year, monthStr, dayStr] = iso.split('-')
+      const dayNum = parseInt(dayStr ?? '', 10)
+      const monthNum = parseInt(monthStr ?? '', 10)
+      if (!year || Number.isNaN(dayNum) || Number.isNaN(monthNum) || monthNum < 1 || monthNum > 12) {
+        return null
+      }
+      return { day: String(dayNum), month: MONTHS[monthNum - 1], year }
+    }
+    return parseIso(dateValue) ?? parseIso(todayLocal()) ?? { day: '1', month: MONTHS[0], year: '2026' }
   }, [dateValue])
 
   // Wait for browser to finish loading the @font-face fonts declared in index.html
@@ -242,7 +251,7 @@ export default function InstagramPostPage() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [sessionQuery, setSessionQuery] = useState('')
   // The picker lists the latest sessions as soon as it opens; typing narrows them.
-  const { data: sessions, isLoading: sessionsLoading } = useListSessions({
+  const { data: sessions, isLoading: sessionsLoading, isError: sessionsError, refetch: refetchSessions } = useListSessions({
     q: sessionQuery.trim() || undefined,
     enabled: sheetScreen === 'session-picker',
   })
@@ -418,44 +427,39 @@ export default function InstagramPostPage() {
   }, [userPhoto, overlays, dateValue, triggerDownload, closeSheet, setExportError])
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-4">
       {(exportError || overlayError) && (
-        <div className="mx-1 mt-2 rounded-xl border border-red-700 bg-red-950/80 px-3 py-2 text-xs text-red-200 flex items-center justify-between gap-2">
-          <span>{exportError || overlayError}</span>
+        <div className="rounded-xl border border-error/40 bg-error/10 px-3.5 py-2.5 text-xs text-error flex items-center justify-between gap-2">
+          <ErrorText inherit as="span">{exportError || overlayError}</ErrorText>
           <IconButton
             label={t('instagram.dismissError')}
             size="sm"
             onClick={() => { setExportError(null); setOverlayError(null) }}
-            className="shrink-0 text-red-400 hover:text-red-200"
+            className="shrink-0 text-error hover:text-fg"
           >
-            ✕
+            <Icon name="close" size={14} />
           </IconButton>
         </div>
       )}
-      {/* Compact header — back ditangani HomeLayout (global) */}
-      <div className="flex items-center gap-3 px-1 pt-4 pb-3">
-        <div>
-          <p
-            className="text-meta font-sans text-slate-400 uppercase"
-            style={{ letterSpacing: '0.2em' }}
-          >
-            {t('legacy.create')}
-          </p>
-          <h1 className="text-lg font-bold text-yellow-400 tracking-tight leading-none">{t('home.card.post')}</h1>
+
+      {/* FigCraft 06.7: Compact Studio Header + Date Picker */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold text-fg tracking-tight leading-tight sm:text-xl">
+            {t('home.card.post')}
+          </h1>
         </div>
         <Input
           type="date"
           aria-label={t('instagram.postDate')}
           value={dateValue}
           onChange={e => setDateValue(e.target.value)}
-          className="ml-auto w-auto px-3 font-semibold"
+          className="w-auto px-3 font-mono text-xs font-semibold tabular-nums"
         />
       </div>
 
-      {/* Canvas — full width, no side padding. The layout's content box is
-          `px-3`, so cancelling four units left the poster 8px wider than the
-          viewport: a horizontal scroll and the left edge cropped. */}
-      <div className="relative -mx-3">
+      {/* Framed 4:5 Canvas Preview */}
+      <div className="relative w-full overflow-hidden rounded-xl border border-border bg-surface">
         <canvas
           ref={canvasRef}
           width={TEMPLATE.width}
@@ -470,8 +474,6 @@ export default function InstagramPostPage() {
         />
 
         {!drawing && (
-          // Absolute, so the poster keeps its box and the page does not jump
-          // when the drawing lands.
           <div className="absolute inset-0 flex items-start justify-center pt-6">
             <LoadingState label={t('app.loading')} rows={2} />
           </div>
@@ -480,38 +482,42 @@ export default function InstagramPostPage() {
         {/* Upload prompt overlay when no photo */}
         {!userPhoto && (
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/60 active:bg-slate-900/70 transition-colors min-h-11"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ground/70 hover:bg-ground/60 transition-colors min-h-11 focus-ring"
           >
-            <div className="w-16 h-16 rounded-full bg-slate-800 border-2 border-dashed border-slate-600 flex items-center justify-center text-2xl">
-              📷
+            <div className="w-14 h-14 rounded-2xl bg-elevated border border-dashed border-border flex items-center justify-center text-fg-dim">
+              <Icon name="camera" size={24} />
             </div>
-            <span className="text-sm font-semibold text-slate-300">{t('legacy.instagram.upload')}</span>
+            <span className="text-sm font-medium text-fg">{t('legacy.instagram.upload')}</span>
           </button>
         )}
 
-
-        {/* Swap + Download buttons — top right corner when photo uploaded */}
+        {/* Replace photo action in corner once photo uploaded */}
         {userPhoto && (
-          <div className="absolute top-3 right-3 flex gap-2">
+          <div className="absolute top-3 right-3">
             <IconButton
               label={t('instagram.replacePhoto')}
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-full bg-black/50 text-white hover:bg-black/70"
+              className="rounded-xl bg-ground/80 border border-border text-fg hover:bg-elevated"
             >
-              <Icon name="rotate" size={17} stroke="white" />
-            </IconButton>
-            <IconButton
-              label={t('instagram.download')}
-              onClick={() => setShowDownloadSheet(true)}
-              className="rounded-full bg-yellow-400 text-black hover:bg-yellow-300"
-            >
-              <Icon name="download-tray" size={17} stroke="black" />
+              <Icon name="rotate" size={16} />
             </IconButton>
           </div>
         )}
       </div>
 
+      {/* Full-width Export CTA below preview when photo is uploaded */}
+      {userPhoto && (
+        <Button
+          aria-label={t('instagram.download')}
+          onClick={() => setShowDownloadSheet(true)}
+          className="w-full inline-flex items-center justify-center gap-2"
+        >
+          <Icon name="download-tray" size={16} />
+          {t('instagram.exportCta')}
+        </Button>
+      )}
 
       <FileInput
         ref={fileInputRef}
@@ -519,100 +525,100 @@ export default function InstagramPostPage() {
         onChange={handleFileChange}
       />
 
-      {/* Download format bottom sheet */}
+      {/* Download format bottom sheet — fixed dark-surface contrast */}
       {showDownloadSheet && (
         <Overlay
           onClose={closeSheet}
-          title={sheetScreen === 'formats' ? t('instagram.sheet.downloadAs') : t('instagram.sheet.pickSession')}
-          labelledBy="instagram-sheet-title"
-          focusKey={sheetScreen}
-        >
-          {sheetScreen === 'formats' && (
-            <>
-              <h2 id="instagram-sheet-title" className="text-xs font-sans text-slate-400 tracking-widest uppercase mb-4 pt-4">{t('instagram.sheet.downloadAs')}</h2>
-              <div className="grid grid-cols-2 gap-3">
-                {/* Photo Post */}
-                <Card
-                  as="button"
-                  variant="interactive"
-                  onClick={handleDownloadPost}
-                  className="flex flex-col items-center gap-3 p-4"
-                >
-                  <div className="w-12 h-15 rounded-lg bg-slate-700 border border-slate-600" />
-                  <div className="text-center">
-                    <p className="text-sm font-bold text-white">{t('legacy.instagram.post')}</p>
-                    <p className="text-2xs text-slate-400">{POST_WIDTH} × {POST_HEIGHT}</p>
-                  </div>
-                </Card>
-
-                {/* Photo Story */}
-                <Card
-                  as="button"
-                  variant="interactive"
-                  onClick={handleDownloadStory}
-                  className="flex flex-col items-center gap-3 p-4"
-                >
-                  <div className="w-12 h-15 rounded-lg bg-yellow-300 border border-yellow-500 flex items-center justify-center">
-                    <div className="w-7 h-7 rounded bg-yellow-500/40" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-bold text-black">{t('legacy.instagram.story')}</p>
-                    <p className="text-2xs text-yellow-800">{STORY_WIDTH} × {STORY_HEIGHT}</p>
-                  </div>
-                </Card>
-
-                {/* Standing Post */}
-                <Card
-                  as="button"
-                  variant="interactive"
-                  onClick={() => { setPendingStandingMode('post'); setSheetScreen('session-picker') }}
-                  className="flex flex-col items-center gap-3 p-4"
-                >
-                  <div className="w-12 h-15 rounded-lg bg-slate-700 border border-slate-600 flex items-center justify-center">
-                    <Icon name="tournament" size={20} />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-bold text-white">{t('legacy.instagram.leaderboardPost')}</p>
-                    <p className="text-2xs text-slate-400">{POST_WIDTH} × {POST_HEIGHT}</p>
-                  </div>
-                </Card>
-
-                {/* Standing Story */}
-                <Card
-                  as="button"
-                  variant="interactive"
-                  onClick={() => { setPendingStandingMode('story'); setSheetScreen('session-picker') }}
-                  className="flex flex-col items-center gap-3 p-4"
-                >
-                  <div className="w-12 h-15 rounded-lg bg-yellow-300 border border-yellow-500 flex items-center justify-center">
-                    <Icon name="tournament" size={20} />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-bold text-black">{t('legacy.instagram.leaderboardStory')}</p>
-                    <p className="text-2xs text-yellow-800">{STORY_WIDTH} × {STORY_HEIGHT}</p>
-                  </div>
-                </Card>
-              </div>
-            </>
-          )}
-
-          {sheetScreen === 'session-picker' && (
-            <>
-              <div className="flex items-center gap-3 mb-4 pt-4">
+          title={
+            sheetScreen === 'formats' ? (
+              t('instagram.sheet.downloadAs')
+            ) : (
+              <span className="inline-flex items-center gap-2.5">
                 <IconButton
                   label={t('instagram.back')}
                   size="sm"
                   onClick={() => { setSheetScreen('formats'); setIsGenerating(false) }}
-                  className="rounded-full bg-slate-800 text-slate-400 hover:bg-slate-700"
+                  className="-ml-1 rounded-lg bg-elevated border border-border-subtle text-fg-dim hover:text-fg"
                 >
-                  ←
+                  <Icon name="chevron-left" size={16} />
                 </IconButton>
-                <h2 id="instagram-sheet-title" className="text-xs font-sans text-slate-400 tracking-widest uppercase">{t('instagram.sheet.pickSession')}</h2>
-              </div>
+                <span>{t('instagram.sheet.pickSession')}</span>
+              </span>
+            )
+          }
+          focusKey={sheetScreen}
+        >
+          {sheetScreen === 'formats' && (
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              {/* Photo Post */}
+              <Card
+                as="button"
+                variant="interactive"
+                onClick={handleDownloadPost}
+                className="flex flex-col items-center gap-3 p-4 border-border-subtle"
+              >
+                <div className="w-11 h-14 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim">
+                  <Icon name="post" size={18} />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-semibold text-fg">{t('legacy.instagram.post')}</p>
+                  <p className="text-2xs font-mono text-fg-dim tabular-nums">{POST_WIDTH} × {POST_HEIGHT}</p>
+                </div>
+              </Card>
 
-              <div className="mb-3">
-                {/* Inline search inside the sheet: the placeholder names it and
-                    a visible label would repeat the sheet heading. */}
+              {/* Photo Story */}
+              <Card
+                as="button"
+                variant="interactive"
+                onClick={handleDownloadStory}
+                className="flex flex-col items-center gap-3 p-4 border-border-subtle"
+              >
+                <div className="w-9 h-14 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim">
+                  <Icon name="post" size={18} />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-semibold text-fg">{t('legacy.instagram.story')}</p>
+                  <p className="text-2xs font-mono text-fg-dim tabular-nums">{STORY_WIDTH} × {STORY_HEIGHT}</p>
+                </div>
+              </Card>
+
+              {/* Standing Post */}
+              <Card
+                as="button"
+                variant="interactive"
+                onClick={() => { setPendingStandingMode('post'); setSheetScreen('session-picker') }}
+                className="flex flex-col items-center gap-3 p-4 border-border-subtle"
+              >
+                <div className="w-11 h-14 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim">
+                  <Icon name="tournament" size={18} />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-semibold text-fg">{t('legacy.instagram.leaderboardPost')}</p>
+                  <p className="text-2xs font-mono text-fg-dim tabular-nums">{POST_WIDTH} × {POST_HEIGHT}</p>
+                </div>
+              </Card>
+
+              {/* Standing Story */}
+              <Card
+                as="button"
+                variant="interactive"
+                onClick={() => { setPendingStandingMode('story'); setSheetScreen('session-picker') }}
+                className="flex flex-col items-center gap-3 p-4 border-border-subtle"
+              >
+                <div className="w-9 h-14 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim">
+                  <Icon name="tournament" size={18} />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-semibold text-fg">{t('legacy.instagram.leaderboardStory')}</p>
+                  <p className="text-2xs font-mono text-fg-dim tabular-nums">{STORY_WIDTH} × {STORY_HEIGHT}</p>
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {sheetScreen === 'session-picker' && (
+            <>
+              <div className="mb-3 pt-1">
                 <Input
                   type="text"
                   value={sessionQuery}
@@ -625,18 +631,28 @@ export default function InstagramPostPage() {
 
               {isGenerating && (
                 <div className="flex items-center justify-center py-8 gap-3">
-                  <Spinner size={20} className="text-yellow-400" />
-                  <span className="text-sm text-slate-400">{t('legacy.instagram.generating')}</span>
+                  <Spinner size={20} className="text-accent" />
+                  <span className="text-sm text-fg-dim">{t('legacy.instagram.generating')}</span>
                 </div>
               )}
 
               {!isGenerating && (
                 <div className="flex flex-col gap-2 max-h-72 overflow-y-auto">
                   {sessionsLoading && (
-                    <p className="text-sm text-slate-400 text-center py-4">{t('legacy.instagram.loadingSessions')}</p>
+                    <p className="text-sm text-fg-dim text-center py-4">{t('legacy.instagram.loadingSessions')}</p>
                   )}
-                  {!sessionsLoading && sessions.length === 0 && (
-                    <p className="text-sm text-slate-400 text-center py-4">{t('legacy.instagram.noSessions')}</p>
+                  {!sessionsLoading && sessionsError && (
+                    <div className="flex flex-col items-center gap-2 py-4 text-center">
+                      <ErrorText>{t('sessions.loadFailed')}</ErrorText>
+                      {refetchSessions && (
+                        <Button variant="secondary" size="sm" onClick={() => void refetchSessions()}>
+                          {t('legacy.retry')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {!sessionsLoading && !sessionsError && sessions.length === 0 && (
+                    <p className="text-sm text-fg-dim text-center py-4">{t('legacy.instagram.noSessions')}</p>
                   )}
                   {sessions.map(s => (
                     <Card
@@ -644,13 +660,15 @@ export default function InstagramPostPage() {
                       variant="interactive"
                       key={s.id}
                       onClick={() => handleDownloadStanding(s)}
-                      className="flex items-center gap-3 px-4 py-3"
+                      className="flex items-center gap-3 px-4 py-3 text-left"
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-white truncate">{s.title}</p>
-                        <p className="text-2xs text-slate-400">{t('legacy.instagram.sessionMeta', { date: s.date, players: s.playerCount })}</p>
+                        <p className="text-sm font-semibold text-fg truncate">{s.title}</p>
+                        <p className="text-2xs font-mono text-fg-dim tabular-nums">
+                          {t('legacy.instagram.sessionMeta', { date: s.date, players: s.playerCount })}
+                        </p>
                       </div>
-                      <span className="text-slate-400 text-xs">→</span>
+                      <Icon name="chevron-right" size={14} className="text-fg-dim shrink-0" />
                     </Card>
                   ))}
                 </div>

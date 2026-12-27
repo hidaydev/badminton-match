@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { Button } from '../components/Button'
 import { ErrorText } from '../components/ErrorText'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { t } from '../i18n'
@@ -10,7 +9,7 @@ import { BUILD } from '../build'
 /** The Google mark, drawn once so the button needs no network request. */
 function GoogleMark() {
   return (
-    <svg viewBox="0 0 48 48" className="h-[18px] w-[18px]" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 48 48" className="h-4.5 w-4.5 shrink-0" aria-hidden="true" focusable="false">
       <path
         fill="#EA4335"
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -36,97 +35,78 @@ export default function LoginPage() {
   const { login, loggingIn } = useAuth()
   const [failed, setFailed] = useState(false)
 
-  const onLogin = async () => {
+  const onLogin = () => {
     setFailed(false)
-    try {
-      await login()
-    } catch {
+    login().catch(() => {
       setFailed(true)
-    }
+    })
   }
 
   return (
-    <main className="min-h-dvh bg-ground text-fg md:grid md:grid-cols-2">
-      {/* Brand side: the club's own lockup at a size where its wordmark still
-          reads, with the one sentence that says what the club uses this for. */}
-      <aside className="hidden border-r border-border-subtle bg-surface p-10 md:flex md:flex-col md:justify-between lg:p-14">
-        <img
-          src="/majadu-logo.png"
-          alt={t('login.brand')}
-          width={77}
-          height={108}
-          className="h-28 w-auto self-start object-contain"
-        />
-        <div className="max-w-sm">
-          <span aria-hidden="true" className="block h-px w-12" style={{ background: 'var(--color-accent)' }} />
-          {/* mt-5, not a section gap: the paragraph follows the accent rule inside the aside. */}
-          <p className="mt-5 text-sm leading-relaxed text-fg-dim">
-            {t('login.description')}
-          </p>
-        </div>
-      </aside>
-
-      <section className="flex min-h-dvh flex-col px-6 py-8 sm:px-10 md:min-h-0 md:justify-center md:px-14">
-        <img
-          src="/majadu-logo.png"
-          alt={t('login.brand')}
-          width={64}
-          height={90}
-          className="h-20 w-auto self-start object-contain md:hidden"
-        />
-
-        <div className="mt-8 w-full max-w-sm md:mt-0">
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">
-            {t('login.title')}
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-fg-dim md:hidden">
-            {t('login.description')}
-          </p>
-
-          <Button
-            className="mt-8 flex w-full min-h-12 items-center justify-center gap-3 py-3"
-            onClick={() => onLogin()}
-            disabled={loggingIn}
-          >
-            <GoogleMark />
-            {loggingIn ? t('login.pending') : t('login.action')}
-          </Button>
-
-          {failed && (
-            <ErrorText className="mt-4">{t('login.error')}</ErrorText>
-          )}
+    <main className="min-h-dvh bg-ground text-fg flex flex-col px-6 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      {/* FigCraft 03.1: single-column centered minimalist sign-in */}
+      <div className="my-auto mx-auto w-full max-w-sm flex flex-col items-start">
+        <div className="w-13 h-13 rounded-2xl bg-elevated border border-border flex items-center justify-center">
+          <img
+            src="/logo-192.png"
+            alt={t('login.brand')}
+            className="w-7 h-7 object-contain"
+          />
         </div>
 
-        <footer
-          aria-label={t('login.legalNav')}
-          className="mt-auto flex items-center gap-2 pt-10 text-xs text-fg-dim md:mt-16 md:pt-0"
+        <h1 className="mt-6 text-2xl font-bold tracking-tight text-fg">
+          {t('login.title')}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-fg-dim">
+          {t('login.description')}
+        </p>
+
+        {/* High-contrast white Google button (FigCraft 03.1) */}
+        <button
+          type="button"
+          onClick={onLogin}
+          disabled={loggingIn}
+          className="mt-8 flex w-full min-h-12 hit44 items-center justify-center gap-3 rounded-xl bg-fg px-4 py-3 text-sm font-semibold text-ground transition-[filter,transform] duration-150 hover:brightness-95 active:scale-98 disabled-dim disabled:cursor-not-allowed focus-ring"
         >
-          <Link
-            to="/privacy"
-            className="inline-flex min-h-11 items-center rounded-lg px-1 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ground"
-          >
-            {t('login.privacy')}
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link
-            to="/terms"
-            className="inline-flex min-h-11 items-center rounded-lg px-1 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ground"
-          >
-            {t('login.terms')}
-          </Link>
-          {/* Which tree this bundle came from: the owner reads it to tell a
-              fresh deploy from a stale one. The visible stamp is a commit hash,
-              so the screen-reader name comes from the dictionary. */}
-          <span className="ml-auto text-2xs tabular-nums text-fg-dim">
-            <span className="sr-only">
-              {t('login.build', { version: BUILD.version, commit: BUILD.commit })}
-            </span>
-            <span aria-hidden="true">
-              {BUILD.version} · {BUILD.commit}
-            </span>
+          <GoogleMark />
+          {loggingIn ? t('login.pending') : t('login.action')}
+        </button>
+
+        <p className="mt-3 text-xs text-fg-dim">
+          {t('login.inviteHint')}
+        </p>
+
+        {failed && (
+          <ErrorText className="mt-4">{t('login.error')}</ErrorText>
+        )}
+      </div>
+
+      <footer
+        aria-label={t('login.legalNav')}
+        className="mx-auto mt-10 flex w-full max-w-sm flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-dim"
+      >
+        <Link
+          to="/privacy"
+          className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1 hover:text-fg focus-ring"
+        >
+          {t('login.privacy')}
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link
+          to="/terms"
+          className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1 hover:text-fg focus-ring"
+        >
+          {t('login.terms')}
+        </Link>
+        <span className="ml-auto font-mono text-2xs tabular-nums text-fg-dim">
+          <span className="sr-only">
+            {t('login.build', { version: BUILD.version, commit: BUILD.commit })}
           </span>
-        </footer>
-      </section>
+          <span aria-hidden="true">
+            {BUILD.version} · {BUILD.commit}
+          </span>
+        </span>
+      </footer>
     </main>
   )
 }

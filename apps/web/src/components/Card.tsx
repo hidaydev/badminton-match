@@ -54,7 +54,7 @@ const FLUSH = 'overflow-hidden'
 export function Card({
   className,
   padding = 'none',
-  radius = '2xl',
+  radius = 'xl',
   variant = 'panel',
   as,
   type = 'button',

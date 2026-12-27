@@ -101,8 +101,8 @@ export default defineConfig({
         // must not disagree with the app behind them.
         lang: 'en',
         scope: '/',
-        theme_color: '#0b0e13',
-        background_color: '#0b0e13',
+        theme_color: '#090b0f',
+        background_color: '#090b0f',
         display: 'standalone',
         start_url: '/',
         icons: [

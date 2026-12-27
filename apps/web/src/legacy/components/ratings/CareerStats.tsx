@@ -1,22 +1,25 @@
 // src/components/ratings/CareerStats.tsx — player career stats.
 import { useState } from 'react'
+import { Link } from '../../router'
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
+import Icon from '../../../components/Icon'
 import type { PlayerStats } from '../../queries/types'
 import { t } from '@/i18n'
 import { Card } from '../../../components/Card'
+import { PaginationBar } from '../../../components/PaginationBar'
 
-const SESSIONS_PER_PAGE = 5
+const PAGE_SIZE_COMPACT = 5
 
 function PairRow({ name, wins, losses, count }: { name: string; wins: number; losses: number; count: number }) {
   return (
-    <div className="flex items-center justify-between gap-1.5 py-1 border-b border-border-subtle/40 last:border-0">
+    <div className="flex items-center justify-between gap-2 py-1.5 border-b border-border-subtle/50 last:border-0">
       <span className="text-xs text-fg truncate min-w-0 font-medium">
         <AnnotatedPlayerName name={name} />
       </span>
-      <div className="flex items-center gap-1 font-mono text-2xs shrink-0 tabular-nums">
-        <span className="text-emerald-400 font-semibold">{t('legacy.career.winsShort', { wins: wins })}</span>
-        {losses > 0 && <span className="text-red-400 font-semibold">{t('legacy.career.lossesShort', { losses: losses })}</span>}
-        <span className="text-fg-dim font-sans">{count}×</span>
+      <div className="flex items-center gap-1.5 font-mono text-2xs shrink-0 tabular-nums">
+        <span className="text-success font-semibold">{t('legacy.career.winsShort', { wins: wins })}</span>
+        {losses > 0 && <span className="text-error font-semibold">{t('legacy.career.lossesShort', { losses: losses })}</span>}
+        <span className="text-fg-dim">{count}×</span>
       </div>
     </div>
   )
@@ -31,83 +34,87 @@ export default function CareerStats({ stats, countedPoints }: {
     ? Math.round((stats.tournamentStats.wins / stats.tournamentStats.gamesPlayed) * 100)
     : 0
   const [sessionsPage, setSessionsPage] = useState(0)
-  const sessionsTotal = Math.ceil(stats.sessions.length / SESSIONS_PER_PAGE)
+  const [tournamentsPage, setTournamentsPage] = useState(0)
+  const sessionsTotal = Math.ceil(stats.sessions.length / PAGE_SIZE_COMPACT)
+  const safePage = Math.min(sessionsPage, Math.max(0, sessionsTotal - 1))
+  const tournaments = stats.tournamentStats.tournaments
+  const tournamentsTotal = Math.ceil(tournaments.length / PAGE_SIZE_COMPACT)
+  const safeTournamentsPage = Math.min(tournamentsPage, Math.max(0, tournamentsTotal - 1))
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Sessions History */}
+      {/* Sessions History — 2-line clickable hairline rows */}
       {stats.sessions.length > 0 && (
-        <Card padding="md" radius="xl" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between pb-0.5">
-            <p className="text-meta font-sans text-fg-dim label-meta font-semibold">
-              {t('career.sessions')} ({stats.sessions.length})
-              <span className="normal-case tracking-normal"> {t('career.ratedNote')}</span>
-            </p>
-          </div>
-          <div className="flex flex-col">
-            {stats.sessions.slice(sessionsPage * SESSIONS_PER_PAGE, (sessionsPage + 1) * SESSIONS_PER_PAGE).map((s) => {
-              const pts = s.share_code ? countedPoints?.get(s.share_code) : undefined
-              const counted = pts !== undefined
-              return (
-                <div key={s.id} className="flex justify-between items-center text-sm gap-2 py-1.5 border-b border-border-subtle/50 last:border-0">
-                  <span className={s.absent ? 'text-fg-dim line-through truncate min-w-0 font-medium' : 'text-fg truncate min-w-0 font-medium'}>
-                    {s.title || 'Untitled'}
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {counted && (
-                      <span
-                        className="text-2xs font-mono text-accent bg-accent/10 border border-accent/30 rounded px-1.5 py-0.5 font-bold tabular-nums"
-                        title={`Rank points contributed: +${Math.round(pts).toLocaleString('en-US')}`}
-                      >
-                        {t('legacy.career.rankPoints', { points: Math.round(pts).toLocaleString('en-US') })}</span>
-                    )}
-                    {s.absent && (
-                      <span className="text-2xs font-sans text-fg-dim bg-elevated px-1.5 py-0.5 rounded border border-border-subtle">
-                        {t('career.absent')}
-                      </span>
-                    )}
-                    <span className="text-2xs font-mono text-fg-dim tabular-nums">{s.date.split('-').reverse().join('-')}</span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          {sessionsTotal > 1 && (
-            <div className="flex items-center justify-between pt-1">
-              <button
-                onClick={() => setSessionsPage((p) => Math.max(0, p - 1))}
-                disabled={sessionsPage === 0}
-                className="px-3.5 py-1.5 rounded-lg border border-border-subtle bg-surface text-xs font-medium text-fg-dim hover:text-fg hover:border-border disabled-dim-ghost disabled:pointer-events-none active:scale-95 transition-[color,border-color,transform] hit44"
-              >
-                {t('common.prev')}
-              </button>
-              <span className="text-xs font-mono text-fg-dim tabular-nums">
-                {sessionsPage + 1} / {sessionsTotal}
-              </span>
-              <button
-                onClick={() => setSessionsPage((p) => Math.min(sessionsTotal - 1, p + 1))}
-                disabled={sessionsPage >= sessionsTotal - 1}
-                className="px-3.5 py-1.5 rounded-lg border border-border-subtle bg-surface text-xs font-medium text-fg-dim hover:text-fg hover:border-border disabled-dim-ghost disabled:pointer-events-none active:scale-95 transition-[color,border-color,transform] hit44"
-              >
-                {t('common.next')}
-              </button>
+        <div className="flex flex-col gap-2">
+          <Card variant="flush" radius="xl">
+            <div className="px-4 py-2.5 border-b border-border-subtle flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-fg-dim">
+                {t('career.sessions')}{' '}
+                <span className="font-mono tabular-nums">({stats.sessions.length})</span>
+              </p>
             </div>
-          )}
-        </Card>
+            <div className="divide-y divide-border-subtle">
+              {stats.sessions.slice(safePage * PAGE_SIZE_COMPACT, (safePage + 1) * PAGE_SIZE_COMPACT).map((s) => {
+                const pts = s.share_code ? countedPoints?.get(s.share_code) : undefined
+                const counted = pts !== undefined
+                return (
+                  <Link
+                    key={s.id}
+                    to={`/s/${s.id}`}
+                    className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className={s.absent ? 'text-sm text-fg-dim line-through truncate font-medium' : 'text-sm text-fg truncate font-medium'}>
+                        {s.title || s.date}
+                      </p>
+                      <p className="mt-0.5 text-2xs font-mono text-fg-dim tabular-nums">
+                        {s.date.split('-').reverse().join('-')}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {counted && (
+                        <span
+                          className="text-2xs font-mono text-accent bg-accent/10 border border-accent/30 rounded-lg px-1.5 py-0.5 font-bold tabular-nums"
+                          title={`Rank points contributed: +${Math.round(pts).toLocaleString('en-US')}`}
+                        >
+                          {t('legacy.career.rankPoints', { points: Math.round(pts).toLocaleString('en-US') })}
+                        </span>
+                      )}
+                      {s.absent && (
+                        <span className="text-2xs font-sans text-fg-dim bg-elevated px-1.5 py-0.5 rounded-lg border border-border-subtle">
+                          {t('career.absent')}
+                        </span>
+                      )}
+                      <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          </Card>
+
+          <PaginationBar
+            page={safePage}
+            totalPages={sessionsTotal}
+            totalItems={stats.sessions.length}
+            onPrev={() => setSessionsPage(Math.max(0, safePage - 1))}
+            onNext={() => setSessionsPage(Math.min(sessionsTotal - 1, safePage + 1))}
+          />
+        </div>
       )}
 
-      {/* Top partners & opponents — 2 columns */}
+      {/* Top partners & opponents — stacks cleanly on 393px phones, 2 cols on sm+ */}
       {(stats.topPartners.length > 0 || stats.topOpponents.length > 0) && (
         <div
           className={
             stats.topPartners.length > 0 && stats.topOpponents.length > 0
-              ? 'grid grid-cols-2 gap-2'
-              : 'flex flex-col gap-2'
+              ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+              : 'flex flex-col gap-3'
           }
         >
           {stats.topPartners.length > 0 && (
-            <Card padding="sm" radius="xl" className="flex flex-col gap-1.5">
-              <p className="text-meta font-sans text-fg-dim label-meta font-semibold">
+            <Card padding="md" radius="xl" className="flex flex-col gap-1">
+              <p className="text-xs font-medium text-fg-dim pb-1">
                 {t('career.topPartners')}
               </p>
               {stats.topPartners.map((p) => (
@@ -117,8 +124,8 @@ export default function CareerStats({ stats, countedPoints }: {
           )}
 
           {stats.topOpponents.length > 0 && (
-            <Card padding="sm" radius="xl" className="flex flex-col gap-1.5">
-              <p className="text-meta font-sans text-fg-dim label-meta font-semibold">
+            <Card padding="md" radius="xl" className="flex flex-col gap-1">
+              <p className="text-xs font-medium text-fg-dim pb-1">
                 {t('career.topOpponents')}
               </p>
               {stats.topOpponents.map((p) => (
@@ -132,92 +139,120 @@ export default function CareerStats({ stats, countedPoints }: {
       {/* Tournament career */}
       {stats.tournamentStats.gamesPlayed > 0 && (
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {/* Tourn Games */}
-            <Card padding="sm" radius="xl" className="text-center flex flex-col justify-center">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-fg leading-none tabular-nums">
-                {stats.tournamentStats.gamesPlayed}
-              </span>
-              <span className="text-meta sm:text-xs font-sans text-fg-dim label-meta mt-1.5 font-medium">
-                {t('career.tournGames')}
-              </span>
-            </Card>
-
-            {/* Tourn W - L */}
-            <Card padding="sm" radius="xl" className="text-center flex flex-col justify-center">
-              <div className="text-xl sm:text-2xl font-bold font-mono leading-none flex items-center justify-center gap-1 tabular-nums">
-                <span className="text-emerald-400">{t('legacy.career.winsShort', { wins: stats.tournamentStats.wins })}</span>
-                <span className="text-fg-dim text-sm font-light">/</span>
-                <span className="text-red-400">{t('legacy.career.lossesShort', { losses: stats.tournamentStats.losses })}</span>
+          <Card variant="flush" radius="xl">
+            <div className="grid grid-cols-3 divide-x divide-border-subtle">
+              <div className="py-3 px-2 text-center flex flex-col justify-center">
+                <span className="text-lg sm:text-xl font-bold font-mono text-fg leading-none tabular-nums">
+                  {stats.tournamentStats.gamesPlayed}
+                </span>
+                <span className="text-2xs font-sans text-fg-dim mt-1.5 font-medium">
+                  {t('career.tournGames')}
+                </span>
               </div>
-              <span className="text-meta sm:text-xs font-sans text-fg-dim label-meta mt-1.5 font-medium">
-                {t('career.tournWl')}
-              </span>
-            </Card>
 
-            {/* Tourn Win Rate */}
-            <Card padding="sm" radius="xl" className="text-center flex flex-col justify-center">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-fg leading-none tabular-nums">
-                {tWinRate}%
-              </span>
-              {stats.tournamentStats.gamesPlayed > 0 && (
-                <div className="w-14 mx-auto h-1 bg-ground rounded-full overflow-hidden mt-1.5">
-                  <div
-                    className="h-full bg-emerald-500 rounded-full transition-[width]"
-                    style={{ width: `${Math.min(100, Math.max(0, tWinRate))}%` }}
-                  />
+              <div className="py-3 px-2 text-center flex flex-col justify-center">
+                <div className="text-lg sm:text-xl font-bold font-mono leading-none flex items-center justify-center gap-1 tabular-nums">
+                  <span className="text-success">{t('legacy.career.winsShort', { wins: stats.tournamentStats.wins })}</span>
+                  <span className="text-fg-dim text-xs font-light">–</span>
+                  <span className="text-error">{t('legacy.career.lossesShort', { losses: stats.tournamentStats.losses })}</span>
                 </div>
-              )}
-              <span className="text-meta sm:text-xs font-sans text-fg-dim label-meta mt-1 font-medium">
-                {t('career.tournWinRate')}
-              </span>
-            </Card>
-          </div>
-
-          {stats.tournamentStats.tournaments.length > 0 && (
-            <Card padding="md" radius="xl" className="flex flex-col gap-2">
-              <p className="text-meta font-sans text-fg-dim label-meta font-semibold pb-0.5">
-                {t('career.tournaments')} ({stats.tournamentStats.tournaments.length})
-              </p>
-              <div className="flex flex-col">
-                {stats.tournamentStats.tournaments.map((tItem) => {
-                  const tPts = tItem.share_code ? countedPoints?.get(tItem.share_code) : undefined
-                  return (
-                    <div key={tItem.share_code || tItem.name} className="flex justify-between items-center text-sm gap-2 py-1.5 border-b border-border-subtle/50 last:border-0">
-                      <span className="text-fg font-medium truncate min-w-0">{tItem.name}</span>
-                      <div className="flex items-center gap-2 shrink-0 font-mono text-2xs tabular-nums">
-                        {tPts !== undefined && (
-                          <span
-                            className="text-accent bg-accent/10 border border-accent/30 rounded px-1.5 py-0.5 font-bold"
-                            title={`Rank points contributed: +${Math.round(tPts).toLocaleString('en-US')}`}
-                          >
-                            {t('legacy.career.rankPoints', { points: Math.round(tPts).toLocaleString('en-US') })}</span>
-                        )}
-                        <span className="text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                          {t('legacy.career.winsShort', { wins: tItem.wins })}</span>
-                        <span className="text-red-400 font-bold bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
-                          {t('legacy.career.lossesShort', { losses: tItem.losses })}</span>
-                        <span className="text-fg-dim font-sans">{tItem.games} {t('career.games')}</span>
-                        <span className="text-fg-dim">{tItem.date.split('-').reverse().join('-')}</span>
-                      </div>
-                    </div>
-                  )
-                })}
+                <span className="text-2xs font-sans text-fg-dim mt-1.5 font-medium">
+                  {t('career.tournWl')}
+                </span>
               </div>
-            </Card>
+
+              <div className="py-3 px-2 text-center flex flex-col justify-center">
+                <span className="text-lg sm:text-xl font-bold font-mono text-fg leading-none tabular-nums">
+                  {tWinRate}%
+                </span>
+                <span className="text-2xs font-sans text-fg-dim mt-1.5 font-medium">
+                  {t('career.tournWinRate')}
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          {tournaments.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Card variant="flush" radius="xl">
+                <div className="px-4 py-2.5 border-b border-border-subtle">
+                  <p className="text-xs font-medium text-fg-dim">
+                    {t('career.tournaments')}{' '}
+                    <span className="font-mono tabular-nums">({tournaments.length})</span>
+                  </p>
+                </div>
+                <div className="divide-y divide-border-subtle">
+                  {tournaments
+                    .slice(safeTournamentsPage * PAGE_SIZE_COMPACT, (safeTournamentsPage + 1) * PAGE_SIZE_COMPACT)
+                    .map((tItem) => {
+                      const tPts = tItem.share_code ? countedPoints?.get(tItem.share_code) : undefined
+                      const rowContent = (
+                        <>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm text-fg font-medium truncate">{tItem.name}</p>
+                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-2xs text-fg-dim tabular-nums">
+                              <span>{tItem.date.split('-').reverse().join('-')}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-success font-semibold">{t('legacy.career.winsShort', { wins: tItem.wins })}</span>
+                              <span className="text-error font-semibold">{t('legacy.career.lossesShort', { losses: tItem.losses })}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{tItem.games} {t('career.games')}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {tPts !== undefined && (
+                              <span
+                                className="text-2xs font-mono text-accent bg-accent/10 border border-accent/30 rounded-lg px-1.5 py-0.5 font-bold tabular-nums"
+                                title={`Rank points contributed: +${Math.round(tPts).toLocaleString('en-US')}`}
+                              >
+                                {t('legacy.career.rankPoints', { points: Math.round(tPts).toLocaleString('en-US') })}
+                              </span>
+                            )}
+                            {tItem.share_code && <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />}
+                          </div>
+                        </>
+                      )
+                      return tItem.share_code ? (
+                        <Link
+                          key={tItem.share_code}
+                          to={`/tournaments/${tItem.share_code}`}
+                          className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring"
+                        >
+                          {rowContent}
+                        </Link>
+                      ) : (
+                        <div
+                          key={tItem.name}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
+                          {rowContent}
+                        </div>
+                      )
+                    })}
+                </div>
+              </Card>
+
+              <PaginationBar
+                page={safeTournamentsPage}
+                totalPages={tournamentsTotal}
+                totalItems={tournaments.length}
+                onPrev={() => setTournamentsPage(Math.max(0, safeTournamentsPage - 1))}
+                onNext={() => setTournamentsPage(Math.min(tournamentsTotal - 1, safeTournamentsPage + 1))}
+              />
+            </div>
           )}
 
           {(stats.tournamentStats.topPartners.length > 0 || stats.tournamentStats.topOpponents.length > 0) && (
             <div
               className={
                 stats.tournamentStats.topPartners.length > 0 && stats.tournamentStats.topOpponents.length > 0
-                  ? 'grid grid-cols-2 gap-2'
-                  : 'flex flex-col gap-2'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
+                  : 'flex flex-col gap-2.5'
               }
             >
               {stats.tournamentStats.topPartners.length > 0 && (
-                <Card padding="sm" radius="xl" className="flex flex-col gap-1.5">
-                  <p className="text-meta font-sans text-fg-dim label-meta font-semibold">
+                <Card padding="md" radius="xl" className="flex flex-col gap-1">
+                  <p className="text-xs font-medium text-fg-dim pb-1">
                     {t('career.tournamentPartners')}
                   </p>
                   {stats.tournamentStats.topPartners.map((p) => (
@@ -227,8 +262,8 @@ export default function CareerStats({ stats, countedPoints }: {
               )}
 
               {stats.tournamentStats.topOpponents.length > 0 && (
-                <Card padding="sm" radius="xl" className="flex flex-col gap-1.5">
-                  <p className="text-meta font-sans text-fg-dim label-meta font-semibold">
+                <Card padding="md" radius="xl" className="flex flex-col gap-1">
+                  <p className="text-xs font-medium text-fg-dim pb-1">
                     {t('career.tournamentOpponents')}
                   </p>
                   {stats.tournamentStats.topOpponents.map((p) => (

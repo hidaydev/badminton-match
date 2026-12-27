@@ -418,7 +418,7 @@ export default function AchievementBadge({
       glyphStops: ['#4b5768', '#384352', '#262f3a'],
       specular: '#64748b',
       glow: 'rgba(255, 255, 255, 0.05)',
-      pillBg: 'bg-slate-900',
+      pillBg: 'bg-elevated',
       pillText: 'text-fg-dim',
       pillBorder: 'border-border',
     }
@@ -638,7 +638,7 @@ export default function AchievementBadge({
         type="button"
         onClick={onSelect}
         aria-label={`View ${title} details`}
-        className="medal-badge-btn cursor-pointer select-none rounded focus-visible:outline-none hit44"
+        className="medal-badge-btn cursor-pointer select-none rounded-lg hit44"
         style={{
           width,
           height,

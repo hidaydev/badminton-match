@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Icon from './Icon'
 import { formatDiff } from '../utils/formatDiff'
 
 /**
@@ -65,33 +66,30 @@ export type StandingsLabels = {
 }
 
 function rowTone(rank: number): string {
-  return rank <= 3
-    ? 'bg-emerald-950/45 border-emerald-800/35'
-    : 'bg-slate-800/30 border-slate-700/20'
+  return rank === 1 ? 'bg-accent/5' : ''
 }
 
 function nameTone(rank: number): string {
-  if (rank === 1) return 'text-sm font-bold text-emerald-300'
-  if (rank <= 3) return 'text-sm font-semibold text-emerald-100/80'
-  return 'text-sm font-medium text-slate-400'
+  if (rank === 1) return 'text-sm font-semibold text-fg'
+  if (rank <= 3) return 'text-sm font-medium text-fg'
+  return 'text-sm font-normal text-fg-dim'
 }
 
 function rankTone(rank: number): string {
   if (rank === 1) return 'text-accent'
-  if (rank === 2) return 'text-slate-200'
-  return 'text-slate-400'
+  return 'text-fg-dim'
 }
 
 function resultTone(wins: number, losses: number): string {
-  if (wins > losses) return 'text-emerald-400'
-  if (losses > wins) return 'text-red-400'
-  return 'text-slate-400'
+  if (wins > losses) return 'text-fg'
+  if (losses > wins) return 'text-fg-dim'
+  return 'text-fg-dim'
 }
 
 function diffTone(diff: number): string {
-  if (diff > 0) return 'text-emerald-400'
-  if (diff < 0) return 'text-red-400'
-  return 'text-slate-400'
+  if (diff > 0) return 'text-success'
+  if (diff < 0) return 'text-error'
+  return 'text-fg-dim'
 }
 
 function Ledger({ rows, labels }: { rows: readonly StandingsRow[]; labels?: StandingsLabels }) {
@@ -99,31 +97,31 @@ function Ledger({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
     throw new Error('StandingsTable: the ledger layout needs name, winsLosses, diff and points labels')
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 pl-2 pr-2 mb-1">
-        <span className="w-8 shrink-0 text-center text-2xs font-bold text-slate-400">#</span>
-        <span className="flex-1 text-2xs font-bold text-slate-400">{labels.name}</span>
-        <span className="w-11 shrink-0 text-center text-2xs font-bold text-slate-400">
+    <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
+      <div className="flex items-center gap-2 px-3 py-2 bg-elevated border-b border-border-subtle">
+        <span className="w-8 shrink-0 text-center text-2xs font-mono font-medium text-fg-dim">#</span>
+        <span className="flex-1 text-2xs font-mono font-medium text-fg-dim">{labels.name}</span>
+        <span className="w-11 shrink-0 text-center text-2xs font-mono font-medium text-fg-dim">
           {labels.winsLosses}
         </span>
-        <span className="w-9 shrink-0 text-center text-2xs font-bold text-slate-400">
+        <span className="w-9 shrink-0 text-center text-2xs font-mono font-medium text-fg-dim">
           {labels.diff}
         </span>
-        <span className="w-9 shrink-0 text-center text-2xs font-bold text-slate-400">
+        <span className="w-9 shrink-0 text-center text-2xs font-mono font-medium text-fg-dim">
           {labels.points}
         </span>
       </div>
-      <ol role="list" className="flex flex-col gap-1.5">
+      <ol role="list" className="divide-y divide-border-subtle">
         {rows.map((row, index) => {
           const rank = index + 1
           const nameClass = `min-w-0 truncate ${nameTone(rank)}`
           return (
             <li
               key={row.key}
-              className={`flex items-center gap-2 pl-2 pr-2 py-2.5 rounded-xl border ${rowTone(rank)}`}
+              className={`flex min-h-11 items-center gap-2 px-3 py-1.5 ${rowTone(rank)}`}
             >
               <span
-                className={`w-8 shrink-0 text-center text-2xs font-bold tabular-nums ${rankTone(rank)}`}
+                className={`w-8 shrink-0 text-center text-xs font-mono font-bold tabular-nums ${rankTone(rank)}`}
               >
                 {row.rank ?? rank}
               </span>
@@ -133,22 +131,22 @@ function Ledger({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
                 <button
                   type="button"
                   onClick={row.onSelect}
-                  className={`hit44 flex-1 text-left cursor-pointer active:opacity-70 ${nameClass}`}
+                  className={`flex-1 min-h-11 inline-flex items-center text-left cursor-pointer active:opacity-70 focus-ring ${nameClass}`}
                 >
-                  {row.name}
+                  <span className="truncate">{row.name}</span>
                 </button>
               )}
               <span
-                className={`w-11 shrink-0 text-center text-2xs font-semibold tabular-nums ${resultTone(row.wins ?? 0, row.losses ?? 0)}`}
+                className={`w-11 shrink-0 text-center text-xs font-mono font-semibold tabular-nums ${resultTone(row.wins ?? 0, row.losses ?? 0)}`}
               >
                 {row.wins ?? 0}-{row.losses ?? 0}
               </span>
               <span
-                className={`w-9 shrink-0 text-center text-2xs font-semibold tabular-nums ${diffTone(row.diff ?? 0)}`}
+                className={`w-9 shrink-0 text-center text-xs font-mono font-medium tabular-nums ${diffTone(row.diff ?? 0)}`}
               >
                 {formatDiff(row.diff ?? 0)}
               </span>
-              <span className="w-9 shrink-0 text-center text-2xs font-semibold tabular-nums text-slate-400">
+              <span className="w-9 shrink-0 text-center text-xs font-mono tabular-nums text-fg-dim">
                 {row.pointsFor ?? 0}
               </span>
             </li>
@@ -160,7 +158,7 @@ function Ledger({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
 }
 
 const COMPACT_GRID =
-  'grid grid-cols-[1.5rem_1fr_1.5rem_1.5rem_2.5rem_0.75rem]'
+  'grid grid-cols-[1.5rem_minmax(0,1fr)_1.5rem_1.5rem_2.5rem_0.75rem]'
 
 /**
  * One line per pair inside a group card. The zero difference prints a dash
@@ -188,20 +186,20 @@ function Compact({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Sta
             key={row.key}
             className={`${COMPACT_GRID} items-center py-1 px-1 rounded gap-x-2 text-xs ${row.highlighted === true ? 'bg-accent/5' : ''}`}
           >
-            <span className={`font-bold font-mono ${row.highlighted === true ? 'text-accent' : 'text-fg-dim'}`}>
+            <span className={`font-bold font-mono tabular-nums ${row.highlighted === true ? 'text-accent' : 'text-fg-dim'}`}>
               {index + 1}
             </span>
-            <span className={`truncate font-medium ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
+            <span className={`min-w-0 truncate font-medium ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
               {row.name}
             </span>
-            <span className={`text-center font-mono ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
+            <span className={`text-center font-mono tabular-nums ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
               {row.wins ?? 0}
             </span>
-            <span className={`text-center font-mono ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
+            <span className={`text-center font-mono tabular-nums ${row.highlighted === true ? 'text-fg' : 'text-fg-dim'}`}>
               {row.losses ?? 0}
             </span>
             <span
-              className={`text-center font-mono font-medium ${diff > 0 ? 'text-success' : diff < 0 ? 'text-error' : 'text-fg-dim'}`}
+              className={`text-center font-mono font-medium tabular-nums ${diffTone(diff)}`}
             >
               {diff > 0 ? `+${diff}` : diff === 0 ? '—' : diff}
             </span>
@@ -227,19 +225,19 @@ function Team({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Standi
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5">
             <span
-              className={`w-5 text-sm font-sans shrink-0 ${index === 0 ? 'text-accent' : index === 1 ? 'text-fg' : 'text-fg-dim'}`}
+              className={`w-5 text-sm font-mono font-bold tabular-nums shrink-0 ${index === 0 ? 'text-accent' : index === 1 ? 'text-fg' : 'text-fg-dim'}`}
             >
               {row.rank ?? index + 1}
             </span>
-            <span className="flex-1 text-sm text-fg truncate">{row.name}</span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="bg-elevated px-2 py-0.5 rounded text-xs font-mono font-bold text-accent">
+            <span className="flex-1 min-w-0 text-sm font-medium text-fg truncate">{row.name}</span>
+            <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+              <span className={`bg-elevated px-2 py-0.5 rounded-lg text-xs font-mono font-bold ${index === 0 ? 'text-accent' : 'text-fg'}`}>
                 {row.points ?? row.pointsFor ?? 0}{labels.pointsSuffix}
               </span>
-              <span className="bg-elevated px-2 py-0.5 rounded text-xs font-mono text-fg font-medium">
+              <span className="bg-elevated px-2 py-0.5 rounded-lg text-xs font-mono text-fg font-medium">
                 {row.wins ?? 0}-{row.losses ?? 0}
               </span>
-              <span className="bg-elevated px-2 py-0.5 rounded text-xs font-mono text-fg-dim">
+              <span className="bg-elevated px-2 py-0.5 rounded-lg text-xs font-mono text-fg-dim">
                 {row.pointsFor ?? 0}-{row.pointsAgainst ?? 0}
               </span>
             </div>
@@ -266,7 +264,7 @@ function Record({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
           className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-0 hover:bg-elevated/40 transition-colors"
         >
           <span
-            className={`font-mono font-bold w-5 text-sm shrink-0 ${index === 0 ? 'text-accent' : index === 1 ? 'text-slate-200' : index === 2 ? 'text-[#e0985c]' : 'text-fg-dim'}`}
+            className={`font-mono font-bold tabular-nums w-5 text-sm shrink-0 ${index === 0 ? 'text-accent' : 'text-fg-dim'}`}
           >
             {row.rank ?? index + 1}
           </span>
@@ -275,7 +273,7 @@ function Record({ rows, labels }: { rows: readonly StandingsRow[]; labels?: Stan
             <div className="text-2xs text-fg-dim mt-0.5">{row.sublabel}</div>
           </div>
           <div className="text-right shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-elevated border border-border-subtle font-mono text-2xs">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-elevated border border-border-subtle font-mono tabular-nums text-2xs">
               <span className="text-success font-semibold">{row.wins ?? 0}{labels.wins}</span>
               <span className="text-border">·</span>
               <span className="text-error font-semibold">{row.losses ?? 0}{labels.losses}</span>
@@ -294,8 +292,9 @@ function Rank({ rows }: { rows: readonly StandingsRow[] }) {
       {rows.map((row) => (
         <li key={row.key}>
           <button
+            type="button"
             onClick={row.onSelect}
-            className={`hit44 w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-elevated transition-colors ${row.highlighted === true ? 'bg-accent/[0.04]' : ''}`}
+            className={`hit44 w-full flex items-center gap-2.5 px-4 py-3 text-left hover:bg-elevated/70 active:bg-elevated transition-colors focus-ring ${row.highlighted === true ? 'bg-accent/5' : ''}`}
           >
             {/* Rank number, plus the global rank while a tier filter is on. */}
             <div className="w-9 shrink-0 flex flex-col items-start justify-center">
@@ -311,7 +310,7 @@ function Rank({ rows }: { rows: readonly StandingsRow[] }) {
               )}
             </div>
             {row.delta !== undefined && (
-              <span className="w-3 shrink-0 font-mono text-2xs leading-none text-center tabular-nums">
+              <span className="w-7 shrink-0 font-mono text-2xs leading-none text-center tabular-nums">
                 {row.delta}
               </span>
             )}
@@ -319,10 +318,11 @@ function Rank({ rows }: { rows: readonly StandingsRow[] }) {
               <span className="text-sm font-medium text-fg truncate">{row.name}</span>
               {row.nameExtra}
             </div>
-            <div className="shrink-0 flex items-center">
-              <span className="font-mono text-sm font-bold text-fg leading-none tabular-nums">
+            <div className="shrink-0 flex items-center gap-2">
+              <span className={`font-mono text-sm font-bold leading-none tabular-nums ${row.highlighted === true ? 'text-accent' : 'text-fg'}`}>
                 {(row.pointsFor ?? 0).toLocaleString('en-US')}
               </span>
+              <Icon name="chevron-right" size={14} className="text-fg-dim/70 shrink-0" />
             </div>
           </button>
         </li>

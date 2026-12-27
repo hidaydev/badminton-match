@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom'
+import { PAGE_COLUMN } from '../components/Page'
+import { SkipLink } from '../components/SkipLink'
+import { TopBar } from '../components/TopBar'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { t } from '../i18n'
 
@@ -9,15 +12,18 @@ import { t } from '../i18n'
 export default function PrivacyPage() {
   usePageTitle('privacy.title')
   return (
-    <main className="min-h-screen bg-ground text-fg p-4 sm:p-6">
-      <article className="mx-auto w-full max-w-3xl pb-12">
-        <h1 className="text-lg font-bold text-fg sm:text-xl">{t('privacy.title')}</h1>
-        <p className="mt-2 text-sm text-fg-dim">{t('privacy.updated')}</p>
+    <div className="min-h-screen bg-ground text-fg flex flex-col">
+      <SkipLink />
+      <TopBar title={t('privacy.title')} backTo="/" />
+      <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
+        <article>
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('privacy.title')}</h1>
+          <p className="mt-1 font-mono text-xs text-fg-dim tabular-nums">{t('privacy.updated')}</p>
 
         {/* mt-6, not a section gap: the intro paragraph hangs off the title. */}
         <p className="mt-6 text-sm leading-relaxed text-fg-dim">{t('privacy.intro')}</p>
 
-        <h2 className="mt-8 text-lg font-semibold text-fg">{t('privacy.data.heading')}</h2>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.data.heading')}</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-fg-dim">
           <li>{t('privacy.data.account')}</li>
           <li>{t('privacy.data.community')}</li>
@@ -27,10 +33,10 @@ export default function PrivacyPage() {
           <li>{t('privacy.data.logs')}</li>
         </ul>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.why.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.why.heading')}</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-dim">{t('privacy.why.body')}</p>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.where.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.where.heading')}</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-fg-dim">
           <li>{t('privacy.where.database')}</li>
           <li>{t('privacy.where.web')}</li>
@@ -39,7 +45,7 @@ export default function PrivacyPage() {
           <li>{t('privacy.where.api')}</li>
         </ul>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.cookies.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.cookies.heading')}</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-fg-dim">
           <li>{t('privacy.cookies.session')}</li>
           <li>{t('privacy.cookies.flow')}</li>
@@ -48,10 +54,10 @@ export default function PrivacyPage() {
           <li>{t('privacy.cookies.thirdParty')}</li>
         </ul>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.share.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.share.heading')}</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-dim">{t('privacy.share.body')}</p>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.retention.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.retention.heading')}</h2>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-fg-dim">
           <li>{t('privacy.retention.sessions')}</li>
           <li>{t('privacy.retention.temporary')}</li>
@@ -61,28 +67,29 @@ export default function PrivacyPage() {
         </ul>
         <p className="mt-3 text-sm leading-relaxed text-fg-dim">{t('privacy.deletion.body')}</p>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.contact.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.contact.heading')}</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-dim">
           {t('privacy.contact.body')}{' '}
           <a
             href="mailto:hello@qouver.com"
-            className="text-accent underline underline-offset-2 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent"
+            className="rounded-sm text-accent underline underline-offset-2 hover:opacity-90 focus-ring"
           >
             {t('privacy.contact.email')}
           </a>
           .
         </p>
 
-        <h3 className="mt-8 text-lg font-semibold text-fg">{t('privacy.changes.heading')}</h3>
+        <h2 className="mt-8 text-sm font-semibold text-fg">{t('privacy.changes.heading')}</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-dim">{t('privacy.changes.body')}</p>
 
         <Link
           to="/"
-          className="mt-8 inline-flex min-h-11 items-center rounded-xl text-sm text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-8 inline-flex min-h-11 items-center rounded-xl text-sm text-accent hover:underline focus-ring"
         >
           {t('privacy.back')}
         </Link>
-      </article>
-    </main>
+        </article>
+      </main>
+    </div>
   )
 }

@@ -70,6 +70,7 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const [editingBlue, setEditingBlue] = useState(false)
   const [popRed, setPopRed] = useState(false)
   const [popBlue, setPopBlue] = useState(false)
+  const [servingSide, setServingSide] = useState<'red' | 'blue' | null>(null)
   const [isSwapped, setIsSwapped] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement)
   const [fsError, setFsError] = useState<string | null>(null)
@@ -114,8 +115,8 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   }, [])
 
   // triggerPop is stable (useCallback with [] deps), safe to use without dep
-  const addRed = useCallback(() => { if (isSaving) return; setRed(r => Math.min(99, r + 1)); triggerPop('red') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
-  const addBlue = useCallback(() => { if (isSaving) return; setBlue(b => Math.min(99, b + 1)); triggerPop('blue') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  const addRed = useCallback(() => { if (isSaving) return; setRed(r => Math.min(99, r + 1)); setServingSide('red'); triggerPop('red') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  const addBlue = useCallback(() => { if (isSaving) return; setBlue(b => Math.min(99, b + 1)); setServingSide('blue'); triggerPop('blue') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const minusRed = useCallback((e: React.MouseEvent) => {
     e.stopPropagation()
@@ -131,7 +132,12 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
     triggerPop('blue')
   }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reset = useCallback(() => { setRed(0); setBlue(0) }, [])
+  const reset = useCallback(() => {
+    if (isSaving) return
+    setRed(0)
+    setBlue(0)
+    setServingSide(null)
+  }, [isSaving])
 
   const toggleFullscreen = useCallback(async () => {
     if (isFullscreen) { void exitFullscreen(); return }
@@ -185,16 +191,9 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const nameA = overlay ? redName : (redName || labels.red.placeholder)
   const nameB = overlay ? blueName : (blueName || labels.blue.placeholder)
 
-  const portraitStyle: React.CSSProperties = isPortrait ? {
-    position: 'fixed',
-    top: 0,
-    left: '100vw',
-    width: '100dvh',
-    height: '100dvw',
-    transformOrigin: 'top left',
-    transform: 'rotate(90deg)',
-    ...(overlay ? { zIndex: 60 } : {}),
-  } : overlay ? {
+  // FigCraft 07.5 / 07.6: Native vertical portrait split (no sideways CSS rotation!)
+  // and full-bleed landscape split.
+  const containerStyle: React.CSSProperties = overlay ? {
     position: 'fixed',
     inset: 0,
     zIndex: 60,
@@ -202,6 +201,10 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
     width: '100vw',
     height: '100dvh',
   }
+
+  const orientation = isPortrait ? 'portrait' : 'landscape'
+  const redGamePoint = (red >= 20 && red > blue) || red >= 29
+  const blueGamePoint = (blue >= 20 && blue > red) || blue >= 29
 
   const redSide: ScoreboardSideProps = useMemo(
     () => ({
@@ -213,13 +216,18 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
       isEditing: editingRed,
       isPop: popRed,
       isOverlay: !!overlay,
+      orientation,
+      isServing: servingSide === 'red',
+      isGamePoint: redGamePoint,
+      safeTop: isPortrait && !isSwapped,
+      safeBottom: isPortrait && isSwapped,
       onScore: addRed,
       onMinus: minusRed,
       onNameChange: setRedName,
       onStartEditing: () => setEditingRed(true),
       onStopEditing: () => setEditingRed(false),
     }),
-    [labels, red, nameA, redName, editingRed, popRed, overlay, addRed, minusRed],
+    [labels, red, nameA, redName, editingRed, popRed, overlay, orientation, servingSide, redGamePoint, isPortrait, isSwapped, addRed, minusRed],
   )
 
   const blueSide: ScoreboardSideProps = useMemo(
@@ -232,13 +240,18 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
       isEditing: editingBlue,
       isPop: popBlue,
       isOverlay: !!overlay,
+      orientation,
+      isServing: servingSide === 'blue',
+      isGamePoint: blueGamePoint,
+      safeTop: isPortrait && isSwapped,
+      safeBottom: isPortrait && !isSwapped,
       onScore: addBlue,
       onMinus: minusBlue,
       onNameChange: setBlueName,
       onStartEditing: () => setEditingBlue(true),
       onStopEditing: () => setEditingBlue(false),
     }),
-    [labels, blue, nameB, blueName, editingBlue, popBlue, overlay, addBlue, minusBlue],
+    [labels, blue, nameB, blueName, editingBlue, popBlue, overlay, orientation, servingSide, blueGamePoint, isPortrait, isSwapped, addBlue, minusBlue],
   )
 
   // Keyed by side, not by position: swapping must not give the red half the
@@ -247,64 +260,73 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const blueEl = <ScoreboardSide key="blue" {...blueSide} />
   const sides = isSwapped ? [blueEl, redEl] : [redEl, blueEl]
 
+  const footer = (
+    <ScoreboardFooter
+      labels={labels}
+      accentColor={PALETTE.accent}
+      isFullscreen={isFullscreen}
+      onReset={reset}
+      onSwap={doSwap}
+      onToggleFullscreen={toggleFullscreen}
+      inline={isPortrait}
+      overlay={overlay ? {
+        pendingClose,
+        isSaving,
+        onClose: handleOverlayClose,
+        onSave: () => { void handleSave() },
+        onDiscard: overlay.onClose,
+        onKeepScoring: () => setPendingClose(false),
+      } : undefined}
+      onBack={overlay ? undefined : handleBack}
+    />
+  )
+
   const content = (
     <>
       {/* The standalone route is a counter, not a match screen: say so. */}
       {!overlay && (
         <div className="sr-only">
-          <h1 className="text-lg font-bold text-fg sm:text-xl">{t('scoreboard.title')}</h1>
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('scoreboard.title')}</h1>
           <p>{t('scoreboard.notLinked')}</p>
         </div>
       )}
       {sides[0]}
-      <ScoreboardDivider />
+      {isPortrait ? footer : <ScoreboardDivider />}
       {sides[1]}
       {fsError && (
         <div
-          className="fixed bottom-14 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg text-xs text-white/80 text-center"
-          style={{ maxWidth: '80vw', background: 'rgba(0,0,0,0.75)', border: '1px solid rgba(255,255,255,0.15)' }}
+          role="alert"
+          className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-toast px-4 py-2 rounded-xl bg-surface/95 border border-border text-xs text-fg text-center"
+          style={{ maxWidth: '80vw' }}
         >
           {fsError}
         </div>
       )}
       {saveError && (
         <div
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-lg text-xs text-red-200 text-center"
-          style={{ maxWidth: '80vw', background: 'rgba(127,29,29,0.9)', border: '1px solid rgba(220,38,38,0.4)' }}
+          role="alert"
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-toast px-4 py-2 rounded-xl bg-surface border border-error/40 text-xs text-error text-center"
+          style={{ maxWidth: '80vw' }}
         >
           {saveError}
         </div>
       )}
-      <ScoreboardFooter
-        labels={labels}
-        accentColor={PALETTE.accent}
-        isFullscreen={isFullscreen}
-        onReset={reset}
-        onSwap={doSwap}
-        onToggleFullscreen={toggleFullscreen}
-        overlay={overlay ? {
-          pendingClose,
-          isSaving,
-          onClose: handleOverlayClose,
-          onSave: () => { void handleSave() },
-          onDiscard: overlay.onClose,
-          onKeepScoring: () => setPendingClose(false),
-        } : undefined}
-        onBack={overlay ? undefined : handleBack}
-      />
+      {!isPortrait && footer}
     </>
   )
 
+  const layoutClass = `flex ${isPortrait ? 'flex-col' : 'flex-row'} overflow-hidden select-none`
+
   if (overlay) {
     return (
-      <div className="flex overflow-hidden select-none" style={portraitStyle}>
+      <div className={layoutClass} style={containerStyle}>
         {content}
       </div>
     )
   }
 
   return (
-    <main className="flex overflow-hidden select-none" style={portraitStyle}>
+    <main className={layoutClass} style={containerStyle}>
       {content}
     </main>
   )

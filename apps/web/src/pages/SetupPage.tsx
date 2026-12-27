@@ -13,6 +13,9 @@ import { useAsyncAction } from '../hooks/useAsyncAction'
 import { ErrorText } from '../components/ErrorText'
 import { Field, Input } from '../components/Field'
 import { PageHeader } from '../components/PageHeader'
+import { SkipLink } from '../components/SkipLink'
+import { TopBar } from '../components/TopBar'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { createCommunity } from '../community/ownerApi'
 import type { CreatedCommunity } from '../community/ownerApi'
 import Icon from '../components/Icon'
@@ -35,6 +38,7 @@ function describe(error: unknown): string {
 
 /** Platform owner: open a new community and see the ones this account is in. */
 export default function SetupPage() {
+  usePageTitle('setup.title')
   const { user, memberships } = useAuth()
   const navigate = useNavigate()
   const [slug, setSlug] = useState('')
@@ -68,67 +72,70 @@ export default function SetupPage() {
   }
 
   return (
-    <>
-      <header className="sticky top-0 z-10 border-b border-border-subtle bg-surface pt-[env(safe-area-inset-top)]">
-        <div className={`flex ${PAGE_COLUMN} items-center gap-2 py-2.5`}>
-          <button
-            onClick={() => navigate(-1)}
-            className="-ml-1.5 -my-1.5 h-11 w-11 shrink-0 flex items-center justify-center rounded-lg text-fg-dim transition-[color,transform] hover:text-fg active:scale-90"
-            aria-label={t('shell.back')}
-          >
-            <Icon name="chevron-left" size={18} />
-          </button>
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo-192.png" alt="" className="h-6 w-6 shrink-0 object-contain" />
-            <span className="text-sm font-bold tracking-tight text-fg">{t('shell.brand')}</span>
-          </Link>
-        </div>
-      </header>
-      <main className={`${PAGE_COLUMN} py-4`}>
+    <div className="min-h-screen bg-ground text-fg flex flex-col">
+      <SkipLink />
+      <TopBar
+        title={t('setup.title')}
+        onBack={() => (window.history.length <= 1 ? navigate('/') : navigate(-1))}
+      />
+      <main id="main" className={`flex-1 ${PAGE_COLUMN} flex flex-col gap-4 pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
       <PageHeader title={t('setup.title')} subtitle={t('setup.subtitle')} />
 
-      <h2 className="mt-8 text-sm font-semibold text-fg">{t('setup.mine')}</h2>
-      {memberships.length === 0 ? (
-        <EmptyState title={t('setup.mine.empty')} />
-      ) : (
-        <ul className="mt-2 space-y-3">
-          {memberships.map((membership) => (
-            <li key={membership.id}>
-              <Card
-                as={Link}
-                to={`/c/${encodeURIComponent(membership.slug)}`}
-                radius="xl"
-                padding="sm"
-                className="flex min-h-11 items-center justify-between gap-3 hover:bg-elevated focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <span className="truncate text-sm text-fg">{membership.name}</span>
-                <span className="shrink-0 text-xs text-fg-dim">
-                  {t(ROLE_LABEL[membership.role])}
-                </span>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-xs font-medium text-fg-dim">{t('setup.mine')}</h2>
+          <span className="text-2xs font-mono text-fg-dim tabular-nums">{memberships.length}</span>
+        </div>
+        {memberships.length === 0 ? (
+          <Card radius="xl">
+            <EmptyState title={t('setup.mine.empty')} />
+          </Card>
+        ) : (
+          <Card variant="flush" radius="xl">
+            <ul className="divide-y divide-border-subtle">
+              {memberships.map((membership) => (
+                <li key={membership.id}>
+                  <Link
+                    to={`/c/${encodeURIComponent(membership.slug)}`}
+                    className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-elevated/60 transition-colors focus-ring"
+                  >
+                    <div className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-fg">{membership.name}</span>
+                      <span className="block font-mono text-2xs text-fg-dim">{membership.slug}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="rounded-lg border border-border-subtle bg-elevated px-2 py-0.5 text-2xs font-medium text-fg-dim">
+                        {t(ROLE_LABEL[membership.role])}
+                      </span>
+                      <Icon name="chevron-right" size={14} className="text-fg-dim" />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </section>
 
       {user?.platformOwner === true && (
-        <CollapsiblePanel className="mt-8" title={t('setup.create')}>
+        <CollapsiblePanel title={t('setup.create')}>
           <form
+            className="flex flex-col gap-3"
             onSubmit={async (event) => {
               event.preventDefault()
               await submit()
             }}
           >
             {error !== null && (
-              <ErrorText className="mt-2">{error}</ErrorText>
+              <ErrorText>{error}</ErrorText>
             )}
             {created !== null && (
-              <p role="status" className="mt-2 text-sm text-fg">
+              <p role="status" className="text-sm text-fg">
                 {t('setup.created', { name: created.name })}
                 <span className="mt-1 block text-xs text-fg-dim">{t('setup.created.hint')}</span>
               </p>
             )}
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('setup.slug')}>
                 <Input
                   required
@@ -161,11 +168,12 @@ export default function SetupPage() {
                 />
               </Field>
             </div>
-            <p className="mt-2 text-xs text-fg-dim">{t('setup.adminEmail.hint')}</p>
+            <p className="text-xs text-fg-dim">{t('setup.adminEmail.hint')}</p>
             <Button
               type="submit"
-              className="mt-3"
-              disabled={busy || slug.trim() === '' || name.trim() === '' || adminEmail.trim() === ''}
+              className="self-start"
+              loading={busy}
+              disabled={slug.trim() === '' || name.trim() === '' || adminEmail.trim() === ''}
             >
               {t('setup.submit')}
             </Button>
@@ -173,6 +181,6 @@ export default function SetupPage() {
         </CollapsiblePanel>
       )}
     </main>
-    </>
+    </div>
   )
 }

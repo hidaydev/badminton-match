@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from '../router'
+import { Link, useParams } from '../router'
 import { useGetTournament, usePublishTeamTournament, normalizeTeamMatches, getSaveErrorMessage } from '../queries'
 import {
   computeTeamStandings,
@@ -19,9 +19,13 @@ import {
 } from '../utils/teamTournament'
 import TeamMatchCard from '../components/tournament/TeamMatchCard'
 import TeamGroupSchedule from '../components/tournament/TeamGroupSchedule'
-import Icon from '../components/Icon'
+import ChampionCard from '../components/tournament/ChampionCard'
+import Icon from '../../components/Icon'
 import { useAdmin } from '../context/AdminContext'
 import { Toast } from '../../components/Toast'
+import { Tabs } from '../../components/Tabs'
+import { ErrorText } from '../../components/ErrorText'
+import { LoadingState } from '../../components/LoadingState'
 import { Select } from '../../components/Field'
 import { FileInput } from '../../components/Field'
 import { StandingsTable } from '../../components/StandingsTable'
@@ -34,7 +38,7 @@ import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 
-type Tab = 'klasemen' | 'jadwal' | 'final'
+type Tab = 'klasemen' | 'jadwal' | 'final' | 'squads'
 
 /** Index named team (0..5) dari nama kanonik; fallback ke index slot. */
 const namedIdx = (name: string, fallback: number): number => {
@@ -49,7 +53,7 @@ export default function TeamTournamentPage() {
   // gets the same screen with the draw and score editors turned off.
   const { isAdmin } = useAdmin()
   const canEdit = isAdmin
-  const { data, isFetching } = useGetTournament(id)
+  const { data, isFetching, isError, refetch } = useGetTournament(id)
   const snap = data && data.format === 'team' ? data : null
 
   const [tab, setTab] = useState<Tab>('klasemen')
@@ -127,8 +131,29 @@ export default function TeamTournamentPage() {
     return out
   }, [matches, snap?.matches])
 
+  if (isError) {
+    return (
+      <Card padding="md" radius="xl" className="flex items-center justify-between gap-3 border-error/30 bg-error/10">
+        <ErrorText>{t('tournaments.loadFailed')}</ErrorText>
+        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+          {t('legacy.retry')}
+        </Button>
+      </Card>
+    )
+  }
+
   if (!snap) {
-    return <p className="text-fg-dim text-sm">{isFetching ? 'Loading team tournament…' : 'Tournament not found.'}</p>
+    if (isFetching) {
+      return <LoadingState label={t('app.loading')} rows={4} />
+    }
+    return (
+      <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
+        <p className="text-sm text-fg-dim">{t('tournaments.error.notFound')}</p>
+        <Link to="/tournaments" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+          {t('tournaments.backToList')}
+        </Link>
+      </div>
+    )
   }
   const groupComplete = groupMatches.length === 9 && groupMatches.every((m) => teamMatchOutcome(m).complete)
   const hasFinal = !!finalMatch
@@ -264,42 +289,51 @@ export default function TeamTournamentPage() {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'klasemen', label: 'Standings' },
-    { id: 'jadwal', label: 'Schedule' },
-    { id: 'final', label: 'Final' },
+    { id: 'klasemen', label: t('legacy.standings') },
+    { id: 'jadwal', label: t('summary.tab.schedule') },
+    { id: 'final', label: t('bracket.final') },
+    { id: 'squads', label: t('team.tab.squads') },
   ]
 
+  const toastMessage = publishError ?? overlayError
+  const dismissToast = () => {
+    if (publishError) setPublishError(null)
+    else setOverlayError(null)
+  }
+
   return (
-    <div className="flex flex-col gap-0 -mx-3 -mt-4">
-      {publishError && <Toast message={publishError} />}
-      {overlayError && <Toast message={overlayError} onDismiss={() => setOverlayError(null)} />}
+    <div className="flex flex-col gap-0 -mx-4 -mt-4">
+      {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}
       <div className="bg-surface px-4 pt-3 pb-0 border-b border-border-subtle">
-        <div className="flex items-center gap-2">
-          <h1 className="text-lg font-bold text-fg sm:text-xl leading-tight">{snap.name}</h1>
-          {publish.isPending && <span className="text-xs text-fg-dim">{t('teamTournament.saving')}</span>}
+        <div className="flex items-center gap-2 min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl leading-tight min-w-0 truncate">{snap.name}</h1>
+          {publish.isPending && <span className="text-xs text-fg-dim shrink-0">{t('teamTournament.saving')}</span>}
         </div>
-        <p className="text-xs text-fg-dim mt-0.5 mb-3">
+        <p className="text-xs font-mono tabular-nums text-fg-dim mt-0.5 mb-3">
           {t('legacy.teamTournament.meta', { date: snap.date, groupTarget: teamTarget('group'), finalTarget: teamTarget('final') })}</p>
-        <div className="flex">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`hit44 flex-1 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
-                tab === t.id ? 'text-accent border-accent' : 'text-fg-dim border-transparent hover:text-fg'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          items={tabs}
+          value={tab}
+          onChange={(next) => setTab(next as Tab)}
+          label={t('tournament.tabs')}
+          panelId="team-tournament-tabs-panel"
+          idPrefix="team-tournament-tabs-tab"
+          variant="underline"
+          className="flex"
+          tabClassName={() => 'flex-1 justify-center py-2.5'}
+        />
       </div>
 
-      <div className="px-3 pt-4 pb-8 flex flex-col gap-4">
+      <div
+        id="team-tournament-tabs-panel"
+        role="tabpanel"
+        aria-labelledby={`team-tournament-tabs-tab-${tab}`}
+        className="px-4 pt-4 flex flex-col gap-4"
+      >
         {tab === 'klasemen' && (
           <>
-            <Card variant="flush" radius="lg">
-              <div className="px-4 py-2 border-b border-border-subtle text-xs text-fg-dim label-meta">
+            <Card variant="flush" radius="xl">
+              <div className="px-4 py-2.5 border-b border-border-subtle text-xs font-medium text-fg-dim">
                 {t('legacy.standings')}
               </div>
               <StandingsTable
@@ -312,14 +346,14 @@ export default function TeamTournamentPage() {
                       <>
                         {team.players.map((p) => (
                           <span key={p.name} className="text-2xs text-fg-dim">
-                            <span className="text-accent">{p.cls}</span> {p.name}
+                            <span className="font-mono font-semibold text-fg-dim">{p.cls}</span> {p.name}
                           </span>
                         ))}
                       </>
                     )
                   return {
                     key: r.teamId,
-                    rank: i === 0 && championId === r.teamId ? '👑' : i + 1,
+                    rank: i + 1,
                     // Nama tim fixed & terkunci (dipilih saat registrasi) — tidak bisa diedit di sini.
                     name: r.teamName,
                     points: r.points,
@@ -334,8 +368,8 @@ export default function TeamTournamentPage() {
               />
             </Card>
             {groupMatches.length === 0 && (
-              <Card variant="flush" radius="lg">
-                <div className="px-4 py-2 border-b border-border-subtle text-xs text-fg-dim label-meta">
+              <Card variant="flush" radius="xl">
+                <div className="px-4 py-2 border-b border-border-subtle text-xs font-medium text-fg-dim">
                   {t('legacy.teamTournament.teamDraw')}</div>
                 {TEAM_NAMES.map((name, k) => {
                   const slot = (slotToNamed ?? teams.map((_, i) => i)).indexOf(k)
@@ -400,15 +434,13 @@ export default function TeamTournamentPage() {
           <>
             {finalMatch ? (
               <>
-                {/* Champion banner */}
+                {/* FigCraft 06.5: Minimalist Champion Card — zero gradient/emoji */}
                 {finalOutcome?.complete && championName && (
-                  <div className="bg-linear-to-r from-accent/20 via-accent/10 to-accent/20 border border-accent/30 rounded-lg px-4 py-3 text-center">
-                    <p className="text-meta text-accent uppercase tracking-widest mb-1">{t('team.champion')}</p>
-                    <p className="text-lg font-bold text-fg">🏆 {championName}</p>
-                    <p className="text-xs text-fg-dim mt-0.5">
-                      {finalOutcome.aWins} - {finalOutcome.bWins}
-                    </p>
-                  </div>
+                  <ChampionCard
+                    label={t('team.champion')}
+                    name={championName}
+                    subtitle={`${finalOutcome.aWins} – ${finalOutcome.bWins}`}
+                  />
                 )}
                 <TeamMatchCard
                   key={finalMatch.id}
@@ -426,23 +458,24 @@ export default function TeamTournamentPage() {
                     onTogglePostMode: () => setFinalPostMode((v) => !v),
                     partaiPhotos: PARTAI_CLASSES.map((_, pi) => finalPhotos[`partai-${pi}`]),
                     onUploadPartai: (pi) => openFinalUpload(`partai-${pi}`),
-                    onDownload: () => { void handleFinalDownload() },
+                    onDownload: handleFinalDownload,
                     uploadedCount: Object.keys(finalPhotos).length,
                   }}
                 />
 
                 {/* Export Posts — champion + runner-up photos + download */}
                 {finalPostMode && (
-                <Card padding="sm" radius="lg" className="flex flex-col gap-2">
-                  <h3 className="text-xs text-fg-dim label-meta">{t('legacy.teamTournament.positionPhotos')}</h3>
+                <Card padding="sm" radius="xl" className="flex flex-col gap-2">
+                  <h3 className="text-xs font-medium text-fg-dim">{t('legacy.teamTournament.positionPhotos')}</h3>
 
                   {championName && (
-                    <div className="flex items-center justify-between">
+                    <div className="flex min-h-11 items-center justify-between">
                       <span className="text-xs text-fg-dim">{t('legacy.teamTournament.championPhoto')}</span>
                       <div className="relative">
                         <button
+                          type="button"
                           onClick={() => openFinalUpload('champion')}
-                          className="w-8 h-8 rounded-full bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim hover:text-fg transition-colors hit44"
+                          className="w-9 h-9 rounded-full bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim hover:text-fg transition-colors focus-ring hit44"
                           aria-label={t('tournament.uploadChampion')}
                         >
                           <Icon name="camera" size={13} strokeWidth={2.2} />
@@ -453,12 +486,13 @@ export default function TeamTournamentPage() {
                   )}
 
                   {runnerUpName && (
-                    <div className="flex items-center justify-between">
+                    <div className="flex min-h-11 items-center justify-between">
                       <span className="text-xs text-fg-dim">{t('legacy.teamTournament.runnerUpPhoto')}</span>
                       <div className="relative">
                         <button
+                          type="button"
                           onClick={() => openFinalUpload('runnerup')}
-                          className="w-8 h-8 rounded-full bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim hover:text-fg transition-colors hit44"
+                          className="w-9 h-9 rounded-full bg-elevated border border-border-subtle flex items-center justify-center text-fg-dim hover:text-fg transition-colors focus-ring hit44"
                           aria-label={t('tournament.uploadRunnerUp')}
                         >
                           <Icon name="camera" size={13} strokeWidth={2.2} />
@@ -469,7 +503,7 @@ export default function TeamTournamentPage() {
                   )}
 
                   <div className="flex items-center justify-between pt-1 border-t border-border-subtle mt-1">
-                    <span className="text-xs text-fg-dim">{t('legacy.teamTournament.photoCount', { done: Object.keys(finalPhotos).filter(k => k === 'champion' || k === 'runnerup').length, total: (championName ? 1 : 0) + (runnerUpName ? 1 : 0) })}</span>
+                    <span className="text-xs font-mono tabular-nums text-fg-dim">{t('legacy.teamTournament.photoCount', { done: Object.keys(finalPhotos).filter(k => k === 'champion' || k === 'runnerup').length, total: (championName ? 1 : 0) + (runnerUpName ? 1 : 0) })}</span>
                   </div>
                 </Card>
                 )}
@@ -486,6 +520,28 @@ export default function TeamTournamentPage() {
               </p>
             )}
           </>
+        )}
+        {tab === 'squads' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {teams.map((team, idx) => (
+              <Card key={team.id} variant="flush" radius="xl">
+                <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border-subtle bg-elevated/40">
+                  <span className="text-sm font-semibold text-fg truncate">{team.name}</span>
+                  <span className="text-2xs font-mono text-fg-dim tabular-nums">#{idx + 1}</span>
+                </div>
+                <ul role="list" className="divide-y divide-border-subtle">
+                  {team.players.map((p) => (
+                    <li key={`${team.id}-${p.cls}-${p.name}`} className="flex items-center justify-between gap-3 px-4 py-2">
+                      <span className="text-sm text-fg truncate">{p.name}</span>
+                      <span className="px-1.5 py-0.5 rounded-lg bg-elevated border border-border-subtle text-2xs font-mono font-semibold text-fg-dim shrink-0">
+                        {p.cls}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ))}
+          </div>
         )}
       </div>
     </div>

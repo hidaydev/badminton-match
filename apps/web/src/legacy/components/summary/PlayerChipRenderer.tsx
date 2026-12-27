@@ -38,20 +38,20 @@ interface PlayerChipRendererProps {
   playerId: string
   /** Back-to-back run length for this chip's game slot (e.g. 2 when this game is part of a 2-in-a-row) — shown in idle mode only */
   backToBackRun?: number
+  /** Winner/loser emphasis when the match has a saved score. */
+  outcome?: 'win' | 'lose' | null
+  /** Alignment side: Team A left-aligned, Team B right-aligned. */
+  align?: 'left' | 'right'
+  /** Whether this specific player is currently highlighted by the quick-find picker. */
+  isHighlighted?: boolean
   /**
-   * Clamp this name on its own. On by default, because a chip that can be
-   * tapped must keep its own box. A read-only pair turns it off and lets the
-   * row cut the pair once, at the end, which is the only way the ellipsis still
-   * reads as a name.
+   * Clamp this name on its own.
    */
   clip?: boolean
 }
 
 /**
  * Renders a player chip with mode-specific styling and behavior.
- *
- * Replaces the duplicated 5-level ternary chains in SummaryModal
- * for both Team A and Team B player chips.
  */
 export default function PlayerChipRenderer({
   playerName,
@@ -74,49 +74,56 @@ export default function PlayerChipRenderer({
   court,
   playerId,
   backToBackRun,
+  outcome = null,
+  align = 'left',
+  isHighlighted = false,
   clip = true,
 }: PlayerChipRendererProps & { isSkipped?: boolean; onSkipToggle?: (gameKey: string, playerId: string) => void }) {
   const target: SwapTarget = { slot, court, playerId, team, index: position }
   const gameKey = `${slot}-${court}`
 
-  // Skip mode — amber clickable button per-game
+  // Skip mode — warning clickable button per-game
   if (mode === 'skip') {
     return (
       <button
+        type="button"
         onClick={() => onSkipToggle?.(gameKey, playerId)}
         aria-pressed={isSkipped}
-        className={`hit44 text-xs font-medium min-h-6 px-1.5 py-0.5 rounded-lg border transition-colors ${
+        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
           isSkipped
-            ? 'bg-amber-900/50 border-amber-500 text-amber-200 ring-1 ring-amber-500/60 line-through decoration-amber-400'
+            ? 'bg-warning/15 border-warning text-warning line-through decoration-warning'
             : isAbsent
-              ? 'bg-slate-800/40 border-slate-600 text-slate-400 line-through opacity-60'
-              : 'bg-slate-800/60 border-slate-600 text-white hover:border-amber-400 hover:text-amber-200'
+              ? 'bg-surface border-border-subtle text-fg-dim line-through opacity-60'
+              : 'bg-elevated border-border text-fg hover:border-warning hover:text-warning'
         }`}
         title={isSkipped ? 'Skipped in this game — tap to un-skip' : 'Tap to skip in this game (excludes from rating)'}
       >
-        <AnnotatedPlayerName name={playerName} />{isSkipped ? ' ⊘' : ''}
+        <AnnotatedPlayerName name={playerName} className="truncate" />
+        {isSkipped && <span className="ml-1 shrink-0" aria-hidden="true">⊘</span>}
       </button>
     )
   }
 
-  // Replace mode — emerald clickable button
+  // Replace mode — accent clickable button
   if (mode === 'replace') {
     const isActive = replaceTarget === playerId
     return (
       <button
+        type="button"
+        aria-pressed={isActive}
         onClick={() => onReplaceToggle(playerId)}
-        className={`hit44 text-xs font-medium min-h-6 px-1.5 py-0.5 rounded-lg border transition-colors ${
+        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
           isActive
-            ? 'bg-emerald-900/50 border-emerald-500 text-emerald-200 ring-1 ring-emerald-500/60'
-            : 'bg-slate-800/60 border-slate-600 text-slate-200 hover:border-emerald-400 hover:text-emerald-200'
+            ? 'bg-accent/15 border-accent text-accent font-semibold'
+            : 'bg-elevated border-border text-fg hover:border-accent/60 hover:text-accent'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} />
+        <AnnotatedPlayerName name={playerName} className="truncate" />
       </button>
     )
   }
 
-  // Change mode — sky-blue clickable button (disabled if game has score)
+  // Change mode — accent clickable button (disabled if game has score)
   if (mode === 'change') {
     const changeTargetForChip: SwapTarget = { slot, court, team, index: position, playerId }
     const isActive =
@@ -126,102 +133,134 @@ export default function PlayerChipRenderer({
       changeTarget?.index === position
     return (
       <button
+        type="button"
+        disabled={hasScore}
+        aria-pressed={isActive}
         onClick={() => {
           if (hasScore) return
           onChangeSelect(changeTargetForChip)
         }}
-        className={`hit44 text-xs font-medium min-h-6 px-1.5 py-0.5 rounded-lg border transition-colors ${
+        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring disabled-dim disabled:cursor-not-allowed ${
           isActive
-            ? 'bg-sky-900/50 border-sky-500 text-sky-200 ring-1 ring-sky-500/60'
-            : 'bg-slate-800/60 border-slate-600 text-slate-200 hover:border-sky-400 hover:text-sky-200'
+            ? 'bg-accent/15 border-accent text-accent font-semibold'
+            : 'bg-elevated border-border text-fg hover:border-accent/60 hover:text-accent'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} />
+        <AnnotatedPlayerName name={playerName} className="truncate" />
       </button>
     )
   }
 
-  // Swap mode — no pending swap yet — indigo clickable button
+  // Swap mode — no pending swap yet — accent clickable button
   if (mode === 'swap' && !done && !pendingSwap) {
     return (
       <button
+        type="button"
+        aria-pressed={isSelected}
         onClick={() => onChipClick(target)}
-        className={`hit44 text-xs font-medium min-h-6 px-1.5 py-0.5 rounded-lg border transition-colors ${
+        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border transition-colors focus-ring ${
           isSelected
-            ? 'bg-indigo-900/50 border-indigo-500 text-indigo-200 ring-1 ring-indigo-500/60'
-            : 'bg-slate-800/60 border-slate-600 text-slate-200 hover:border-indigo-400 hover:text-indigo-200'
+            ? 'bg-accent/15 border-accent text-accent font-semibold'
+            : 'bg-elevated border-border text-fg hover:border-accent/60 hover:text-accent'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} />
+        <AnnotatedPlayerName name={playerName} className="truncate" />
       </button>
     )
   }
 
-  // Swap mode — pending swap exists — indigo selected / absent / plain span
+  // Swap mode — pending swap exists — accent selected / absent / plain span
   if (mode === 'swap' && !done && pendingSwap) {
     return (
       <span
-        className={`text-xs font-medium px-1.5 py-0.5 rounded-lg border ${
+        className={`inline-flex items-center max-w-full min-w-0 truncate text-xs font-medium min-h-9 px-2.5 py-1 rounded-lg border ${
           isSelected
-            ? 'bg-indigo-900/50 border-indigo-500 text-indigo-200 ring-1 ring-indigo-500/60'
+            ? 'bg-accent/15 border-accent text-accent font-semibold'
             : isAbsent
-              ? 'border-transparent text-slate-300 line-through'
-              : 'border-transparent text-white'
+              ? 'border-transparent text-fg-dim line-through'
+              : 'border-transparent text-fg'
         }`}
       >
-        <AnnotatedPlayerName name={playerName} />
+        <AnnotatedPlayerName name={playerName} className="truncate" />
       </span>
     )
   }
 
-  // Idle / default — absent / skipped / done line-through / plain white
+  // Idle / default — v4.1 Apple Sports emphasis: winner bright, loser soft dim,
+  // highlighted player in accent gold, SKIP pill for per-game skip, strikethrough ONLY for full-session absent.
   const showSkippedIdle = !!isSkipped
   const teamKey = TEAM_HIGHLIGHT_ENABLED ? HIGHLIGHTED_PLAYERS[playerName] : undefined
   const teamTheme = teamKey && !done && !isAbsent && !showSkippedIdle ? TEAM_HIGHLIGHTS[teamKey] : null
 
-  // In a read-only pair the row owns the ellipsis, not the name: two names that
-  // each clip leave "Lu… & Fa…", which says nothing. `clip={false}` drops the
-  // per-name clamp so the pair overflows as one line and the row cuts it once,
-  // at the end.
   const chipWidth = clip ? 'max-w-full' : ''
-  const leaf = clip ? 'min-w-0 truncate' : 'whitespace-nowrap'
-  // A pair that truncates as one line needs inline boxes, not flex ones: a
-  // flex child is an atomic box, and the ellipsis then lands on whichever name
-  // the browser chose to clip instead of at the end of the pair.
-  const shape = clip ? 'inline-flex items-center' : 'inline'
+  const leaf = clip ? 'min-w-0 break-words leading-tight' : 'whitespace-nowrap'
+  const shape = 'inline-flex items-center gap-1'
 
-  if (teamTheme) {
-    return (
-      <span className={`${shape} min-w-0 ${chipWidth} text-xs font-medium px-0.5 py-0.5 rounded-lg border border-transparent text-white`} style={{ position: 'relative', overflow: 'visible' }}>
-        <img src={teamTheme.logo} style={{
-          position: 'absolute', top: '50%', left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: teamKey === 'Green Grove' ? 46 : 34, height: teamKey === 'Green Grove' ? 46 : 34, maxWidth: 'none', objectFit: 'contain',
-          opacity: 0.3, pointerEvents: 'none',
-        }} />
-        <span className={leaf} style={{ position: 'relative' }}>
-          <AnnotatedPlayerName name={playerName} className={leaf} />
-        </span>
-        {backToBackRun ? <sup className="text-2xs font-bold text-amber-400 shrink-0 leading-none" style={{ position: 'relative' }}>*{backToBackRun}</sup> : null}
-      </span>
-    )
-  }
+  const idleTone = isAbsent
+    ? 'text-fg-dim line-through'
+    : showSkippedIdle
+      ? 'text-fg-dim'
+      : isHighlighted
+        ? 'text-accent font-semibold'
+        : outcome === 'win'
+          ? 'text-fg font-semibold'
+          : outcome === 'lose'
+            ? 'text-fg-dim font-normal'
+            : done
+              ? 'text-fg-dim font-medium'
+              : 'text-fg font-medium'
+
+  const skipTag = showSkippedIdle ? (
+    <span className="shrink-0 rounded-lg px-1 py-0.5 text-meta font-mono font-bold bg-warning/15 text-warning leading-none" aria-hidden="true">
+      ⊘
+    </span>
+  ) : null
+
+  const b2bBadge = backToBackRun && !showSkippedIdle && !isAbsent ? (
+    <span
+      className="relative shrink-0 rounded px-1 py-0.5 text-meta font-mono font-bold tabular-nums leading-none bg-warning/15 border border-warning/30 text-warning"
+      title={`Back-to-back (${backToBackRun}×)`}
+      aria-label={`Back-to-back ${backToBackRun}×`}
+    >
+      {backToBackRun}×
+    </span>
+  ) : null
 
   return (
     <span
-      className={`${shape} min-w-0 ${chipWidth} text-xs font-medium px-0.5 py-0.5 rounded-lg border ${
-        isAbsent
-          ? 'border-transparent text-slate-300 line-through'
-          : showSkippedIdle
-            ? 'border-transparent text-amber-200 line-through decoration-amber-400/60'
-            : done
-              ? 'border-transparent text-slate-300 line-through'
-              : 'border-transparent text-white'
-      }`}
+      className={`${shape} min-w-0 ${chipWidth} text-xs leading-snug ${align === 'right' ? 'justify-end' : 'justify-start'} ${idleTone}`}
+      style={teamTheme ? { position: 'relative', overflow: 'visible' } : undefined}
       title={showSkippedIdle ? 'Skipped in this game' : undefined}
     >
-      <AnnotatedPlayerName name={playerName} className={leaf} />{showSkippedIdle ? ' ⊘' : ''}
-      {backToBackRun ? <sup className="text-2xs font-bold text-amber-400 shrink-0 leading-none">*{backToBackRun}</sup> : null}
+      {teamTheme && (
+        <img
+          src={teamTheme.logo}
+          alt=""
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: teamKey === 'Green Grove' ? 46 : 34,
+            height: teamKey === 'Green Grove' ? 46 : 34,
+            maxWidth: 'none',
+            objectFit: 'contain',
+            opacity: 0.3,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {align === 'right' && b2bBadge}
+      {align === 'right' && skipTag}
+      {teamTheme ? (
+        <span className={leaf} style={{ position: 'relative' }}>
+          <AnnotatedPlayerName name={playerName} className={leaf} />
+        </span>
+      ) : (
+        <AnnotatedPlayerName name={playerName} className={leaf} />
+      )}
+      {align === 'left' && skipTag}
+      {align === 'left' && b2bBadge}
     </span>
   )
 }

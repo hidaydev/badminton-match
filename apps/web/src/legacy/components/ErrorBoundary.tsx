@@ -1,5 +1,7 @@
 import { Component, Fragment, type ReactNode, type ErrorInfo } from 'react'
 import { isChunkLoadError } from '../utils/safeLazy'
+import { Button } from '../../components/Button'
+import Icon from '../../components/Icon'
 import { t } from '../../i18n'
 
 interface Props {
@@ -53,12 +55,20 @@ export default class ErrorBoundary extends Component<Props, State> {
       const message = this.state.error.message.trim()
 
       return (
-        <div className="flex flex-col items-center justify-center min-h-screen px-6 text-center gap-4">
-          <div className="text-3xl" aria-hidden="true">{isChunkErr ? '🔄' : '⚠️'}</div>
+        <div
+          role="alert"
+          className="flex flex-col items-center justify-center min-h-screen bg-ground text-fg px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center gap-4"
+        >
+          <div
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-elevated text-fg-dim"
+            aria-hidden="true"
+          >
+            <Icon name={isChunkErr ? 'refresh' : 'alert'} size={22} />
+          </div>
           <div>
             {/* The heading names what happened; the thrown message can carry
                 internals (a stack line, an id) and stays folded away. */}
-            <h1 className="text-fg font-semibold text-sm mb-1">
+            <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl mb-1">
               {t(isChunkErr ? 'errorBoundary.chunk.title' : 'errorBoundary.title')}
             </h1>
             <p className="text-fg-dim text-xs max-w-xs">
@@ -75,19 +85,23 @@ export default class ErrorBoundary extends Component<Props, State> {
           </div>
           <div className="flex gap-2">
             {!isChunkErr && (
-              <button
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={this.handleReset}
-                className="text-xs px-3 py-1.5 rounded-lg bg-elevated hover:bg-border text-fg transition-colors hit44"
               >
                 {t('errorBoundary.retry')}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
               onClick={() => window.location.reload()}
-              className="text-xs px-3 py-1.5 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent transition-colors font-semibold hit44"
             >
               {t('errorBoundary.reload')}
-            </button>
+            </Button>
           </div>
         </div>
       )

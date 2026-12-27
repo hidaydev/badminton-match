@@ -3,6 +3,7 @@ import type { Player } from '../types'
 import type { PlayerSummary } from '../queries'
 import type { ResolveEntry, ResolveResult } from '../utils/resolvePlayers'
 import { buildResolveResult } from '../utils/resolvePlayers'
+import { Button } from '../../components/Button'
 import { Overlay } from '../../components/Overlay'
 import { Select } from '../../components/Field'
 import { t } from '../../i18n'
@@ -70,49 +71,59 @@ export default function ResolvePlayersModal({
       title={t('legacy.title.resolvePlayers')}
       description={
         <>
-          {t('legacy.resolve.intro', { count: list.length, plural: list.length > 1 ? 's' : '' })}{' '}<span className="text-emerald-400 font-medium">{t('legacy.resolve.addNew')}</span> {' '}{t('legacy.resolve.or')}{' '}<span className="text-indigo-400 font-medium">{t('playerAdmin.merge.submit')}</span> {' '}{t('legacy.resolve.toExisting')}</>
+          {t('legacy.resolve.intro', { count: list.length, plural: list.length > 1 ? 's' : '' })}{' '}
+          <span className="text-success font-medium">{t('legacy.resolve.addNew')}</span>{' '}
+          {t('legacy.resolve.or')}{' '}
+          <span className="text-accent font-medium">{t('playerAdmin.merge.submit')}</span>{' '}
+          {t('legacy.resolve.toExisting')}
+        </>
       }
       footer={
         <div className="flex gap-2">
-          <button
-            onClick={onCancel}
-            className="flex-1 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors hit44"
-          >
+          <Button type="button" variant="secondary" className="flex-1" onClick={onCancel}>
             {t('legacy.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            className="flex-1"
             onClick={handleConfirm}
             disabled={!allResolved}
-            className="flex-1 py-2 rounded-xl text-sm font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition-colors disabled-dim-faint disabled:cursor-not-allowed hit44"
           >
             {t('legacy.confirm')}
-          </button>
+          </Button>
         </div>
       }
     >
       <div className="flex flex-col gap-3">
         {list.map((entry) => (
-          <div key={entry.player.id} className="bg-elevated border border-border rounded-xl px-3 py-2.5 flex flex-col gap-2">
-            <span className="text-sm font-semibold text-white">{entry.player.name}</span>
+          <div key={entry.player.id} className="bg-elevated border border-border-subtle rounded-xl px-3 py-2.5 flex flex-col gap-2">
+            <span className="text-sm font-semibold text-fg">{entry.player.name}</span>
             <div className="flex gap-1.5">
               <button
+                type="button"
+                aria-pressed={entry.mode === 'new'}
                 onClick={() => setMode(entry.player.id, 'new')}
-                className={`hit44 flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-11 flex-1 rounded-xl px-3 text-xs font-semibold transition-colors focus-ring ${
                   entry.mode === 'new'
-                    ? 'bg-emerald-700 text-white border border-emerald-500'
-                    : 'bg-slate-700 text-slate-400 border border-slate-600 hover:text-slate-200'
+                    ? 'bg-success/15 text-success border border-success/40'
+                    : 'bg-surface text-fg-dim border border-border-subtle hover:text-fg hover:border-border'
                 }`}
               >
-                {t('legacy.resolve.addNewButton')}</button>
+                {t('legacy.resolve.addNewButton')}
+              </button>
               <button
+                type="button"
+                aria-pressed={entry.mode === 'merge'}
                 onClick={() => setMode(entry.player.id, 'merge')}
-                className={`hit44 flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-11 flex-1 rounded-xl px-3 text-xs font-semibold transition-colors focus-ring ${
                   entry.mode === 'merge'
-                    ? 'bg-indigo-400 text-slate-950 border border-indigo-300'
-                    : 'bg-slate-700 text-slate-400 border border-slate-600 hover:text-slate-200'
+                    ? 'bg-accent text-ground border border-accent'
+                    : 'bg-surface text-fg-dim border border-border-subtle hover:text-fg hover:border-border'
                 }`}
               >
-                {t('legacy.resolve.mergeButton')}</button>
+                {t('legacy.resolve.mergeButton')}
+              </button>
             </div>
             {entry.mode === 'merge' && (
               <Select
@@ -124,13 +135,15 @@ export default function ResolvePlayersModal({
                 <option value="">{t('legacy.resolve.selectExisting')}</option>
                 {knownPlayers.map((kp) => (
                   <option key={kp.name} value={kp.name}>
-                    {t('legacy.resolve.playerOption', { name: kp.name, gender: kp.gender, tier: kp.tier })}</option>
+                    {t('legacy.resolve.playerOption', { name: kp.name, gender: kp.gender, tier: kp.tier })}
+                  </option>
                 ))}
               </Select>
             )}
             {entry.mode === 'merge' && entry.mergeTarget && (
-              <p className="text-2xs text-slate-400">
-                {t('legacy.resolve.alias', { name: entry.player.name })}{' '}<span className="text-indigo-400 font-medium">{entry.mergeTarget}</span>.
+              <p className="text-2xs text-fg-dim">
+                {t('legacy.resolve.alias', { name: entry.player.name })}{' '}
+                <span className="text-accent font-medium">{entry.mergeTarget}</span>.{' '}
                 {t('legacy.autoResolveHint')}
               </p>
             )}

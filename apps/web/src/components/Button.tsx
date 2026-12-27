@@ -15,14 +15,14 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dashed'
 type Size = 'md' | 'sm'
 
 const BASE =
-  'min-h-11 rounded-xl transition-[filter,transform] duration-150 active:scale-[0.99] focus-ring disabled:cursor-not-allowed disabled-dim disabled:active:scale-100'
+  'min-h-11 rounded-xl transition-[filter,background-color,border-color,transform] duration-150 active:scale-[0.97] focus-ring disabled:cursor-not-allowed disabled-dim disabled:active:scale-100'
 
 const VARIANT = {
   primary: 'bg-accent font-semibold text-ground hover:brightness-105',
-  secondary: 'border border-border text-fg hover:bg-elevated',
-  danger: 'border border-border text-error hover:bg-elevated',
-  ghost: 'text-fg-dim hover:text-fg hover:underline underline-offset-2',
-  dashed: 'border-2 border-dashed border-border text-fg-dim hover:border-accent hover:text-accent',
+  secondary: 'border border-border bg-elevated text-fg font-medium hover:bg-border/60',
+  danger: 'border border-error/40 bg-error/10 text-error font-medium hover:bg-error/20',
+  ghost: 'text-fg-dim font-medium hover:text-fg hover:underline underline-offset-2',
+  dashed: 'border border-dashed border-border text-fg-dim font-medium hover:border-accent hover:text-accent',
 } satisfies Record<Variant, string>
 
 const SIZE = {
@@ -78,7 +78,10 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   return (
-    <Link {...rest} className={join(BASE, VARIANT[variant], SIZE[size], 'hit44', className)}>
+    <Link
+      {...rest}
+      className={join(BASE, VARIANT[variant], SIZE[size], 'inline-flex items-center justify-center hit44', className)}
+    >
       {children}
     </Link>
   )

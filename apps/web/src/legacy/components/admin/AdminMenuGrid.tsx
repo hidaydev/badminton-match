@@ -3,7 +3,7 @@
 // community admins only; a host gets sessions and tournaments.
 import { useNavigate } from '../../router'
 import { useAdmin } from '../../context/AdminContext'
-import Icon, { type IconName } from '../Icon'
+import Icon, { type IconName } from '../../../components/Icon'
 import { Card } from '../../../components/Card'
 
 type Item = { icon: IconName; label: string; desc: string; to: string; adminOnly?: boolean }
@@ -21,18 +21,26 @@ export default function AdminMenuGrid() {
   const items = ITEMS.filter((item) => !item.adminOnly || isAdminRole)
 
   return (
-    <div className="grid grid-cols-2 gap-2.5">
-      {items.map((it) => (
-        <Card as="button" variant="interactive" padding="sm" className="flex items-start gap-3 hover:border-border active:scale-[0.98] transition-[border-color,transform] text-left shadow-xs hit44" key={it.to} onClick={() => navigate(it.to)}>
-          <div className="w-8 h-8 rounded-lg bg-elevated border border-border-subtle flex items-center justify-center shrink-0 text-accent">
-            <Icon name={it.icon} size={18} />
-          </div>
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-sm font-semibold text-fg leading-tight">{it.label}</span>
-            <span className="text-2xs text-fg-dim leading-snug">{it.desc}</span>
-          </div>
-        </Card>
-      ))}
-    </div>
+    <Card variant="flush" radius="xl">
+      <div className="divide-y divide-border-subtle">
+        {items.map((it) => (
+          <button
+            key={it.to}
+            type="button"
+            onClick={() => navigate(it.to)}
+            className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated/60 active:bg-elevated focus-ring cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Icon name={it.icon} size={18} className="text-fg-dim shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-sm font-medium text-fg leading-snug">{it.label}</span>
+                <span className="text-xs text-fg-dim leading-snug truncate">{it.desc}</span>
+              </div>
+            </div>
+            <Icon name="chevron-right" size={16} className="text-fg-dim shrink-0" />
+          </button>
+        ))}
+      </div>
+    </Card>
   )
 }

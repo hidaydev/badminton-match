@@ -41,7 +41,7 @@ function renderSheet(name: string, scores: Record<string, GameScore>) {
   )
 }
 
-function badge(label: 'Won' | 'Lost', tone: 'text-emerald-400' | 'text-red-400') {
+function badge(label: 'Won' | 'Lost', tone: 'text-success' | 'text-error') {
   return screen.getAllByText(label).find((el) => el.className.includes(tone))
 }
 
@@ -69,8 +69,8 @@ describe('PlayerMatchDetailSheet match history', () => {
 
     const points = screen.getByText('21–18 · 19–21')
     const tally = screen.getByText('1 - 1')
-    expect(points).toHaveClass('text-sm', 'text-slate-300')
-    expect(tally).toHaveClass('text-2xs', 'text-slate-400')
+    expect(points).toHaveClass('text-sm', 'text-fg')
+    expect(tally).toHaveClass('text-2xs', 'text-fg-dim')
     expect(points.compareDocumentPosition(tally) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
@@ -91,7 +91,7 @@ describe('PlayerMatchDetailSheet match history', () => {
 
     expect(screen.getByText('21–18')).toBeInTheDocument()
     expect(screen.queryByText('18–21')).toBeNull()
-    expect(badge('Won', 'text-emerald-400')?.textContent).toBe('Won')
+    expect(badge('Won', 'text-success')?.textContent).toBe('Won')
   })
 
   it('orients the points and the badge to a losing team B player', () => {
@@ -100,7 +100,7 @@ describe('PlayerMatchDetailSheet match history', () => {
     })
 
     expect(screen.getByText('18–21')).toBeInTheDocument()
-    expect(badge('Lost', 'text-red-400')?.textContent).toBe('Lost')
+    expect(badge('Lost', 'text-error')?.textContent).toBe('Lost')
   })
 
   it('still shows the Won badge for a winning match', () => {
@@ -108,7 +108,7 @@ describe('PlayerMatchDetailSheet match history', () => {
       [toGameKey(0, 0)]: { a: 21, b: 18, sets: [{ a: 21, b: 18 }] },
     })
 
-    expect(badge('Won', 'text-emerald-400')?.textContent).toBe('Won')
+    expect(badge('Won', 'text-success')?.textContent).toBe('Won')
   })
 
   it('still shows the Lost badge for a losing match', () => {
@@ -116,6 +116,6 @@ describe('PlayerMatchDetailSheet match history', () => {
       [toGameKey(0, 0)]: { a: 10, b: 21 },
     })
 
-    expect(badge('Lost', 'text-red-400')?.textContent).toBe('Lost')
+    expect(badge('Lost', 'text-error')?.textContent).toBe('Lost')
   })
 })

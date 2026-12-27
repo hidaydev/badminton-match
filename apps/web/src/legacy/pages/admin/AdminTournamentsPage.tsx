@@ -1,79 +1,112 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '../../router'
 import { useListTournaments } from '../../queries'
+import { communityQueryKey } from '../../queries/keys'
 import { adminRequest } from '../../queries/admin'
 import { t } from '@/i18n'
 import AdminPageShell from '../../components/admin/AdminPageShell'
 import ActionButton from '../../components/admin/ActionButton'
-import Pager from '../../components/admin/Pager'
+import Pager, { ADMIN_PAGE_SIZE } from '../../components/admin/Pager'
+import { Button } from '../../../components/Button'
 import { Card } from '../../../components/Card'
-
-const PAGE = 10
+import { EmptyState } from '../../../components/EmptyState'
+import { ErrorText } from '../../../components/ErrorText'
+import { LoadingState } from '../../../components/LoadingState'
 
 export default function AdminTournamentsPage() {
+  const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const navigate = useNavigate()
-  const { data: tournaments, refetch } = useListTournaments()
+  const { data: tournaments, isLoading, isError, refetch } = useListTournaments()
 
-  const slice = (tournaments ?? []).slice(page * PAGE, page * PAGE + PAGE)
+  const refreshTournaments = () => {
+    void refetch()
+    void queryClient.invalidateQueries({ queryKey: communityQueryKey('tournaments') })
+    void queryClient.invalidateQueries({ queryKey: communityQueryKey('ratings') })
+  }
+
+  const allTournaments = tournaments ?? []
+  const totalPages = Math.max(1, Math.ceil(allTournaments.length / ADMIN_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages - 1)
+  const slice = allTournaments.slice(
+    safePage * ADMIN_PAGE_SIZE,
+    (safePage + 1) * ADMIN_PAGE_SIZE,
+  )
 
   return (
     <AdminPageShell>
-      {({ run }) => (
+      {({ run, busy }) => (
         <>
-          <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between px-0.5">
-              <h3 className="text-xs font-semibold text-fg-dim label-meta">{t('admin.sectionTournament')}</h3>
-              <span className="text-xs font-mono text-fg-dim">{t('legacy.adminTournaments.count', { count: (tournaments ?? []).length })}</span>
+          <section className="flex flex-col gap-2">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-xs font-medium text-fg-dim">{t('admin.sectionTournament')}</h2>
+              <span className="text-xs font-mono text-fg-dim tabular-nums">{t('legacy.adminTournaments.count', { count: allTournaments.length })}</span>
             </div>
 
-            <Card variant="flush" radius="xl" className="divide-y divide-border-subtle shadow-xs">
-              {slice.length === 0 && (
-                <div className="flex flex-col items-center gap-2 py-6">
-                  <p className="text-fg-dim text-xs font-sans text-center">{t('admin.noTournaments')}</p>
-                  <p className="text-fg-dim text-xs font-sans text-center">{t('admin.noTournamentsHint')}</p>
-                  <button
-                    onClick={() => navigate('/tournaments')}
-                    className="text-accent text-xs font-medium hover:underline hit44"
-                  >
-                    {t('tournaments.backToList')}
-                  </button>
-                </div>
-              )}
-              {slice.map((t2) => (
-                <div key={t2.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-elevated/30 transition-colors">
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-medium text-fg truncate">{t2.name || 'Untitled Tournament'}</span>
-                    <div className="flex items-center gap-2 text-2xs text-fg-dim font-mono mt-0.5">
-                      <span>{t2.date}</span>
-                      <span>·</span>
-                      <span className={t2.format === 'team' ? 'text-accent font-medium font-sans' : 'text-fg-dim font-sans'}>
-                        {t2.format === 'team' ? 'Team Cup' : 'Classic'}
-                      </span>
-                    </div>
-                  </div>
+            {isError ? (
+              <Card padding="md" radius="xl" className="flex items-center justify-between gap-3">
+                <ErrorText>{t('tournaments.error.load')}</ErrorText>
+                <Button variant="ghost" size="sm" onClick={() => void refetch()}>
+                  {t('legacy.retry')}
+                </Button>
+              </Card>
+            ) : isLoading ? (
+              <LoadingState label={t('common.loading')} rows={4} />
+            ) : (
+              <>
+                {slice.length === 0 ? (
+                  <Card radius="xl">
+                    <EmptyState
+                      title={t('admin.noTournaments')}
+                      description={t('admin.noTournamentsHint')}
+                      action={
+                        <Button variant="secondary" size="sm" onClick={() => navigate('/tournaments')}>
+                          {t('tournaments.backToList')}
+                        </Button>
+                      }
+                    />
+                  </Card>
+                ) : (
+                  <Card variant="flush" radius="xl" className="divide-y divide-border-subtle">
+                    {slice.map((t2) => (
+                      <div key={t2.id} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-elevated/30 transition-colors">
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-sm font-medium text-fg truncate">{t2.name || 'Untitled Tournament'}</span>
+                          <div className="flex items-center gap-2 text-2xs text-fg-dim font-mono tabular-nums mt-0.5">
+                            <span>{t2.date}</span>
+                            <span>·</span>
+                            <span className={t2.format === 'team' ? 'text-accent font-medium font-sans' : 'text-fg-dim font-sans'}>
+                              {t2.format === 'team' ? 'Team Cup' : 'Classic'}
+                            </span>
+                          </div>
+                        </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <ActionButton
-                      tone="red"
-                      onClick={() => {
-                        if (window.confirm(t('admin.tournamentDeleteConfirm', { name: t2.name || 'Untitled Tournament' }))) {
-                          void run(
-                            () => adminRequest('POST', `/tournaments/${t2.id}/delete`),
-                            t('admin.tournamentDeleted'),
-                            () => { void refetch() },
-                          )
-                        }
-                      }}
-                    >
-                      {t('legacy.delete')}
-                    </ActionButton>
-                  </div>
-                </div>
-              ))}
-            </Card>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <ActionButton
+                            tone="red"
+                            disabled={busy}
+                            onClick={() => {
+                              if (window.confirm(t('admin.tournamentDeleteConfirm', { name: t2.name || 'Untitled Tournament' }))) {
+                                void run(
+                                  () => adminRequest('POST', `/tournaments/${t2.id}/delete`),
+                                  t('admin.tournamentDeleted'),
+                                  refreshTournaments,
+                                )
+                              }
+                            }}
+                          >
+                            {t('legacy.delete')}
+                          </ActionButton>
+                        </div>
+                      </div>
+                    ))}
+                  </Card>
+                )}
 
-            <Pager page={page} total={(tournaments ?? []).length} onPage={setPage} />
+                <Pager page={safePage} total={allTournaments.length} onPage={setPage} />
+              </>
+            )}
           </section>
         </>
       )}

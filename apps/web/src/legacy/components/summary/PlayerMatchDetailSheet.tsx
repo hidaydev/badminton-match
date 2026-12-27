@@ -4,6 +4,7 @@ import type { Player, ScheduleSlot, GameScore, PlayerId, SetScore } from '../../
 import { toPlayerId, toGameKey } from '../../types'
 import type { PlayerStanding } from '../../utils/standings'
 import { setsWon, describeSetsFor } from '../../utils/scoring'
+import { courtLabel } from '../../utils/courtLabel'
 import { ordinal } from '../../utils/ordinal'
 import { t } from '../../../i18n'
 
@@ -25,6 +26,7 @@ interface PlayerMatchDetailSheetProps {
   schedule: ScheduleSlot[]
   gameScores: Record<string, GameScore>
   players: Player[]
+  courtNames?: string[]
   voidPlayerIds?: Iterable<string>
   skippedPlayers?: Record<string, string[]>
   onClose: () => void
@@ -97,6 +99,7 @@ export default function PlayerMatchDetailSheet({
   schedule,
   gameScores,
   players,
+  courtNames,
   voidPlayerIds,
   skippedPlayers,
   onClose,
@@ -109,67 +112,88 @@ export default function PlayerMatchDetailSheet({
     <Overlay
       onClose={onClose}
       title={<AnnotatedPlayerName name={player.player.name} />}
-      description={`#${rank} ${ordinal(rank)}`}
+      description={
+        <span className="font-mono tabular-nums">
+          {ordinal(rank)} · {player.wins}–{player.losses}
+        </span>
+      }
     >
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="bg-slate-800 rounded-lg p-3 text-center">
-          <div className="text-2xl font-bold text-slate-100">{player.wins}</div>
-          <div className="text-xs text-slate-400">{t('legacy.matchDetail.won')}</div>
+      {/* FigCraft 03.8: Unified hairline 3-col stat bar */}
+      <div className="mb-4 grid grid-cols-3 divide-x divide-border-subtle rounded-xl border border-border-subtle bg-elevated/40">
+        <div className="py-2.5 text-center">
+          <div className="text-lg font-mono font-bold text-success tabular-nums">{player.wins}</div>
+          <div className="text-2xs text-fg-dim">{t('legacy.matchDetail.won')}</div>
         </div>
-        <div className="bg-slate-800 rounded-lg p-3 text-center">
-          <div className="text-2xl font-bold text-slate-100">{player.losses}</div>
-          <div className="text-xs text-slate-400">{t('legacy.matchDetail.lost')}</div>
+        <div className="py-2.5 text-center">
+          <div className="text-lg font-mono font-bold text-error tabular-nums">{player.losses}</div>
+          <div className="text-2xs text-fg-dim">{t('legacy.matchDetail.lost')}</div>
         </div>
-        <div className="bg-slate-800 rounded-lg p-3 text-center">
-          <div className="text-2xl font-bold text-slate-100">{player.wins + player.losses}</div>
-          <div className="text-xs text-slate-400">{t('shared.gameStatus.played')}</div>
+        <div className="py-2.5 text-center">
+          <div className="text-lg font-mono font-bold text-fg tabular-nums">{player.wins + player.losses}</div>
+          <div className="text-2xs text-fg-dim">{t('shared.gameStatus.played')}</div>
         </div>
       </div>
 
-      <h3 className="text-sm font-medium text-slate-300 mb-2">{t('legacy.matchDetail.history')}</h3>
+      <h3 className="text-xs font-medium text-fg-dim mb-2">{t('legacy.matchDetail.history')}</h3>
       {games.length === 0 ? (
-        <p className="text-sm text-slate-400">{t('legacy.matchDetail.empty')}</p>
+        <p className="text-sm text-fg-dim">{t('legacy.matchDetail.empty')}</p>
       ) : (
-        <div className="space-y-2">
+        <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-elevated/30 overflow-hidden">
           {games.map((game, i) => (
-            <div key={i} className="bg-slate-800 rounded-lg p-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-slate-400">
-                  {t('legacy.matchDetail.gameCourt', { game: game.slot + 1, court: game.court + 1 })}</span>
-                {game.won !== null && (
-                  <span className={`text-xs font-medium ${game.won ? 'text-emerald-400' : 'text-red-400'}`}>
-                    {game.won ? 'Won' : 'Lost'}
+            <div key={i} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                <div className="flex items-center gap-1.5 text-2xs font-mono text-fg-dim tabular-nums">
+                  <span>
+                    {courtNames?.[game.court]
+                      ? `${t('summary.roundLabel', { n: game.slot + 1 })} · ${courtLabel(courtNames, game.court)}`
+                      : t('legacy.matchDetail.gameCourt', {
+                          game: game.slot + 1,
+                          court: courtNames ? courtLabel(courtNames, game.court) : game.court + 1,
+                        })}
                   </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="text-sm text-slate-200 truncate min-w-0">
-                  {game.partner?.name ? <AnnotatedPlayerName name={game.partner.name} /> : '?'}
-                </span>
-                <span className="text-xs text-slate-400">{t('shared.versus')}</span>
-                <span className="text-sm text-slate-200 truncate min-w-0 flex items-center gap-1">
-                  {game.opponents[0]?.name ? <AnnotatedPlayerName name={game.opponents[0].name} /> : '?'}
-                  &
-                  {game.opponents[1]?.name ? <AnnotatedPlayerName name={game.opponents[1].name} /> : '?'}
-                </span>
-              </div>
-              {game.sets && game.sets.length > 0 ? (
-                <div className="mt-1">
-                  <div className="text-sm text-slate-300">{describeSetsFor(game.sets, game.onTeamA)}</div>
-                  {game.sets.length > 1 && (
-                    <div className="text-2xs text-slate-400">
-                      {(() => {
-                        const count = setsWon(game.sets)
-                        return `${game.onTeamA ? count.a : count.b} - ${game.onTeamA ? count.b : count.a}`
-                      })()}
-                    </div>
+                  {game.won !== null && (
+                    <span className={`font-semibold ${game.won ? 'text-success' : 'text-error'}`}>
+                      {game.won ? t('legacy.matchDetail.won') : t('legacy.matchDetail.lost')}
+                    </span>
                   )}
                 </div>
-              ) : game.scoreFor !== null ? (
-                <div className="text-sm text-slate-300 mt-1">
-                  {game.scoreFor}–{game.scoreAgainst}
+                <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg min-w-0">
+                  <span className="font-medium min-w-0 truncate">
+                    {game.partner?.name ? <AnnotatedPlayerName name={game.partner.name} className="truncate" /> : '?'}
+                  </span>
+                  <span className="text-fg-dim shrink-0">{t('shared.versus')}</span>
+                  <span className="text-fg-dim min-w-0 max-w-full inline-flex items-center gap-1">
+                    <span className="min-w-0 truncate">
+                      {game.opponents[0]?.name ? <AnnotatedPlayerName name={game.opponents[0].name} className="truncate" /> : '?'}
+                    </span>
+                    <span className="shrink-0">{'&'}</span>
+                    <span className="min-w-0 truncate">
+                      {game.opponents[1]?.name ? <AnnotatedPlayerName name={game.opponents[1].name} className="truncate" /> : '?'}
+                    </span>
+                  </span>
                 </div>
-              ) : null}
+              </div>
+              <div className="shrink-0 text-right font-mono tabular-nums">
+                {game.sets && game.sets.length > 0 ? (
+                  <>
+                    <div className="text-sm font-bold text-fg">
+                      {describeSetsFor(game.sets, game.onTeamA)}
+                    </div>
+                    {game.sets.length > 1 && (
+                      <div className="text-2xs text-fg-dim">
+                        {(() => {
+                          const count = setsWon(game.sets)
+                          return `${game.onTeamA ? count.a : count.b} - ${game.onTeamA ? count.b : count.a}`
+                        })()}
+                      </div>
+                    )}
+                  </>
+                ) : game.scoreFor !== null ? (
+                  <div className="text-sm font-bold text-fg">
+                    {game.scoreFor}–{game.scoreAgainst}
+                  </div>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>

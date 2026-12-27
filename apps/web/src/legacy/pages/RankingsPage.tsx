@@ -1,20 +1,27 @@
 // src/pages/RankingsPage.tsx: public leaderboard based on rolling 12-week points.
-import { useId, useState, useMemo } from 'react'
+import { useContext, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from '../router'
 import { useRankings } from '../queries/ratings'
+import { CommunityContext } from '../../community/CommunityContext'
+import { useMyPlayer } from '../../players/hooks'
 import AnnotatedPlayerName from '../components/AnnotatedPlayerName'
 import RatingTierBadge from '../components/ratings/RatingTierBadge'
 import { ALL_RATING_TIERS } from '../config/ratingTiers'
 import { collectAmbiguousBaseNames } from '../utils/nameParser'
 import { AmbiguousNamesProvider } from '../context/AmbiguousNamesContext'
 import { t } from '../../i18n'
+import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { Chip } from '../../components/Chip'
+import { CollapsiblePanel } from '../../components/CollapsiblePanel'
+import { EmptyState } from '../../components/EmptyState'
 import { ErrorText } from '../../components/ErrorText'
-import { Input } from '../../components/Field'
+import { SearchInput } from '../../components/Field'
+import { PaginationBar } from '../../components/PaginationBar'
 import { StandingsTable } from '../../components/StandingsTable'
 
 const LIMIT = 200
+const PAGE_SIZE = 20
 
 /**
  * The movement cell of one ranking row: one glyph and the sentence a screen
@@ -32,14 +39,14 @@ function rankDelta(delta: number | null | undefined) {
   if (delta > 0) {
     return (
       <>
-        <span className="text-green-400" aria-hidden="true">▲</span>
+        <span className="text-success" aria-hidden="true">{`▲${delta}`}</span>
         <span className="sr-only">{t('rankings.deltaUp', { n: delta })}</span>
       </>
     )
   }
   return (
     <>
-      <span className="text-red-400" aria-hidden="true">▼</span>
+      <span className="text-error" aria-hidden="true">{`▼${-delta}`}</span>
       <span className="sr-only">{t('rankings.deltaDown', { n: -delta })}</span>
     </>
   )
@@ -48,9 +55,21 @@ function rankDelta(delta: number | null | undefined) {
 export default function RankingsPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
+  const listTopRef = useRef<HTMLDivElement>(null)
+  const community = useContext(CommunityContext)
+  const myPlayer = useMyPlayer(community?.current?.slug ?? null)
 
   const selectedTier = searchParams.get('tier') || 'all'
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(0)
+  const q = query.trim().toLowerCase()
+  const [filterKey, setFilterKey] = useState(`${selectedTier}|${q}`)
+
+  const currentFilterKey = `${selectedTier}|${q}`
+  if (filterKey !== currentFilterKey) {
+    setFilterKey(currentFilterKey)
+    setPage(0)
+  }
 
   const handleTierChange = (tier: string) => {
     const next = new URLSearchParams(searchParams)
@@ -100,20 +119,55 @@ export default function RankingsPage() {
     [rawRows],
   )
 
-  const filtered = query
-    ? rowsWithRank.filter((r) => r.name.toLowerCase().includes(query.toLowerCase()))
+  const filtered = q
+    ? rowsWithRank.filter((r) => r.name.toLowerCase().includes(q))
     : rowsWithRank
+
+  const myRowIndex = myPlayer
+    ? filtered.findIndex((r) => r.player_id === myPlayer.id)
+    : -1
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages - 1)
+  const pageRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
+
+  const goToPage = (nextPage: number) => {
+    setPage(nextPage)
+    if (typeof listTopRef.current?.scrollIntoView === 'function') {
+      listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
+
+  const jumpToMe = () => {
+    if (myRowIndex < 0) return
+    goToPage(Math.floor(myRowIndex / PAGE_SIZE))
+  }
+
+  const windowWeeks = data?.window_weeks || 12
+  const bestN = data?.best_n || 10
 
   return (
     <AmbiguousNamesProvider value={ambiguousNames}>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {/* Header Title */}
         <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-lg font-bold text-fg sm:text-xl">{t('rankings.title')}</h1>
+          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('rankings.title')}</h1>
+          {data?.as_of && (
+            <span className="text-2xs font-mono text-fg-dim tabular-nums">
+              {t('rankings.asOf', { date: data.as_of.split('-').reverse().join('-') })}
+            </span>
+          )}
         </div>
 
+        {/* How ranking points work — compact disclosure so calculation rules are 1 tap away */}
+        <CollapsiblePanel title={t('rankings.howItWorks.title')}>
+          <p className="text-xs leading-relaxed text-fg-dim">
+            {t('rankings.howItWorks.body', { bestN, weeks: windowWeeks })}
+          </p>
+        </CollapsiblePanel>
+
         {/* Filter Tier Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 -my-0.5 no-scrollbar text-xs">
           <Chip
             variant="pill"
             size="sm"
@@ -121,7 +175,8 @@ export default function RankingsPage() {
             onClick={() => handleTierChange('all')}
             className="shrink-0"
           >
-            {t('common.all')} ({rawRows.length})
+            <span>{t('common.all')}</span>
+            <span className="text-2xs font-mono tabular-nums">({rawRows.length})</span>
           </Chip>
           {ALL_RATING_TIERS.map((tier) => {
             const count = tierCounts[tier] || 0
@@ -136,90 +191,130 @@ export default function RankingsPage() {
                 className="shrink-0"
               >
                 <span>{tier}</span>
-                <span className="text-2xs font-mono">({count})</span>
+                <span className="text-2xs font-mono tabular-nums">({count})</span>
               </Chip>
             )
           })}
         </div>
 
-        {/* Subtitle */}
-        <p className="text-xs font-sans text-fg-dim">
-          {selectedTier === 'all'
-            ? t('rankings.allSubtitle')
-            : t('rankings.tierSubtitle', { tier: selectedTier })}
-        </p>
-
-        {/* Search Input */}
-        <label htmlFor={searchId} className="sr-only">
-          {selectedTier === 'all' ? t('rankings.searchAll') : t('rankings.searchTier', { tier: selectedTier })}
-        </label>
-        {/* Inline search under a heading: the sr-only label above names it, and
-            a visible one would repeat the subtitle. */}
-        <Input
-          id={searchId}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={selectedTier === 'all' ? t('rankings.searchAll') : t('rankings.searchTier', { tier: selectedTier })}
-        />
+        {/* Search Input + Jump to me (FigCraft 04.1) */}
+        <div ref={listTopRef} className="flex items-center gap-2 scroll-mt-20">
+          <label htmlFor={searchId} className="sr-only">
+            {selectedTier === 'all' ? t('rankings.searchAll') : t('rankings.searchTier', { tier: selectedTier })}
+          </label>
+          <SearchInput
+            id={searchId}
+            containerClassName="flex-1 min-w-0"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={selectedTier === 'all' ? t('rankings.searchAll') : t('rankings.searchTier', { tier: selectedTier })}
+          />
+          {myRowIndex >= 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={jumpToMe}
+              className="shrink-0"
+            >
+              {t('rankings.jumpToMe')}
+            </Button>
+          )}
+        </div>
 
         {isError && (
           <div className="flex items-center gap-3">
             <ErrorText>{t('rankings.loadFailed')}</ErrorText>
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="text-xs font-medium text-accent hover:underline hit44"
-            >
+            <Button variant="ghost" size="sm" onClick={() => void refetch()}>
               {t('legacy.retry')}
-            </button>
+            </Button>
           </div>
         )}
 
         {!isError && isLoading && (
-          <div className="bg-surface border border-border-subtle rounded-lg overflow-hidden animate-pulse">
+          <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden animate-pulse">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-0">
-                <div className="w-5 h-3 bg-slate-700 rounded" />
-                <div className="flex-1 h-4 bg-slate-700 rounded" />
-                <div className="w-14 h-4 bg-slate-700 rounded" />
+                <div className="w-5 h-3 bg-elevated rounded-lg" />
+                <div className="flex-1 h-4 bg-elevated rounded-lg" />
+                <div className="w-14 h-4 bg-elevated rounded-lg" />
               </div>
             ))}
           </div>
         )}
 
         {!isError && !isLoading && rawRows.length === 0 && (
-          <p className="text-fg-dim text-xs font-sans text-center py-8">
-            {t('rankings.noPointsYet')}
-          </p>
-        )}
-
-        {!isError && !isLoading && filtered.length > 0 && (
-          <Card variant="flush" as="ol" radius="lg" className="divide-y divide-border-subtle">
-            <StandingsTable
-              layout="rank"
-              rows={filtered.map((r) => ({
-                key: r.player_id,
-                rank: r.displayRank,
-                rankDetail: selectedTier === 'all' ? undefined : r.rank,
-                highlighted: r.displayRank === 1,
-                name: <AnnotatedPlayerName name={r.name} />,
-                nameExtra: r.tier ? <RatingTierBadge tier={r.tier} size="sm" /> : undefined,
-                delta: selectedTier === 'all' ? rankDelta(r.rank_delta) : undefined,
-                pointsFor: Math.round(r.points),
-                onSelect: () => navigate(`/rankings/${r.player_id}`),
-              }))}
-            />
+          <Card radius="xl">
+            <EmptyState title={t('rankings.noPointsYet')} />
           </Card>
         )}
 
-        {!isError && !isLoading && filtered.length === 0 && (
-          <p className="text-fg-dim text-xs font-sans text-center py-8">
-            {query
-              ? t('rankings.noMatchesQuery', { query })
-              : selectedTier !== 'all'
-                ? t('rankings.noPlayersInTier', { tier: selectedTier })
-                : t('rankings.noPlayers')}
-          </p>
+        {!isError && !isLoading && pageRows.length > 0 && (
+          <>
+            <Card variant="flush" as="ol" radius="xl" className="divide-y divide-border-subtle">
+              <StandingsTable
+                layout="rank"
+                rows={pageRows.map((r) => {
+                  const isMe = myPlayer !== null && r.player_id === myPlayer.id
+                  return {
+                    key: r.player_id,
+                    rank: r.displayRank,
+                    rankDetail: selectedTier === 'all' ? undefined : r.rank,
+                    highlighted: r.displayRank === 1,
+                    name: <AnnotatedPlayerName name={r.name} />,
+                    nameExtra:
+                      isMe || r.tier ? (
+                        <>
+                          {isMe && (
+                            <span className="shrink-0 rounded-md border border-border bg-elevated px-1.5 py-0.5 text-2xs font-medium text-fg-dim leading-none">
+                              {t('rankings.you')}
+                            </span>
+                          )}
+                          {r.tier && <RatingTierBadge tier={r.tier} size="sm" />}
+                        </>
+                      ) : undefined,
+                    delta: selectedTier === 'all' ? rankDelta(r.rank_delta) : undefined,
+                    pointsFor: Math.round(r.points),
+                    onSelect: () => navigate(`/rankings/${r.player_id}`),
+                  }
+                })}
+              />
+            </Card>
+            <PaginationBar
+              page={safePage}
+              totalPages={totalPages}
+              totalItems={filtered.length}
+              onPrev={() => goToPage(Math.max(0, safePage - 1))}
+              onNext={() => goToPage(Math.min(totalPages - 1, safePage + 1))}
+            />
+          </>
+        )}
+
+        {!isError && !isLoading && rawRows.length > 0 && filtered.length === 0 && (
+          <Card radius="xl">
+            <EmptyState
+              title={
+                q
+                  ? t('rankings.noMatchesQuery', { query: query.trim() })
+                  : selectedTier !== 'all'
+                    ? t('rankings.noPlayersInTier', { tier: selectedTier })
+                    : t('rankings.noPlayers')
+              }
+              action={
+                (q || selectedTier !== 'all') ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setQuery('')
+                      if (selectedTier !== 'all') handleTierChange('all')
+                    }}
+                  >
+                    {t('legacy.clear')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </Card>
         )}
       </div>
     </AmbiguousNamesProvider>

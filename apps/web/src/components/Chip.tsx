@@ -10,14 +10,14 @@ type Size = 'md' | 'sm'
 type Variant = 'outline' | 'pill'
 
 const BASE =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 transition-[color,background-color,transform] duration-150 hover:text-fg active:scale-[0.99] focus-ring disabled:cursor-not-allowed disabled-dim disabled:active:scale-100'
+  'inline-flex min-h-11 items-center justify-center gap-1.5 transition-[color,background-color,border-color,transform] duration-150 hover:text-fg active:scale-[0.99] focus-ring disabled:cursor-not-allowed disabled-dim disabled:active:scale-100'
 
 /** `outline` is the default bordered chip; `pill` is the fully rounded filled chip. */
 const VARIANT: Record<Variant, string> = {
   outline:
-    'rounded-lg border border-border font-semibold text-fg-dim hover:bg-elevated aria-pressed:border-accent aria-pressed:text-accent',
+    'rounded-lg border border-border-subtle bg-surface font-medium text-fg-dim hover:border-border hover:bg-elevated aria-pressed:border-accent/40 aria-pressed:bg-accent/10 aria-pressed:text-accent aria-pressed:font-semibold',
   pill:
-    'rounded-full border border-border-subtle bg-surface font-medium text-fg-dim hover:text-fg hover:border-border aria-pressed:border-accent/60 aria-pressed:bg-accent/20 aria-pressed:text-accent aria-pressed:font-semibold',
+    'rounded-full border border-border-subtle bg-surface font-medium text-fg-dim hover:text-fg hover:border-border aria-pressed:border-accent/40 aria-pressed:bg-accent/12 aria-pressed:text-accent aria-pressed:font-semibold',
 }
 
 const SIZE = {

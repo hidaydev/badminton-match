@@ -1,6 +1,6 @@
 import { settled } from '../api/settled'
 import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { listMembers } from '../community/adminApi'
 import { communityTimeZone, useCommunityConfig } from '../community/useCommunityConfig'
@@ -20,7 +20,8 @@ import type { PlayerClaim } from '../players/api'
 import { usePlayerDetail, usePlayers } from '../players/hooks'
 import { describePlayerError, parseAliases } from '../players/text'
 import { formatInstantDate } from '../utils/day'
-import { Button } from '../components/Button'
+import { initials } from '../utils/initials'
+import { Button, ButtonLink } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { Card } from '../components/Card'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -30,6 +31,7 @@ import { ErrorText } from '../components/ErrorText'
 import { Field, Input, Select } from '../components/Field'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
+import { PAGE_SIZE_COMPACT, PaginationBar } from '../components/PaginationBar'
 
 type Run = (action: () => Promise<unknown>) => Promise<void>
 
@@ -112,82 +114,116 @@ export default function PlayerDetailPage() {
     return memberNames[claim.userId] ?? t('playerAdmin.claims.unknown')
   }
 
-  return (
-    <section className="mx-auto w-full max-w-3xl">
-      <Link
-        to={`/c/${encodeURIComponent(slug)}/players`}
-        className="inline-flex min-h-11 items-center rounded-xl text-sm text-fg-dim hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        {t('players.back')}
-      </Link>
+  const showClaimButton =
+    player !== null &&
+    ((player.userId === null && mine === undefined && player.viewerOwnsPlayer !== true) ||
+      linkedToMe)
 
+  const [claimsPage, setClaimsPage] = useState(0)
+  const [claimsKey, setClaimsKey] = useState(`${slug}:${playerId}`)
+  const currentClaimsKey = `${slug}:${playerId}`
+  if (claimsKey !== currentClaimsKey) {
+    setClaimsKey(currentClaimsKey)
+    setClaimsPage(0)
+  }
+  const claimsList = claims ?? []
+  const claimsTotalPages = Math.max(1, Math.ceil(claimsList.length / PAGE_SIZE_COMPACT))
+  if (claimsPage > claimsTotalPages - 1) {
+    setClaimsPage(Math.max(0, claimsTotalPages - 1))
+  }
+  const safeClaimsPage = Math.min(claimsPage, claimsTotalPages - 1)
+  const pageClaims = claimsList.slice(
+    safeClaimsPage * PAGE_SIZE_COMPACT,
+    (safeClaimsPage + 1) * PAGE_SIZE_COMPACT,
+  )
+
+  return (
+    <section className="flex flex-col gap-4">
       {loading && <LoadingState label={t('app.loading')} rows={1} />}
       {error === 'notFound' && (
-        <ErrorText className="mt-2">{t('playerAdmin.error.notFound')}</ErrorText>
+        <ErrorText>{t('playerAdmin.error.notFound')}</ErrorText>
       )}
       {error === 'failed' && (
-        <ErrorText className="mt-2">{t('playerAdmin.error.load')}</ErrorText>
+        <div className="flex items-center gap-3">
+          <ErrorText>{t('playerAdmin.error.load')}</ErrorText>
+          <Button variant="ghost" size="sm" onClick={reload}>
+            {t('legacy.retry')}
+          </Button>
+        </div>
       )}
 
       {player !== null && (
         <>
-          <header className="mt-2">
-            <PageHeader
-              title={player.name}
-              subtitle={
-                <>
-                  {player.tier ?? t('players.tier.none')} ·{' '}
-                  {t(player.gender === 'F' ? 'player.gender.female' : 'player.gender.male')} ·{' '}
-                  {player.userId === null ? t('players.unclaimed') : t('players.claimed')}
-                </>
-              }
-            />
-            {player.aliases !== undefined && player.aliases.length > 0 && (
-              <p className="mt-1 text-xs text-fg-dim">
-                {t('playerAdmin.aliases')}: {player.aliases.join(', ')}
+          {/* FigCraft 04.5: PlayerHeaderCard with 44x44 initials + paired actions */}
+          <Card padding="md" radius="xl" className="flex flex-col gap-3.5 border-border">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-elevated border border-border flex items-center justify-center font-mono text-sm font-bold text-fg shrink-0 tracking-wider">
+                {initials(player.name)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <PageHeader
+                  title={player.name}
+                  subtitle={
+                    <>
+                      {player.tier ?? t('players.tier.none')} ·{' '}
+                      {t(player.gender === 'F' ? 'player.gender.female' : 'player.gender.male')} ·{' '}
+                      {player.userId === null ? t('players.unclaimed') : t('players.claimed')}
+                    </>
+                  }
+                />
+                {player.aliases !== undefined && player.aliases.length > 0 && (
+                  <p className="mt-1 text-2xs font-mono text-fg-dim truncate">
+                    {t('playerAdmin.aliases')}: {player.aliases.join(', ')}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className={`grid gap-2 ${showClaimButton ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+              <ButtonLink
+                to={`/c/${encodeURIComponent(slug)}/rankings/${encodeURIComponent(player.id)}`}
+                variant="secondary"
+                className="w-full inline-flex items-center justify-center"
+              >
+                {t('players.ratingLink')}
+              </ButtonLink>
+
+              {player.userId === null &&
+                mine === undefined &&
+                player.viewerOwnsPlayer !== true && (
+                <Button
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => run(() => claimPlayer(slug, player.id))}
+                >
+                  {t('playerAdmin.claim')}
+                </Button>
+              )}
+              {linkedToMe && (
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => run(() => releaseOwnClaim(slug, player.id))}
+                >
+                  {t('playerAdmin.release')}
+                </Button>
+              )}
+            </div>
+            {mine?.status === 'pending' && (
+              <p role="status" className="text-xs text-fg-dim">
+                {t('playerAdmin.claim.pending')}
               </p>
             )}
-          </header>
-
-          <Link
-            to={`/c/${encodeURIComponent(slug)}/rankings/${encodeURIComponent(player.id)}`}
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl text-sm text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {t('players.ratingLink')}
-          </Link>
+          </Card>
 
           {actionError !== null && (
-            <ErrorText className="mt-3">{actionError}</ErrorText>
+            <ErrorText>{actionError}</ErrorText>
           )}
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {player.userId === null &&
-              mine === undefined &&
-              player.viewerOwnsPlayer !== true && (
-              <Button
-                disabled={busy}
-                onClick={() => run(() => claimPlayer(slug, player.id))}
-              >
-                {t('playerAdmin.claim')}
-              </Button>
-            )}
-            {mine?.status === 'pending' && (
-              <p className="text-sm text-fg-dim">{t('playerAdmin.claim.pending')}</p>
-            )}
-            {linkedToMe && (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => run(() => releaseOwnClaim(slug, player.id))}
-              >
-                {t('playerAdmin.release')}
-              </Button>
-            )}
-          </div>
 
           {canEdit && (
             <EditPlayer
-              key={player.updatedAt}
+              key={`${player.id}:${player.updatedAt}`}
               slug={slug}
               player={player}
               busy={busy}
@@ -195,27 +231,42 @@ export default function PlayerDetailPage() {
             />
           )}
 
-          <h2 className="mt-8 text-sm font-semibold text-fg">{t('playerAdmin.claims')}</h2>
-          {claims === null || claims.length === 0 ? (
-            <EmptyState title={t('playerAdmin.claims.empty')} />
-          ) : (
-            <ul className="mt-2 space-y-3">
-              {claims.map((claim) => (
-                <ClaimRow
-                  key={claim.id}
-                  slug={slug}
-                  playerId={player.id}
-                  claim={claim}
-                  claimant={claimantName(claim)}
-                  admin={isAdmin}
-                  own={claim.userId === user?.id}
-                  busy={busy}
-                  onRun={run}
-                  timeZone={timeZone}
+          <section className="flex flex-col gap-2">
+            <h2 className="text-xs font-medium text-fg-dim px-1">{t('playerAdmin.claims')}</h2>
+            {claims === null || claims.length === 0 ? (
+              <Card radius="xl">
+                <EmptyState title={t('playerAdmin.claims.empty')} />
+              </Card>
+            ) : (
+              <>
+                <Card variant="flush" radius="xl">
+                  <ul className="divide-y divide-border-subtle">
+                    {pageClaims.map((claim) => (
+                      <ClaimRow
+                        key={claim.id}
+                        slug={slug}
+                        playerId={player.id}
+                        claim={claim}
+                        claimant={claimantName(claim)}
+                        admin={isAdmin}
+                        own={claim.userId === user?.id}
+                        busy={busy}
+                        onRun={run}
+                        timeZone={timeZone}
+                      />
+                    ))}
+                  </ul>
+                </Card>
+                <PaginationBar
+                  page={safeClaimsPage}
+                  totalPages={claimsTotalPages}
+                  totalItems={claimsList.length}
+                  onPrev={() => setClaimsPage(Math.max(0, safeClaimsPage - 1))}
+                  onNext={() => setClaimsPage(Math.min(claimsTotalPages - 1, safeClaimsPage + 1))}
                 />
-              ))}
-            </ul>
-          )}
+              </>
+            )}
+          </section>
 
           {isAdmin && (
             <>
@@ -241,21 +292,32 @@ export default function PlayerDetailPage() {
 
 type EditProps = {
   slug: string
-  player: { id: string; name: string; gender: 'M' | 'F'; tier: string | null }
+  player: { id: string; name: string; gender: 'M' | 'F'; tier: string | null; aliases?: string[] }
   busy: boolean
   onRun: Run
 }
 
 function EditPlayer({ slug, player, busy, onRun }: EditProps) {
+  const initialAliases = (player.aliases ?? []).join(', ')
   const [name, setName] = useState(player.name)
   const [gender, setGender] = useState<'M' | 'F'>(player.gender)
   const [tier, setTier] = useState(player.tier ?? '')
-  const [aliases, setAliases] = useState('')
+  const [aliases, setAliases] = useState(initialAliases)
   const [aliasesTouched, setAliasesTouched] = useState(false)
+  const [syncedId, setSyncedId] = useState(player.id)
+
+  if (syncedId !== player.id) {
+    setSyncedId(player.id)
+    setName(player.name)
+    setGender(player.gender)
+    setTier(player.tier ?? '')
+    setAliases(initialAliases)
+    setAliasesTouched(false)
+  }
 
   return (
-    <CollapsiblePanel className="mt-4" title={t('playerAdmin.edit')}>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+    <CollapsiblePanel title={t('playerAdmin.edit')}>
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t('players.add.name')}>
           <Input
             value={name}
@@ -340,15 +402,17 @@ function ClaimRow({
   const [reason, setReason] = useState('')
 
   return (
-    <Card as="li" radius="xl" padding="sm">
+    <li className="px-4 py-3">
       <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-fg">
-        <span className="text-xs text-fg-dim">{claimant}</span>
+        <span className="text-sm font-medium text-fg">{claimant}</span>
         <span className={`text-xs ${claim.status === 'pending' ? 'text-info' : 'text-fg-dim'}`}>
           {t(CLAIM_STATUS_KEY[claim.status])}
         </span>
       </p>
-      <p className="mt-1 font-mono text-2xs text-fg-dim">{formatInstantDate(claim.createdAt, timeZone)}</p>
-      {claim.reason !== '' && <p className="mt-1 text-xs text-fg-dim">{claim.reason}</p>}
+      <p className="mt-1 font-mono text-2xs text-fg-dim tabular-nums">{formatInstantDate(claim.createdAt, timeZone)}</p>
+      {claim.reason !== '' && claim.reason.trim().toLowerCase() !== claim.status.toLowerCase() && (
+        <p className="mt-1 text-xs text-fg-dim">{claim.reason}</p>
+      )}
 
       {admin && !own && claim.status === 'pending' && (
         <div className="mt-2 flex flex-wrap gap-2">
@@ -393,7 +457,7 @@ function ClaimRow({
           </Button>
         </div>
       )}
-    </Card>
+    </li>
   )
 }
 
@@ -424,9 +488,8 @@ function MergePanel({
   const others = candidates.filter((candidate) => candidate.id !== playerId)
 
   return (
-    <CollapsiblePanel className="mt-8" title={t('playerAdmin.merge')}>
-      <p className="mt-2 text-xs text-fg-dim">{t('playerAdmin.merge.hint')}</p>
-      <div className="mt-2 flex flex-wrap items-end gap-2">
+    <CollapsiblePanel title={t('playerAdmin.merge')} hint={t('playerAdmin.merge.hint')}>
+      <div className="flex flex-wrap items-end gap-2">
         <Field label={t('playerAdmin.merge.source')} className="min-w-0 flex-1">
           <Select value={source} onChange={(event) => setSource(event.target.value)}>
             <option value="">{t('playerAdmin.merge.pick')}</option>
@@ -484,7 +547,7 @@ export function DeletePanel({
     return (
       <Button
         variant="danger"
-        className="mt-8"
+        className="w-full"
         disabled={busy}
         onClick={() => setArmed(true)}
       >
@@ -515,7 +578,7 @@ export function DeletePanel({
   }
 
   return (
-    <Card role="group" aria-label={t('playerAdmin.delete')} padding="md" className="mt-8">
+    <Card role="group" aria-label={t('playerAdmin.delete')} padding="md" radius="xl">
       <p className="text-sm text-fg-dim">{t('playerAdmin.delete.confirm')}</p>
       {error !== null && (
         <ErrorText className="mt-2">{error}</ErrorText>
