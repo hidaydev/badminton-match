@@ -25,18 +25,6 @@ export default function AchievementDetailModal({
   const isEvent = isEventKey(a.key)
   const seed = seedFromKey(a.key)
 
-  const showsCount = a.key === 'medal:rank_streak' && a.value != null
-  const nextTarget = a.nextTarget ?? (tierLevel < thresholds.length ? thresholds[tierLevel] : null)
-  const prevTarget = tierLevel > 1 && thresholds[tierLevel - 2] ? thresholds[tierLevel - 2] : 0
-  const currentValue = a.value ?? 0
-  let progressPercent = 0
-  if (showsCount && nextTarget && nextTarget > prevTarget && currentValue >= prevTarget) {
-    progressPercent = Math.min(
-      100,
-      Math.max(0, Math.round(((currentValue - prevTarget) / (nextTarget - prevTarget)) * 100)),
-    )
-  }
-
   return (
     <Overlay
       onClose={onClose}
@@ -139,34 +127,6 @@ export default function AchievementDetailModal({
               </div>
             </div>
 
-            {tierLevel < thresholds.length && nextTarget && (
-              <div className="rounded-xl border border-border-subtle bg-elevated/50 px-3 py-2">
-                <div className="flex items-center justify-between text-2xs">
-                  <span className="text-fg-dim">
-                    {t('legacy.achievement.next')}{' '}
-                    <span className="font-semibold text-fg">
-                      {medalTierName(tierLevel + 1)}{' '}
-                      <span className="font-mono tabular-nums">
-                        ({a.key === 'medal:rank' ? `#${nextTarget}` : nextTarget})
-                      </span>
-                    </span>
-                  </span>
-                  {showsCount && (
-                    <span className="font-mono font-semibold text-accent tabular-nums">
-                      {a.value} / {nextTarget}
-                    </span>
-                  )}
-                </div>
-                {showsCount && (
-                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-ground">
-                    <div
-                      className="h-full rounded-full bg-accent transition-[width] duration-300"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         )}
 

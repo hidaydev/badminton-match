@@ -48,6 +48,12 @@ describe('AchievementDetailModal', () => {
     expect(screen.getByText(t('legacy.achievement.earnedOn'))).toBeInTheDocument()
   })
 
+  it('has no "Next" progress box under the ladder', () => {
+    render(<AchievementDetailModal achievement={milestone} onClose={vi.fn()} />)
+
+    expect(screen.queryByText(/Next/)).toBeNull()
+  })
+
   it('shows a tournament medal with no "Tournament medal" label and no tournament id', () => {
     render(<AchievementDetailModal achievement={event} onClose={vi.fn()} />)
 

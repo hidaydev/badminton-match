@@ -217,15 +217,6 @@ export default function RatingPlayerPage() {
               )}
             </div>
 
-            {rankRow && (
-              <div className="text-left sm:text-right">
-                {rankRow.thin_evidence && (
-                  <span className="inline-block mt-1 text-2xs font-sans text-warning bg-warning/10 px-2 py-0.5 rounded-lg border border-warning/25 font-medium">
-                    {t('player.thinEvidence')}
-                  </span>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Primary stats strip */}
