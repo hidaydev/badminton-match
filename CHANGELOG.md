@@ -5,6 +5,11 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.8.3] - 2026-12-27
+
+### Fixed
+- fix(web): show player tier as text again, not the hex medal (93b854b; apps/web/src/components/TierBadge.test.tsx, apps/web/src/components/TierBadge.tsx, apps/web/src/components/TierMedal.test.tsx (+5 more))
+
 ## [2.8.2] - 2026-12-27
 
 ### Fixed
