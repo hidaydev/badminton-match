@@ -32,7 +32,6 @@ import { Field, Input, Select } from '../components/Field'
 import { LoadingState } from '../components/LoadingState'
 import { PageHeader } from '../components/PageHeader'
 import { PAGE_SIZE_COMPACT, PaginationBar } from '../components/PaginationBar'
-import { TierBadge } from '../components/TierBadge'
 
 type Run = (action: () => Promise<unknown>) => Promise<void>
 
@@ -170,7 +169,7 @@ export default function PlayerDetailPage() {
                   title={player.name}
                   subtitle={
                     <>
-                      {!player.tier && `${t('players.tier.none')} · `}
+                      {player.tier ?? t('players.tier.none')} ·{' '}
                       {t(player.gender === 'F' ? 'player.gender.female' : 'player.gender.male')} ·{' '}
                       {player.userId === null ? t('players.unclaimed') : t('players.claimed')}
                     </>
@@ -182,7 +181,6 @@ export default function PlayerDetailPage() {
                   </p>
                 )}
               </div>
-              {player.tier ? <TierBadge tier={player.tier} size="md" /> : null}
             </div>
 
             <div className={`grid gap-2 ${showClaimButton ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>

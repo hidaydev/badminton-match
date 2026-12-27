@@ -58,6 +58,16 @@ describe('player detail layout', () => {
     expect(panel.open).toBe(true)
   })
 
+  it('shows the tier as text in the subtitle, with no medal in the hero', async () => {
+    mockPlayer('member')
+    renderAt('/c/acme/players/p1')
+
+    expect(
+      await screen.findByText(`C · ${t('player.gender.female')} · ${t('players.unclaimed')}`),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Tier C' })).toBeNull()
+  })
+
   it('places manage above a danger zone that holds merge and delete, both collapsed', async () => {
     mockPlayer('admin')
     renderAt('/c/acme/players/p1')
