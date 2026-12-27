@@ -3,11 +3,13 @@ import { render, screen } from '@testing-library/react'
 import RatingTierBadge from './RatingTierBadge'
 
 describe('RatingTierBadge', () => {
-  it('renders the shared hexagon tier medal at 24px for sm and 40px for md', () => {
+  it('renders the tier as text, with no medal image', () => {
     const { rerender } = render(<RatingTierBadge tier="B" size="sm" />)
-    expect(screen.getByRole('img', { name: 'Tier B' })).toHaveStyle({ width: '24px', height: '28px' })
+    expect(screen.getByText('B')).toHaveClass('text-2xs')
+    expect(screen.queryByRole('img', { name: 'Tier B' })).toBeNull()
 
     rerender(<RatingTierBadge tier="B" size="md" />)
-    expect(screen.getByRole('img', { name: 'Tier B' })).toHaveStyle({ width: '40px', height: '46px' })
+    expect(screen.getByText('B')).toHaveClass('text-xs')
+    expect(screen.queryByRole('img', { name: 'Tier B' })).toBeNull()
   })
 })

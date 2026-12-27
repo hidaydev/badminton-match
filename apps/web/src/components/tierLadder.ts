@@ -1,5 +1,5 @@
 // src/components/tierLadder.ts: the 8-band player tier ladder (D..A+) as data.
-// It sits apart from TierBadge.tsx so the component file exports only the
+// It sits apart from TierMedal.tsx so the component file exports only the
 // component (react-refresh).
 //
 // Each band keeps its own metal tone: graphite (D), bronze (C), gold (B) and

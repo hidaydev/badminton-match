@@ -1,5 +1,5 @@
 // src/components/medalHexagon.ts: the pointy-top hexagon every medal is drawn on,
-// shared by the tier medal (TierBadge) and the achievement medal
+// shared by the tier medal (TierMedal) and the achievement medal
 // (AchievementBadge). One viewBox and one set of corner coordinates keep the two
 // kinds on the same silhouette, and let MedalHoneycomb pack them without gaps.
 

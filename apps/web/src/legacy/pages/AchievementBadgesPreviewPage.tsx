@@ -7,7 +7,7 @@ import { useState } from 'react'
 import AchievementBadge from '../components/ratings/AchievementBadge'
 import AchievementDetailModal from '../components/ratings/AchievementDetailModal'
 import MedalHoneycomb from '../components/ratings/MedalHoneycomb'
-import { TierBadge } from '../../components/TierBadge'
+import { TierMedal } from '../../components/TierMedal'
 import { TIER_CODES } from '../../components/tierLadder'
 import { MEDAL_TIER_NAMES } from '../config/achievements'
 import type { MedalIcon } from '../utils/achievementBadge'
@@ -202,8 +202,8 @@ export default function AchievementBadgesPreviewPage() {
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border-subtle bg-surface px-5 py-5">
           {TIER_CODES.map((code) => (
             <div key={code} className="flex flex-col items-center gap-2">
-              <TierBadge tier={code} size="md" />
-              <TierBadge tier={code} size="sm" />
+              <TierMedal tier={code} size="md" />
+              <TierMedal tier={code} size="sm" />
             </div>
           ))}
         </div>

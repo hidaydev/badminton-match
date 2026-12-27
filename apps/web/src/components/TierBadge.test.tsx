@@ -1,59 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { TierBadge } from './TierBadge'
-import { TIER_BADGE_WIDTH, TIER_CODES, TIER_STYLES } from './tierLadder'
 
 describe('TierBadge', () => {
-  it('draws the hexagon medal at 24px by default and 40px for md', () => {
+  it('shows the tier as a text pill, small by default and larger for md', () => {
     const { rerender } = render(<TierBadge tier="A+" />)
-    const small = screen.getByRole('img', { name: 'Tier A+' })
-    expect(small).toHaveStyle({ width: '24px', height: '28px' })
+    const small = screen.getByText('A+')
+    expect(small).toHaveClass('text-2xs', 'rounded', 'border', 'font-mono')
     expect(small).toHaveAttribute('title', 'Tier A+')
-    expect(screen.getByText('A+')).toHaveClass('text-2xs')
+    expect(screen.queryByRole('img')).toBeNull()
 
     rerender(<TierBadge tier="A+" size="md" />)
-    const large = screen.getByRole('img', { name: 'Tier A+' })
-    expect(large).toHaveStyle({ width: '40px', height: '46px' })
-    expect(screen.getByText('A+')).toHaveClass('text-sm')
-  })
-
-  it('keeps the sizes used by the list (24px) and the player header (40px)', () => {
-    expect(TIER_BADGE_WIDTH).toEqual({ sm: 24, md: 40 })
+    expect(screen.getByText('A+')).toHaveClass('text-xs')
+    expect(screen.getByText('A+').querySelector('svg')).toBeNull()
   })
 
   it.each([
-    ['D', 'text-slate-600', 'text-fg'],
-    ['D+', 'text-slate-400', 'text-ground'],
-    ['C', 'text-amber-800', 'text-fg'],
-    ['C+', 'text-amber-600', 'text-ground'],
-    ['B', 'text-yellow-500', 'text-ground'],
-    ['B+', 'text-yellow-400', 'text-ground'],
-    ['A', 'text-yellow-200', 'text-ground'],
-    ['A+', 'text-slate-100', 'text-ground'],
-  ])('tier %s uses the %s metal with a %s label', (tier, metal, ink) => {
+    ['D', 'bg-elevated', 'text-fg-dim'],
+    ['D+', 'bg-elevated', 'text-fg'],
+    ['C', 'bg-info/15', 'text-info'],
+    ['C+', 'bg-info/20', 'text-info'],
+    ['B', 'bg-warning/15', 'text-warning'],
+    ['B+', 'bg-warning/20', 'text-warning'],
+    ['A', 'bg-accent/15', 'text-accent'],
+    ['A+', 'bg-accent/25', 'text-accent'],
+  ])('tier %s uses the %s surface and %s ink', (tier, surface, ink) => {
     render(<TierBadge tier={tier} />)
-    const medal = screen.getByRole('img', { name: `Tier ${tier}` })
-    expect(medal.querySelector('svg')).toHaveClass(metal)
-    expect(screen.getByText(tier)).toHaveClass(ink)
+    const pill = screen.getByText(tier)
+    expect(pill).toHaveClass(surface, ink)
   })
 
-  it('gives every band its own metal tone', () => {
-    const metals = TIER_CODES.map((code) => TIER_STYLES[code].metal)
-    expect(new Set(metals).size).toBe(8)
-  })
-
-  it('ties the rim and face gradients to the tier colour through currentColor', () => {
-    const { container } = render(<TierBadge tier="B" />)
-    const tied = Array.from(container.querySelectorAll('stop')).filter(
-      (stop) => stop.getAttribute('stop-color') === 'currentColor',
-    )
-    expect(tied).toHaveLength(2)
-  })
-
-  it('falls back to the D tone and keeps the raw label for an unknown tier', () => {
+  it('falls back to the D colours for an unknown tier and keeps its label', () => {
     render(<TierBadge tier="Z" />)
-    const medal = screen.getByRole('img', { name: 'Tier Z' })
-    expect(medal.querySelector('svg')).toHaveClass('text-slate-600')
-    expect(screen.getByText('Z')).toHaveClass('text-fg')
+    const pill = screen.getByText('Z')
+    expect(pill).toHaveClass('bg-elevated', 'text-fg-dim')
   })
 })
