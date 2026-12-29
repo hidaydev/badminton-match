@@ -319,12 +319,12 @@ suite "authenticated read smoke":
     check parsed["games"][0]["sideA"][0].getStr() == players[0]
     check parsed["games"][0]["scoreA"].getInt() == 30
     check header(response, "ETag") == "\"1\""
-    # A poll that already holds this version costs no body.
-    let held = call(baseUrl, HttpGet, path, memberCookie,
+    # A poll that already holds this version costs no body. The probe reads the
+    # headers only: a 304 carries none, so waiting for one would hang.
+    let held = callHeadersOnly(baseUrl, path, memberCookie,
       extra = [("If-None-Match", "\"1\"")])
-    let heldBody = held.body
-    expectRead(held, "getSession 304", 304)
-    check heldBody.len == 0
+    expectStatus(held, 304)
+    check header(held, "ETag") == "\"1\""
     let stale = call(baseUrl, HttpGet, path, memberCookie,
       extra = [("If-None-Match", "\"0\"")])
     expectRead(stale, "getSession stale", 200)

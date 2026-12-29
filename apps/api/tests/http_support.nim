@@ -114,6 +114,34 @@ proc call*(baseUrl: string, verb: HttpMethod, path: string, cookie = "",
   for (key, value) in response.headers.pairs:
     result.headers.add((key, value))
 
+proc callHeadersOnly*(baseUrl: string, path: string, cookie = "",
+                      extra: openArray[(string, string)] = []): HttpResult =
+  ## The status line and headers of one GET, and nothing after them. A 304 has
+  ## no body (RFC 9110 15.4.5), and Nim's httpclient reads a response that has
+  ## no Content-Length to the end of the connection, so on a keep-alive socket
+  ## it waits for bytes that never come. The probe reads only what the response
+  ## carries and closes the socket.
+  let url = parseUri(baseUrl)
+  let socket = newSocket()
+  defer: socket.close()
+  socket.connect(url.hostname, Port(url.port.parseInt))
+  var request = "GET " & path & " HTTP/1.1\r\nHost: " & url.hostname & ":" &
+    url.port & "\r\nConnection: close\r\n"
+  if cookie.len > 0:
+    request.add("Cookie: majadu_session=" & cookie & "\r\n")
+  for (key, value) in extra:
+    request.add(key & ": " & value & "\r\n")
+  request.add("\r\n")
+  socket.send(request)
+  result.status = socket.recvLine(timeout = 10000).strip().
+    splitWhitespace()[1].parseInt
+  while true:
+    let line = socket.recvLine(timeout = 10000).strip()
+    if line.len == 0:
+      break
+    let colon = line.find(':')
+    result.headers.add((line[0 ..< colon], line[colon + 1 .. ^1].strip()))
+
 proc header*(response: HttpResult, name: string): string =
   for (key, value) in response.headers:
     if key.toLowerAscii() == name.toLowerAscii():
