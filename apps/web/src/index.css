@@ -63,7 +63,7 @@
   --color-slate-900: #11141a;
   --color-slate-950: #090b0f;
 
-  /* ── Accent: gold — satu-satunya aksen (yellow + amber + indigo → gold) ─ */
+  /* ── Accent: gold — satu-satunya aksen (yellow + amber → gold) ─ */
   --color-yellow-50:  #faf3e3;
   --color-yellow-100: #f3e6c4;
   --color-yellow-200: #ecd9a6;
@@ -86,17 +86,6 @@
   --color-amber-800: #644a0d;
   --color-amber-900: #423208;
   --color-amber-950: #2b2107;
-  --color-indigo-50:  #faf3e3;
-  --color-indigo-100: #f3e6c4;
-  --color-indigo-200: #ecd9a6;
-  --color-indigo-300: #e8cd83;
-  --color-indigo-400: #e3b341;
-  --color-indigo-500: #c9972e;
-  --color-indigo-600: #a87c22;
-  --color-indigo-700: #866212;
-  --color-indigo-800: #644a0d;
-  --color-indigo-900: #423208;
-  --color-indigo-950: #2b2107;
 
   /* ── Status: muted ────────────────────────────────────────────────────── */
   --color-emerald-50:  #e8f4ee;
