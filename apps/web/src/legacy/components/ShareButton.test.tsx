@@ -43,19 +43,19 @@ describe('ShareButton copy feedback', () => {
     await act(async () => fireEvent.click(copy() as HTMLElement))
     expect(copied()).not.toBeNull()
 
-    act(() => {
-      vi.advanceTimersByTime(1500)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500)
     })
     await act(async () => fireEvent.click(copied() as HTMLElement))
 
     // The first window would have ended at 2 s; the second runs to 3.5 s.
-    act(() => {
-      vi.advanceTimersByTime(1000)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
     })
     expect(copied()).not.toBeNull()
 
-    act(() => {
-      vi.advanceTimersByTime(1000)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
     })
     expect(copy()).not.toBeNull()
   })

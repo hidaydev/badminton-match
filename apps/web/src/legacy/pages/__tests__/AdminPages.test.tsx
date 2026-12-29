@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -119,25 +119,25 @@ describe('AdminRatingsPage rebuild message', () => {
     renderAdmin(<AdminRatingsPage />)
     const rebuild = screen.getByRole('button', { name: t('admin.rebuild') })
     const message = () => screen.queryByText(t('admin.rebuildDone'))
+    // Each step lets React flush the effect that arms the dismiss timer first.
+    const advance = async (ms: number) => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms)
+      })
+    }
 
     fireEvent.click(rebuild)
-    await waitFor(() => expect(message()).toBeInTheDocument())
+    await vi.waitFor(() => expect(message()).toBeInTheDocument())
+    await advance(4000)
 
-    act(() => {
-      vi.advanceTimersByTime(4000)
-    })
     fireEvent.click(rebuild)
-    await waitFor(() => expect(message()).toBeInTheDocument())
+    await vi.waitFor(() => expect(message()).toBeInTheDocument())
 
     // The first message would have expired at 5 s; the second must still be shown.
-    act(() => {
-      vi.advanceTimersByTime(1500)
-    })
+    await advance(1500)
     expect(message()).toBeInTheDocument()
 
-    act(() => {
-      vi.advanceTimersByTime(3600)
-    })
+    await advance(3600)
     expect(message()).not.toBeInTheDocument()
   })
 })
