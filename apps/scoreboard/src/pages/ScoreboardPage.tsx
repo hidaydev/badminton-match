@@ -35,11 +35,11 @@ function nameFromValue(value: string | null) {
 }
 
 async function enterFullscreenLandscape(): Promise<string | null> {
-  if (!document.fullscreenEnabled) return 'Fullscreen not supported on this browser'
+  if (!document.fullscreenEnabled) return SCOREBOARD_LABELS.fullscreenUnsupported
   try {
     await document.documentElement.requestFullscreen()
   } catch (e) {
-    return `Fullscreen failed: ${e instanceof Error ? e.message : String(e)}`
+    return `${SCOREBOARD_LABELS.fullscreenFailed}: ${e instanceof Error ? e.message : String(e)}`
   }
   try {
     await screen.orientation.lock('landscape')
