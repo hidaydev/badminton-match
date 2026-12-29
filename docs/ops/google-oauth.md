@@ -124,9 +124,9 @@ Check the leftover flows (must go back to 0 after login):
 select count(*), min(expires_at) from auth.oauth_flows;
 ```
 
-Expired rows are not cleaned up by a timer; such a row just fails to match at
-callback and can be deleted by hand with `delete from auth.oauth_flows where
-expires_at < now()`.
+Expired rows are removed by the janitor, which `majadu-janitor.timer` runs
+(`modules/platform/janitor.nim` purges `auth.oauth_flows` past `expires_at`). Until
+the janitor's next run, such a row just fails to match at callback.
 
 ## 5. Rotation and revocation
 

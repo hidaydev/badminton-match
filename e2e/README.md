@@ -128,5 +128,5 @@ the PNGs and commit them with the change.
 The job provisions PostgreSQL and calls `./task e2e` itself, so the API, the
 OIDC stub and both previews come from the same script a laptop uses. It is also
 the only job that installs every pin in `deps.lock` (Nim packages, pnpm, the
-browser builds and the coverage tools), so it runs `./task deps-check` before
+browser builds), so it runs `./task deps-check` before
 the suite.

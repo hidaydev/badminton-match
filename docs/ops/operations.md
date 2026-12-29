@@ -147,10 +147,10 @@ the same change.
 
 | Exercise | Date | Scenario | Participants (role) | Outcome recorded in |
 |---|---|---|---|---|
-| Q4 2026 tabletop, scheduled | 2026-12-11 (Friday), 20:00 Asia/Jakarta | a share link to one community's score history is reported on the public issue tracker by a stranger, at 21:30, ninety minutes after the exercise starts, and the reporter pastes two player names | repository owner as incident commander, operator and scribe, the three roles written separately even though one person fills them; the same owner 48 hours later as reviewer, reading only the note and the runbook, not the shell history | `.local/incidents/2026-12-11-tabletop-share-link.md`, copied to `MAJADU_BACKUP_DIR/incidents/` at close, and a `CHANGELOG.md` line only if the exercise changes behaviour |
+| Q4 2026 tabletop, outcome to be recorded by the owner | 2026-12-11 (Friday), 20:00 Asia/Jakarta | a share link to one community's score history is reported on the public issue tracker by a stranger, at 21:30, ninety minutes after the exercise starts, and the reporter pastes two player names | repository owner as incident commander, operator and scribe, the three roles written separately even though one person fills them; the same owner 48 hours later as reviewer, reading only the note and the runbook, not the shell history | `.local/incidents/2026-12-11-tabletop-share-link.md`, copied to `MAJADU_BACKUP_DIR/incidents/` at close, and a `CHANGELOG.md` line only if the exercise changes behaviour |
 
-The entry above is the schedule, not a record: it is replaced by the note's own
-date and finding once the exercise runs. The scenario is chosen to exercise the
+The entry above was the schedule for a tabletop exercise on 2026-12-11. It is not a
+record: the owner records the outcome, with the note's own date and finding. The scenario is chosen to exercise the
 parts that a solo operator cannot improvise: assigning SEV-1 from a report
 rather than an alert, the 72-hour personal-data decision, and whether the private
 log can be written while the public answer is being prepared. A cancelled
@@ -315,8 +315,9 @@ not exist:
   `logs/alert-dead-letter.log`; without
   `/srv/qouver/apps/majadu/env/alert.env` (mode 600) the message only goes to
   the journal, it is not sent off the machine. A red push to `main` and a red
-  nightly also post to the same webhook from their `notify` job when
-  `MAJADU_ALERT_WEBHOOK` is configured. Journal retention is in the repository
+  nightly also post to the same webhook when `MAJADU_ALERT_WEBHOOK` is configured:
+  a red push to `main` from the `gate` job in `ci.yml`, and a red nightly from the
+  `notify` job in `nightly.yml`. Journal retention is in the repository
   (`ops/journald/majadu.conf`), but installing it and shipping the journal
   off-host are VPS steps.
 - `readyz` used to be just a probe; now `majadu-readyz.timer` hits it every 5
