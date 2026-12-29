@@ -224,6 +224,9 @@ export function useSetSessionLock(sessionId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: communityQueryKey('session', sessionId) })
       void queryClient.invalidateQueries({ queryKey: communityQueryKey('sessions') })
+      // Locking approves the session, so the board and player stats change with it.
+      void queryClient.invalidateQueries({ queryKey: communityQueryKey('rankings') })
+      void queryClient.invalidateQueries({ queryKey: communityQueryKey('playerStats') })
     },
   })
 }
