@@ -35,4 +35,4 @@ pnpm --dir "$REPO_ROOT" build:scoreboard
 # real artifact, so an edit that makes the gate always pass fails here instead
 # of shipping.
 node "$REPO_ROOT/apps/web/scripts/touch-gate-selftest.mjs"
-pnpm --dir "$REPO_ROOT" --filter badminton-pair-tmp run check:touch-artifact
+pnpm --dir "$REPO_ROOT" --filter majadu-web run check:touch-artifact

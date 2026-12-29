@@ -21,7 +21,7 @@ require_cmd node
 tmp=$(mktemp "${TMPDIR:-/tmp}/majadu-browser-check.XXXXXX.log")
 trap 'rm -f "$tmp"' EXIT INT TERM
 
-if pnpm --filter badminton-pair-tmp exec node -e \
+if pnpm --filter majadu-web exec node -e \
   "const {chromium,webkit}=require('playwright');(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch();const page=await browser.newPage();await page.goto('data:text/html,ok');await browser.close();console.log(engine.name()+' started')}})()" \
   >"$tmp" 2>&1; then
   sed -e 's/^/browser-check: /' "$tmp"

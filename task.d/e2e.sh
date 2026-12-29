@@ -114,14 +114,14 @@ wait_for_url "http://127.0.0.1:$FLAG_PORT/healthz" \
 # opens one and `global-setup` creates another), which is an ordinary build now:
 # the Setup screen offers the create form to a platform owner in every
 # environment, production included.
-pnpm --filter badminton-pair-tmp build >/dev/null
+pnpm --filter majadu-web build >/dev/null
 pnpm --filter majadu-score build >/dev/null
 
 # REL-QA-11: `--strictPort` on both previews. Without it vite answers on the next
 # free port, so a preview left over from an earlier run keeps 5173 and the suite
 # drives whatever process already owned it, against the wrong build.
 E2E_API_PROXY="http://127.0.0.1:$API_PORT" \
-  pnpm --filter badminton-pair-tmp exec vite preview --host 127.0.0.1 \
+  pnpm --filter majadu-web exec vite preview --host 127.0.0.1 \
   --port "$WEB_PORT" --strictPort \
   >/tmp/e2e-web.log 2>&1 &
 WEB_PID=$!
