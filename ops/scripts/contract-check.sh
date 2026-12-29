@@ -311,7 +311,7 @@ check_web_container() {
   if [ -n "$quad" ] && grep -qE '^PublishPort=127\.0\.0\.1:[0-9]+:8080$' $quad 2>/dev/null; then
     ok "frontend: quadlet mem-publish port loopback"
   else
-    warn "frontend: belum ada quadlet web dengan PublishPort 127.0.0.1:<port>:8080"
+    warn "frontend: no web quadlet with PublishPort 127.0.0.1:<port>:8080 yet"
   fi
 }
 
@@ -448,7 +448,7 @@ EOF
   if [ -n "$comp" ]; then
     case "$prim" in
       *"./task check"*|*"./task test"*)
-        bad "$(basename "$f"): W11 composite gate berdampingan dengan bagiannya -> $comp| bagian: $prim" ;;
+        bad "$(basename "$f"): W11 composite gate runs alongside its part -> $comp| part: $prim" ;;
       *) note "$(basename "$f"): W11 composite gate tanpa duplikasi" ;;
     esac
   elif [ -z "$dups" ]; then
@@ -672,7 +672,7 @@ check_repo() {
       else
         warn "nim: tidak ada pin commit di .nimble/config.nims (pin manual)"
       fi
-      note "nim: tidak ada scanner CVE untuk paket Nim; gitleaks + review pin yang berlaku";;
+      note "nim: no CVE scanner for Nim packages; gitleaks + review of the pins that apply";;
     *unknown*)
       warn "stack tidak dikenali, aturan dependency di-skip (tambah deteksi di stacks_of)";;
   esac
