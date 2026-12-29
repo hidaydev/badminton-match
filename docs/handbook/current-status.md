@@ -10,7 +10,7 @@ Next entry points: [`architecture.md`](architecture.md),
 ## 1. Runtime
 
 ```text
-apps/web   React 19.2 · Vite 8 · TypeScript 6 · Tailwind 4 · React Router 7
+apps/web   React 19.3 · Vite 8 · TypeScript 6 · Tailwind 4 · React Router 7
    │        browser → same-origin /api (Vite proxy in dev, vercel.json in prod)
 apps/api   Nim 2.4.2 · qummy 0.15.0 (HTTP + WebSocket) · db connector
    │
