@@ -38,6 +38,8 @@ export OIDC_JWKS_URL="http://127.0.0.1:$STUB_PORT/jwks"
 export OIDC_ISSUER="http://127.0.0.1:$STUB_PORT"
 export OIDC_CLIENT_ID=majadu-dev
 export OIDC_REDIRECT_URI="http://localhost:5173/api/auth/callback"
+# The Vite dev server is the browser origin; the seed allows none.
+export CORS_ALLOWED_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
 
 if ! psql "$DSN" -Atc "select 1" >/dev/null 2>&1; then
   fail "cannot reach $DSN; run ./task dev-db first"

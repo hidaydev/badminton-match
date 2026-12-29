@@ -92,6 +92,7 @@ export OIDC_JWKS_URL=http://127.0.0.1:$STUB_PORT/jwks
 export OIDC_ISSUER=http://127.0.0.1:$STUB_PORT
 export OIDC_CLIENT_ID=majadu-dev
 export OIDC_REDIRECT_URI=http://127.0.0.1:$PORT/auth/callback
+export CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173
 export MAJADU_BOOTSTRAP_OWNER_EMAIL=$OWNER_EMAIL
 
 "$bin_dir/majadu-api" >"$demo_dir/api.log" 2>&1 &

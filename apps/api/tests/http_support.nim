@@ -181,6 +181,9 @@ proc startServer*(app: App, port: Port, baseUrl: string,
                   websocket = false) =
   ## `websocket` keeps the live-channel suite on the same harness: it needs the
   ## WebSocket handler registered next to the HTTP one.
+  # The seed allows no browser origin, so the suite names the origin its calls
+  # send, exactly as a deployment would in CORS_ALLOWED_ORIGINS.
+  putEnv("CORS_ALLOWED_ORIGINS", allowedOrigin)
   runningApp = app
   install(app)
   let settings = apiServerConfig(4)

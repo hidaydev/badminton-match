@@ -16,7 +16,7 @@ require_cmd psql
 
 API_PORT=${MAJADU_E2E_API_PORT:-18093}
 STUB_PORT=${MAJADU_E2E_STUB_PORT:-19081}
-# 5173 is the seeded `security.allowed_origins` entry; the preview must own it.
+# The preview is the browser origin, so the API is told to allow it below.
 WEB_PORT=${MAJADU_E2E_WEB_PORT:-5173}
 # The scoreboard makes no API calls, so its origin only has to be stable for the
 # service worker and the spec that drives it.
@@ -62,6 +62,7 @@ export OIDC_JWKS_URL=http://127.0.0.1:$STUB_PORT/jwks
 export OIDC_ISSUER=http://127.0.0.1:$STUB_PORT
 export OIDC_CLIENT_ID=majadu-e2e
 export OIDC_REDIRECT_URI=http://127.0.0.1:$WEB_PORT/api/auth/callback
+export CORS_ALLOWED_ORIGINS=http://127.0.0.1:$WEB_PORT,http://localhost:$WEB_PORT
 export MAJADU_BOOTSTRAP_OWNER_EMAIL=$STUB_EMAIL
 
 "$bin_dir/majadu-api" >/tmp/e2e-api.log 2>&1 &
