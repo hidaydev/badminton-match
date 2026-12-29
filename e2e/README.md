@@ -16,7 +16,7 @@ The task resets `bm2_e2e`, migrates and seeds it, then starts four servers:
 |---|---|---|
 | API | 18093 | `MAJADU_E2E_API_PORT` |
 | OIDC stub | 19081 | `MAJADU_E2E_STUB_PORT` |
-| Web preview | 5173 | `MAJADU_E2E_WEB_PORT`; must match the seeded `security.allowed_origins` |
+| Web preview | 5173 | `MAJADU_E2E_WEB_PORT`; e2e.sh passes it to the API as `CORS_ALLOWED_ORIGINS` |
 | Scoreboard preview | 4173 | `MAJADU_E2E_SCOREBOARD_PORT`; serves the built `apps/scoreboard` |
 
 A fifth process is the same API binary started with `MAJADU_TEST_ROUTES=1` on

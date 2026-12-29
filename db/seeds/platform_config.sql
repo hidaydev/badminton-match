@@ -44,7 +44,7 @@ insert into platform.config (key, value_type, value, min_value, max_value, scope
   ('rating.top_band_width', 'int', '100', 1, 10000, 'platform',
    'Strength assumed above the floor of the open-ended top tier band'),
   ('security.allowed_origins', 'json',
-   '["http://127.0.0.1:5173","http://localhost:5173"]', null, null, 'platform',
+   '[]', null, null, 'platform',
    'Browser origins allowed to send state-changing requests'),
   ('security.rate_limit_per_minute', 'int', '300', 1, 100000, 'platform',
    'Requests per minute per route template and client address'),
