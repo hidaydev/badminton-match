@@ -283,14 +283,18 @@ proc loadRankStreaks(conn: DbConn,
     @[textParam(communityId)]):
     dates.add(row.get("day"))
   var placed = initTable[string, Table[string, int]]()
+  # Only ranks the run can count are read. A row outside 1..threshold breaks a
+  # run exactly as a missing row does, so the filter leaves every streak as it
+  # was while the read stops growing with the snapshot history.
   for row in conn.query(
     """select s.player_id::text as player_id, s.taken_on::text as day,
               s.rank as rank
        from rating.snapshots s
        where s.community_id = $1::uuid and s.rank is not null
+         and s.rank between 1 and $2::int
          and s.taken_on in (
            select local_date from rating.events where community_id = $1::uuid)""",
-    @[textParam(communityId)]):
+    @[textParam(communityId), intParam(streakRankThreshold.int64)]):
     placed.mgetOrPut(row.get("day"), initTable[string, int]())[
       row.getUuid("player_id")] = row.getInt("rank")
   var run = initTable[string, int]()

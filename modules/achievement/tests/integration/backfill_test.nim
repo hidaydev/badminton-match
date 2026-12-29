@@ -590,6 +590,26 @@ suite "achievement backfill":
         inc streakKeys
     check streakKeys == 1
 
+  test "a rank outside the streak threshold breaks a run like a missing day":
+    ## Ranks 1, 1, then 0 (unknown), 2, 2, a day with no snapshot, then 3, 1, 1,
+    ## 1. The rank of 0 and the missing day both end a run, and the rank 3 at the
+    ## threshold counts, so the best run is the last four days. The read is
+    ## bounded to ranks 1..threshold, and that bound must not move the result.
+    let other = newPlayer(64, "")
+    let ranks = [1, 1, 0, 2, 2, -1, 3, 1, 1, 1]
+    for index, rank in ranks:
+      let day = "2025-04-" & align($(index + 1), 2, '0')
+      seedEventDate(day)
+      if rank >= 0:
+        seedRankSnapshot(other, day, rank)
+    discard award()
+    check "rank_streak:4" in keysOf(other)
+    var streakKeys = 0
+    for key in keysOf(other):
+      if key.startsWith("rank_streak:"):
+        inc streakKeys
+    check streakKeys == 1
+
   test "re-awarding the rank streak changes nothing":
     let before = allRows()
     let result = award()
