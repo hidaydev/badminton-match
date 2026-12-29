@@ -66,9 +66,7 @@ pnpm --filter majadu-score build
 `apps/scoreboard/vercel.json` carries those commands plus the security headers
 and the cache policy; `scripts/check-headers.mjs` fails the build when the file
 drifts. The project's default domain is <https://majadu-score.vercel.app>; a
-custom domain configured in Vercel replaces it without a code change. The
-`main` branch is the only one that deploys: the RC instance was purged on
-2026-11-21.
+custom domain configured in Vercel replaces it without a code change.
 
 ## Known limit: iOS launch screen
 

@@ -52,17 +52,14 @@ rotation is a file replace plus the restart or re-login in the table.
 | Alert webhook | `env/alert.env` | new webhook URL in the provider, replace the file, mode 600 | `systemctl --user start majadu-alert@rotation-test.service` and look for the delivery | not recorded | not recorded |
 | Cosign public key | `env/cosign.pub` | follows the signing key, not a secret | `cosign verify --key env/cosign.pub <image>` | not recorded | not recorded |
 
-Paths in the table are relative to the app dir, `/srv/qouver/apps/majadu/`. The
-RC instance and the two credentials it owned (`majadu-rc/env/github-token`,
-`majadu-rc/env/vercel-token`, read by the removed `deploy-vps-rc.sh`) were purged
-on 2026-11-21, so this is the only credential set left.
+Paths in the table are relative to the app dir, `/srv/qouver/apps/majadu/`.
 
 The two date columns are the register, not a pointer to one: a credential whose
 row still says `not recorded` has no evidence that it was ever rotated, which is
 the finding. Fill both cells in the same edit as the rotation, and set `Next due`
 90 days out.
 
-Rotation dates used to live only in the private incident log; `deploy-vps.sh`
+Rotation dates used to live only in the private incident log (private, not in this repository); `deploy-vps.sh`
 refuses to run when any regular file under `env/` is not mode 600 or 400, so a
 copy made with the wrong umask fails the next deploy instead of sitting there
 readable.
@@ -119,7 +116,7 @@ The owner is told through the alert webhook and, for SEV-1, a phone call to
 self. What stays in the private note is everything the community does not need:
 the trigger, the times, the commands run, what failed, the accounts and hosts
 involved, the image restored by a rollback, and the prevention. Notes are still
-stored in `.local/incidents/`, never in the public repository; a public
+stored in `.local/incidents/` (private, not in this repository), never in the public repository; a public
 changelog line says what changed for users, and it points to no note.
 
 ### First hour
@@ -147,10 +144,10 @@ the same change.
 
 | Exercise | Date | Scenario | Participants (role) | Outcome recorded in |
 |---|---|---|---|---|
-| Q4 2026 tabletop, scheduled | 2026-12-11 (Friday), 20:00 Asia/Jakarta | a share link to one community's score history is reported on the public issue tracker by a stranger, at 21:30, ninety minutes after the exercise starts, and the reporter pastes two player names | repository owner as incident commander, operator and scribe, the three roles written separately even though one person fills them; the same owner 48 hours later as reviewer, reading only the note and the runbook, not the shell history | `.local/incidents/2026-12-11-tabletop-share-link.md`, copied to `MAJADU_BACKUP_DIR/incidents/` at close, and a `CHANGELOG.md` line only if the exercise changes behaviour |
+| Q4 2026 tabletop, outcome to be recorded by the owner | 2026-12-11 (Friday), 20:00 Asia/Jakarta | a share link to one community's score history is reported on the public issue tracker by a stranger, at 21:30, ninety minutes after the exercise starts, and the reporter pastes two player names | repository owner as incident commander, operator and scribe, the three roles written separately even though one person fills them; the same owner 48 hours later as reviewer, reading only the note and the runbook, not the shell history | `.local/incidents/2026-12-11-tabletop-share-link.md`, copied to `MAJADU_BACKUP_DIR/incidents/` at close, and a `CHANGELOG.md` line only if the exercise changes behaviour |
 
-The entry above is the schedule, not a record: it is replaced by the note's own
-date and finding once the exercise runs. The scenario is chosen to exercise the
+The entry above was the schedule for a tabletop exercise on 2026-12-11. It is not a
+record: the owner records the outcome, with the note's own date and finding. The scenario is chosen to exercise the
 parts that a solo operator cannot improvise: assigning SEV-1 from a report
 rather than an alert, the 72-hour personal-data decision, and whether the private
 log can be written while the public answer is being prepared. A cancelled
@@ -166,7 +163,7 @@ Filling rules:
   image restored.
 - **Prevention** must have an artifact: a commit, a configuration change, or a
   new test. "I will be more careful" is not prevention.
-- Notes are stored in `.local/incidents/` (not in the public repo) and
+- Notes are stored in `.local/incidents/` (private, not in this repository) and
   summarized in the release changelog if they touch users. At close, the note
   is copied into `MAJADU_BACKUP_DIR/incidents/` on the host, so the learning
   record leaves the laptop with the dumps instead of dying with it.
@@ -298,11 +295,10 @@ not exist:
 
 - The ops scripts are executed, not theoretical: `cutover.sh` moved production to
   `bm2`, and `deploy-vps.sh` runs `smoke.sh` on every deploy. The D-3 rehearsal
-  (T-063) ran on qouver1 on 2026-11-26 in a sandbox venue: 22 s total, 1 s
-  restore, 15 s window, 7 s rollback, `resume_proof: true`, recorded in
-  `tools/rehearsal/timings.json`. The rollback half used the `v1-fixture` v1
-  build because `:v1-final` was removed on 2026-11-21, and no archived tarball
-  of that tag exists, so a return to the original v1 image is not possible.
+  (T-063) ran on qouver1 on 2026-11-26 in a sandbox venue and passed. Its numbers
+  and its scope are in [current-status §7](../handbook/current-status.md#7-infrastructure).
+  A return to the original v1 image is not possible: no archived tarball of
+  `:v1-final` exists.
 - Automatic alerts exist at the unit level: `OnFailure=majadu-alert@%N.service`
   on every unit, and `deploy-vps.sh`, `cutover.sh`, and `rollback.sh` call the
   same template on failure. `%N` is the unit name without its type suffix, so
@@ -316,8 +312,9 @@ not exist:
   `logs/alert-dead-letter.log`; without
   `/srv/qouver/apps/majadu/env/alert.env` (mode 600) the message only goes to
   the journal, it is not sent off the machine. A red push to `main` and a red
-  nightly also post to the same webhook from their `notify` job when
-  `MAJADU_ALERT_WEBHOOK` is configured. Journal retention is in the repository
+  nightly also post to the same webhook when `MAJADU_ALERT_WEBHOOK` is configured:
+  a red push to `main` from the `gate` job in `ci.yml`, and a red nightly from the
+  `notify` job in `nightly.yml`. Journal retention is in the repository
   (`ops/journald/majadu.conf`), but installing it and shipping the journal
   off-host are VPS steps.
 - `readyz` used to be just a probe; now `majadu-readyz.timer` hits it every 5
@@ -438,9 +435,10 @@ written while serving it carry it too, so `journalctl | grep <request_id>`
 reconstructs the request. Once the textfile agent above is installed, those
 four series are the minimum the dashboard needs; nothing else in the registry is
 required to answer "is it slow, is it failing, is it the pool".
+
 ## 7. CI budget: what a wall-clock number does and does not say
 
-`QOUVER_CICD_STANDARD.md` §11 caps the CI wall, the share one job may own and the
+`QOUVER_CICD_STANDARD.md` (private, not in this repository) §11 caps the CI wall, the share one job may own and the
 distance between the `api-test` shards (W8, 25 %). Three measurement traps cost
 most of a day on 2026-11-18, and each one has a fixed reading.
 

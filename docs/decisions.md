@@ -231,7 +231,7 @@ guard against a concurrent rebuild); at that point use an explicit
 **Decision:** no payload change. The finding is closed, not worked on.
 
 **Reason:** v1 also sent `breakdown` on every row (`RankPointRow` in
-`.local/old-src/apps/web/src/queries/endpoints.ts`, the endpoint only accepted
+`.local/old-src/apps/web/src/queries/endpoints.ts` (private, not in this repository), the endpoint only accepted
 `limit` and `min_sessions`). So v2 adds nothing that did not already exist; this
 is a payload optimisation that nobody has asked for, not a parity defect. The
 "regression" claim in the audit is unproven.
@@ -546,9 +546,8 @@ the policies can be enabled table by table, starting with `player.players`,
 guard that the policy exists on every tenant table.
 
 **Reopener (release rule, 2026-11-11):** the first release that serves a second
-community from one production database. RLS option (a) in
-`docs/db/rls-tenancy-options.md` is then a condition of that release, not work
-scheduled after it: the policies ship with the two-community isolation test as a
+community from one production database. RLS option (a) is then a condition of
+that release, not work scheduled after it: the policies ship with the two-community isolation test as a
 gate before the second community exists. `docs/ops/release.md` §4 repeats this as
 a release exit criterion.
 
@@ -574,8 +573,9 @@ route-table handler (an operator tool, the share-code resolver, a future
 background job) has no database-level tenant guard, and `bm2_owner` bypasses any
 policy. The `tools/archcheck` statement scan remains the static half.
 *What would reverse it:* a leak the matrix cannot see, or the operator-tool
-exposure above becoming real during operation. RLS option (a) is the next
-release's gate, owned by Adit, with `docs/db/rls-tenancy-options.md` as its plan.
+exposure above becoming real during operation. RLS option (a) was the next
+release's gate. It shipped in v2.3.0 as `db/migrations/0061_rls_tenant_policies.sql`,
+with the tenancy suites under `apps/api/tests/integration/` (see CHANGELOG.md, 2.3.0).
 
 ## ADR-019 · The deploy must run `dbtools seed`, and the config seed stays insert-only
 
@@ -712,7 +712,7 @@ run to repeat.
 **Decision:** the rollback to Go v1 is not available any more, and no attempt
 will be made to rebuild it. `localhost/majadu-api:v1-final` was deleted from the
 Podman store on 2026-11-21, before the 30-day observation window in
-`docs/ops/cutover.md` §7 had expired and without the `podman save` tarball that
+`docs/ops/cutover.md` §6 (D+30) had expired and without the `podman save` tarball that
 section required. Nothing in the repo, on the host, or in GHCR holds that image.
 
 **Reason:** the removal already happened, so the choice is between recording it

@@ -126,7 +126,9 @@ Notes:
 - `InstagramPostPage`: choose a session or tournament, then render a post or story
   with the legacy templates (`legacy/utils/canvasPost.ts` and
   `legacy/config/instagramTemplates.ts`).
-- Sizes and configuration still come from community config, not constants.
+- Post and story sizes are constants in `apps/web/src/legacy/config/canvas.ts`, not
+  community config.
+
 ## 3. API operations
 
 Source: `packages/contracts/openapi/core.yaml` + `community.yaml` → `api.yaml`;
@@ -291,7 +293,7 @@ the same; the access class is decided by `apps/api/src/route_access.nim`.
 
 WebSocket, **not** SSE. The ticket is issued by the `ws-ticket` endpoint, then used as the
 `?ticket=…` query during upgrade; the ticket expires after use
-(`apps/api/src/ws_ticket.nim`, `apps/api/src/app.nim:1676-1710`).
+(`modules/platform/ws_ticket.nim`; the upgrade is `upgradeSocket` in `apps/api/src/app.nim`).
 
 ## 4. Routes outside the contract
 

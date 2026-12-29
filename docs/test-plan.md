@@ -1,6 +1,6 @@
 # Test plan
 
-Owner: QA. Last review: 2026-11-10. This document is the risk map, not the test
+Owner: repository owner. Last review: 2026-12-30. This document is the risk map, not the test
 suite: it says what is covered, at which layer, and what is deliberately not
 covered. A test that is missing here is a gap, not an omission somebody has to
 guess.
@@ -62,7 +62,7 @@ that check is not a second gate: `--order-check` is opt-in, and a plain
 | `modules/community` | Medium | membership roles, join requests, settings | `tests/`, `integration/community_http_test.nim`, `integration/config_routes_test.nim` |
 | `modules/platform` | Medium | config snapshot, clock, database helpers | `tests/`, `apps/api/tests/{middleware,client_ip,request_id,quota_route}_test.nim` |
 | `modules/achievement` | Low | badges are derived, not authoritative | `tests/`, `integration/janitor_test.nim` |
-| `apps/api` dispatch | High | every route must be reachable and gated | `tests/routes_dispatch_test.nim` (matrix-driven anonymous sweep), `tests/routes_test.nim`, `integration/body_limit_http_test.nim` |
+| `apps/api` dispatch | High | every route must be reachable and gated | `apps/api/tests/integration/routes_dispatch_test.nim` (matrix-driven anonymous sweep), `apps/api/tests/routes_test.nim`, `apps/api/tests/integration/body_limit_http_test.nim` |
 | ETL (`tools/import`) | High | cutover correctness | `tools/import/tests/integration/import_test.nim`, `testdata/import/production-shaped.sql`, `nightly.yml` |
 | `apps/web` | Medium | member-facing flows, hooks, router | `apps/web/src/**/*.test.tsx`, `pnpm check:web` |
 | `apps/scoreboard` | Medium | the score is the product | `apps/scoreboard/src/**`, `e2e/scoreboard.spec.ts`, `./task scoreboard-pwa` |
@@ -72,14 +72,14 @@ that check is not a second gate: `--order-check` is opt-in, and a plain
 
 | Area | Requirement or contract | Suite |
 |---|---|---|
-| Authorization | every operation in `testdata/authz/matrix.yaml` | `modules/account/tests/authz_matrix_test.nim` (classifier), `apps/api/tests/routes_dispatch_test.nim` (anonymous sweep per operation) |
+| Authorization | every operation in `testdata/authz/matrix.yaml` | `modules/account/tests/authz_matrix_test.nim` (classifier), `apps/api/tests/integration/routes_dispatch_test.nim` (anonymous sweep per operation) |
 | Authorization, role boundary in the UI | a member cannot see or trigger a staff action | `e2e/authz.spec.ts` |
 | Contract | 76 operations, one fingerprint | `./task contract-check`, `./task docs-check` |
 | Scoring | the rules in `docs/handbook/scoring-presets.md` | `modules/session/tests/scoring_test.nim`, `tools/rating*/tests` |
 | Concurrency | two writers, one winner | `integration/session_concurrency_http_test.nim`, `e2e/session-occ.spec.ts` |
 | Migration | schema reachable, upgrade from N-1 preserves rows | `tools/dbtools/tests/integration/migrations_test.nim` |
 | Cutover | v1 data arrives intact | `tools/import/tests/integration/import_test.nim` (including the verify canary) |
-| Coverage | the ratchet, per file and total (local only since `bf84905b`; the per-file 80 % floor still gates through `./task check`) | `./task coverage`, `task.d/fixtures/coverage/` models |
+| Coverage | the ratchet, per file and total (local only since `bf84905b`; the per-file 80 % floor still gates through `./task check`, in `task.d/coverage-debt.sh`) | `./task coverage`, `task.d/fixtures/coverage/` models |
 | Accessibility | WCAG A/AA on every route | `e2e/a11y.spec.ts` + `e2e/a11y-exemptions.json` |
 | Reflow | 320 CSS pixels without horizontal scroll | `e2e/reflow.spec.ts` |
 | Visual | reviewed baselines on both platforms | `e2e/visual.spec.ts`, `e2e/nav.spec.ts` |
@@ -87,20 +87,20 @@ that check is not a second gate: `--order-check` is opt-in, and a plain
 
 ## 5. Known gaps
 
-Dated from the RC audit (2026-11-09). Each is either an exemption with an expiry
+Checked against the repository on 2026-12-30; none is closed. Each is either an exemption with an expiry
 or work that needs an environment this repository cannot provide.
 
 | Gap | Status | Owner | Where recorded |
 |---|---|---|---|
-| 14 routes have no axe walk | dated exemption | QA | `e2e/a11y-exemptions.json` (2027-03-31) |
-| Keyboard pass is limited to the two sheets | partial | QA | `e2e/overlay.spec.ts` |
+| 14 routes have no axe walk | dated exemption | repository owner | `e2e/a11y-exemptions.json` (2027-03-31) |
+| Keyboard pass is limited to the two sheets | partial | repository owner | `e2e/overlay.spec.ts` |
 | No 1M-request soak on the VPS | dropped by owner (accepted, not pending) | owner | `docs/decisions.md` ADR-023 |
-| Mutation manifest covers 18 mutants in 13 files | open | QA | `tools/mutation/manifest.txt` |
-| Import fixture is synthetic plus production-shaped | partial | QA | `testdata/import/` |
-| Web coverage threshold is below the API's | open | web | `apps/web/vitest.config.ts` |
-| Scoreboard has no API round-trip in e2e | open | QA | `e2e/scoreboard.spec.ts` |
-| 14 files sit under the 80 percent line floor | dated exception | QA | `docs/handbook/coverage-debt.json` |
-| Branch coverage is reported, not gated | open | QA | `task.d/coverage.sh` |
+| Mutation manifest covers 18 mutants in 13 files | open | repository owner | `tools/mutation/manifest.txt` |
+| Import fixture is synthetic plus production-shaped | partial | repository owner | `testdata/import/` |
+| Web coverage threshold is below the API's | open | repository owner | `apps/web/vitest.config.ts` |
+| Scoreboard has no API round-trip in e2e | open | repository owner | `e2e/scoreboard.spec.ts` |
+| 14 files sit under the 80 percent floor of `task.d/coverage-debt.sh` | dated exception | repository owner | `docs/handbook/coverage-debt.json` |
+| Branch coverage is reported, not gated | open | repository owner | `task.d/coverage.sh` |
 
 ## 6. Adding a test
 

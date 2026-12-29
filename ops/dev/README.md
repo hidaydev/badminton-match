@@ -43,13 +43,7 @@ roles when the archive database exists (O-41).
 sessions with courts and played games, rating state and one tournament. All
 identifiers are fixed so parity recordings stay comparable between machines.
 The database is recreated on every run, so `bm_v1_dev` must never hold data you
-care about. The Go server that used to read it was removed in T-082; use the
-archived image to record or replay the v1 parity corpus:
-
-```
-docker run --rm -p 8091:8080 \
-  -e DATABASE_URL=postgresql://$USER@host.docker.internal:5432/bm_v1_dev \
-  -e MAJADU_DB_SCHEMA=bm -e MAJADU_ENV=dev -e MAJADU_ADMIN_TOKEN=test-admin \
-  localhost/majadu-api:v1-final
-```
+care about. The Go server that used to read it was removed in T-082, and its image
+`localhost/majadu-api:v1-final` was deleted with no archive. The v1 parity corpus
+and how it is replayed are described in [`testdata/parity/v1/README.md`](../../testdata/parity/v1/README.md).
 

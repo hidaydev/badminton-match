@@ -4,49 +4,12 @@ This document is the source of truth for the **v2 database** (`bm2`) and the dat
 used by the API. Everything below comes from the migration files in the repo; there are no
 claims from a VPS dump or the v1 schema.
 
-- Migrations: `db/migrations/0001_core.sql` … `0060_drop_removed_config_keys.sql` (60 files;
-  `0036` records the share key that encrypted each OIDC flow,
+- Migrations: `db/migrations/0001_core.sql` onward, one file per change (the count is in
+  [current-status §2](current-status.md#2-contract--database)). Notable ones: `0036` records the share key that encrypted each OIDC flow,
   `0035` adds the `account.audit` occurred_at index, `0034` grants the ETL role,
   `0033` adds `session.links.legacy_id_ok`, `0032` adds default privileges
   for the application role, and `0030` grants access to `session.game_sets` and the
   `session.game_results` view).
-- The last twelve migrations close the evidence gaps the audit findings named:
-  - `0049_audit_append_only.sql`: a trigger refuses `UPDATE` and `DELETE` on
-    `account.audit` for every role; the retention tool opts in for one transaction
-    with `set_config('majadu.audit_maintenance', 'on', true)`.
-  - `0050_rating_top_band_width.sql`: the strength assumed above the floor of the
-    open-ended top tier becomes `rating.top_band_width` instead of a code literal.
-  - `0051_game_skips_game_fk.sql`: `session.game_skips` gets a foreign key to the
-    game it names, so a skip cannot outlive its game.
-  - `0052_approved_session_needs_results.sql`: an approval is refused while a
-    played game in the session has no set, and the imported rows of that shape move
-    to `cancelled`.
-  - `0053_court_coordinate_reference.sql`: where a session ships a court register,
-    a game or skip may only name a court in it (`session.court_coordinate_exists`).
-  - `0054_played_game_needs_result.sql` and
-    `0055_played_game_insert_guard.sql`: `session.played_game_needs_result()`
-    refuses a played game with no set outside a draft, on transition (`0054`) and
-    at insert (`0055`), deferred to commit because the game row is written before
-    its set.
-  - `0056_court_foreign_keys.sql`: `session.courts.declared` separates the imported
-    register from a materialised coordinate, a game materialises the court it
-    names, and `games_court_fk` + `game_skips_court_fk` become real keys.
-  - `0057_janitor_indexes.sql`: `platform.outbox (processed_at)` and
-    `session.links (revoked_at)` are indexed for the two janitor deletes that had
-    no predicate-friendly index (the outbox index covered only pending rows, and
-    0043's link index was partial on `revoked_at is null`).
-  - `0058_participants_absent_index.sql`: a partial index
-    `session.participants (community_id) where is_absent` serves the board read
-    and the achievement backfill, which filter on `community_id and is_absent`
-    and had no index carrying the flag.
-  - `0059_drop_duplicate_indexes.sql`: `courts_session_index_unique` and
-    `games_community_session_idx` are the two duplicate indexes 0041 left behind;
-    the three-column court key stays because the composite court foreign key must
-    name a unique constraint of its own.
-  - `0060_drop_removed_config_keys.sql`: `tournament.classic.pair_count` and
-    `ws.session_ttl_minutes`, removed from the registry and the seed in
-    23fc21df, are deleted from `platform.config` in every database. `specFor`
-    raises on a key the registry no longer holds.
 - Seeds: `db/seeds/platform_config.sql`, `db/seeds/achievement_definitions.sql`.
 - Ledger: `tools/dbtools/main.nim:35-47` creates `dbtools.schema_migrations` and
   `dbtools.seed_files` (checksum per file).
@@ -220,7 +183,7 @@ are written, so an unknown zone is rejected as `400`, not stored.
 | Group | Key (seed default) |
 |---|---|
 | Community | `community.join_requests_enabled` (`false`), `community.invite_ttl_days` (`7`), `community.directory_enabled` (`false`), `community.default_timezone` (`Asia/Jakarta`) |
-| Pagination | `api.page_size_default` (`100`), `api.page_size_max` (`500`), `api.page_offset_max` (`1000000`), `rank.board_limit` (`200`), `rank.min_sessions` (`0`) |
+| Pagination | `api.page_size_default` (`100`), `api.page_size_max` (`500`), `api.page_offset_max` (`1000000`), `rank.board_limit` (`200`), `rank.min_sessions` (`0`), `rank.streak_top_n` (`3`, best rank a date may hold and still extend a rank streak) |
 | Points | `rating.session_base` (`250`), `rating.score_target` (`30`, fallback for sessions without a format snapshot), `rating.opponent_clamp` (`[0.5,1.5]`), `rating.window_weeks` (`12`), `rating.best_n` (`10`), `rating.thin_evidence_n` (`3`), `rating.top_band_width` (`100`, strength assumed above the floor of the open-ended top band), `rating.tier_bands` (8 class bands: D 1000–1199 … A+ 2100–open) |
 | Schedule generator | `session.generator_partner_penalty` (`3`), `session.generator_opponent_penalty` (`1`), `session.generator_tier_diff_weight` (`2`), `session.generator_carry_bonus` (`4`), `session.generator_same_tier_bonus` (`2`), `session.generator_over_carry_penalty` (`0`, off). Community-scoped; the browser reads them from `GET /c/{slug}/config` |
 | Personal recap | `recap.year` (`2026`), `recap.open_until` (`2026-12-31`, community-local, inclusive). Served inside `GET /c/{slug}/players/{id}/stats` as `recap`, only to the account that owns the player and only while the community's today is on or before `recap.open_until` |
@@ -232,7 +195,7 @@ are written, so an unknown zone is rejected as `400`, not stored.
 | Public links | `share.link_ttl_days` (`30`, but a link minted while the session is still a draft is capped at 48 hours) |
 | Retention | `janitor.retention_days` (`30`), `audit.retention_days` (`365`) |
 
-The table lists all 36 keys in `allKeys`; `session.scoring_presets` holds the selectable
+The table lists every key in `allKeys` (the count is in [current-status §2](current-status.md#2-contract--database)); `session.scoring_presets` holds the selectable
 match formats (platform scope), and `session.default_scoring_preset` is the community-scoped
 initial choice in the wizard:
 
@@ -288,7 +251,7 @@ Do not carry names from the v1 document into this one:
 
 | v1 | v2 |
 |---|---|
-| schema `bm`, migrations `000001`–`000023` | database `bm2`, migrations `0001`–`0060` |
+| schema `bm`, migrations `000001`–`000023` | database `bm2`, migrations `0001` onward |
 | `scheduled_games`, `scheduled_game_players` | `session.games` + `session.participants` |
 | `rating_events`, `rating_deltas`, `rating_players` | `rating.events`, `rating.player_state` (the delta ledger has no counterpart) |
 | `player_achievements` | `achievement.earned` + `achievement.definitions` |

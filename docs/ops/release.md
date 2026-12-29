@@ -4,9 +4,9 @@ The v2 release runbook: how a version is made, what must be right before it is
 declared done, and how to go back to the previous release on a functional
 regression (not during cutover; for that, see `docs/ops/cutover.md`).
 
-Status: fourteen releases have shipped from this flow (`v2.0.0` … `v2.4.0`;
-§7), and `2.4.0` is what production runs. The parts that are still unproven are
-named in §7.
+Status: the release log is `CHANGELOG.md`, and the version production runs is
+recorded on the host in `deploy/last-release.json`. The parts that are still
+unproven are named in §7.
 
 ## 1. Source of truth
 
@@ -27,8 +27,8 @@ other digest-shaped string appears in the body (for example in the tag message).
 The signature is checked with `cosign verify --key env/cosign.pub` before
 `podman pull`.
 
-The tag is `v<version>` and nothing else: `VERSION` with a `v` in front (`2.4.0`
-on this tree, so `v2.4.0`). The candidate branch carries a pre-release name of
+The tag is `v<version>` and nothing else: `VERSION` with a `v` in front (for
+example `2.4.0` is tagged `v2.4.0`). The candidate branch carries a pre-release name of
 its own;
 the tag never does, and this repository has no release-candidate tag.
 `release.yml` refuses a tag whose name does not match `VERSION` (it fails with
@@ -60,26 +60,19 @@ published before `main` is pushed.
 
 ## 2. Release sequence
 
+The bump follows Conventional Commits since the last tag (`tools/release`): a `!`
+marker or a `BREAKING CHANGE:` footer is major, `feat` is minor, and `fix` or
+`perf` is patch. A range with none of these is not a release, and VERSION must
+match the last tag.
+
 1. `./task release`: dry run. It prints the bump, the changelog section, and the
    following commands; it writes or tags nothing. Two refusals come first.
 
-   **The tree must contain `main` (or `origin/main`)**, which is QA-04:
+   **The tree must contain `main` (or `origin/main`).** Without it the tool stops with:
 
    ```text
    release: HEAD does not contain origin/main; merge origin/main, run the full gate on the merge and tag that commit (QA-04)
    ```
-
-   **v2.0.0 only, historical:** that release superseded v1 wholesale, so its
-   cutover commit was `git merge -s ours origin/main`. Its tree stayed exactly
-   the v2 tree and its parents record both histories. A real merge was not
-   available for that pair: `git merge origin/main` into the release candidate
-   produced 139 conflicts, 116 of them under `apps/` (76 delete/update against
-   the v1 tree that `main` then carried, 45 both-modified, 18 both-added).
-   `main` has been the v2 tree since, so a release commit is an ordinary
-   descendant of `main` and the check above is the whole requirement. The full
-   gate runs on the commit that is tagged, not on a merge: record its SHA in the
-   release notes next to the coverage baseline date, so the number and the tree
-   it describes travel together.
 
    **The first release needs a baseline.** With no earlier tag, pass
    `--baseline`; without it the tool stops at
@@ -92,23 +85,23 @@ published before `main` is pushed.
    adding a second path around it.
 2. `./task release --apply`: writes `VERSION`, `CHANGELOG.md`,
    `.cache/release/v<version>.md` (tag message source) and moves the
-   `testdata/parity/v2/version.json` pin to the new version. The pin is part of
+   `testdata/parity/v2/version.json` pin to the new version, and rewrites its
+   digest line in `testdata/parity/v2/MANIFEST.sha256`. The pin is part of
    the same edit on purpose: `Parity: v2 verify` replays the `/version` body,
    which the API builds from `VERSION`, so a bump that leaves the pin behind
    fails the release gate. It only runs if the working tree is clean and the last
    tag matches `VERSION`.
-3. Commit `chore(release): v<version>`.
-4. **Push the commit to a release branch and wait for it to go green**:
+3. Stage with `git add VERSION CHANGELOG.md testdata/parity/v2/` and commit
+   `chore(release): v<version>`.
+4. **Push the commit to a release branch and wait for CI to go green on it**:
 
    ```sh
    git push origin HEAD:refs/heads/release/v<version>
    ```
 
-   `Coverage` runs on `main`, `release/**` and pull requests only, and
-   `Release: tag integrity` refuses a commit with no completed, successful Coverage
-   run (QA-15). Tagging a commit that was never pushed therefore waits five
-   minutes and fails. `main` cannot be used for this step because pushing it
-   triggers the deploy before the image exists, which is why the branch exists.
+   `ci.yml` runs on pushes to `main` and `release/**`. `main` cannot be used for
+   this step because pushing it triggers the deploy before the image exists, which
+   is why the branch exists.
 5. `git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519.pub
    tag -s -F .cache/release/v<version>.md v<version>`, then the matching
    `git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=.github/allowed_signers
@@ -129,32 +122,29 @@ published before `main` is pushed.
 7. Wait for `release.yml` to go green and record the digest from the GitHub
    Release body. `release.yml` never creates or moves a tag; the tag always comes
    from the operator.
-8. Record the CI and Coverage run URLs for the tagged commit next to the tag
-   message. The coverage gate has failed at setup before (a cache pin named a
-   commit GitHub could not resolve), so the number is not evidence until its run
-   URL is recorded. `./task deps-check` now fails on a pin GitHub cannot resolve;
-   `./task ci-guards` proves the pin shape.
+8. Record the CI run URL for the tagged commit next to the tag message, so the
+   result travels with the tag. `./task deps-check` fails on a pin GitHub cannot
+   resolve (a cache pin named such a commit once); `./task ci-guards` proves the
+   pin shape.
 
-### What the tag now refuses
+### What the tag refuses
 
-`Release: tag integrity` runs four checks before any build. Each one fails closed,
+`Release: tag integrity` runs three checks before any build. Each one fails closed,
 and each one is reproducible on a laptop:
 
 | Check | Refuses | Reproduce locally |
 |---|---|---|
-| `.github/allowed_signers` exists and has a key line | a tag whose signature has no committed trust anchor (SEC-03) | `./task ci-guards --release` |
+| `.github/allowed_signers` exists and has a key line | a tag whose signature has no committed trust anchor | `./task ci-guards --release` |
 | `git verify-tag` against that file | a tag signed by a key this repository did not review | `git verify-tag -v v<version>` |
-| `git merge-base --is-ancestor origin/main HEAD` | a tag on a tree the gate never ran on (QA-04) | `git merge-base --is-ancestor origin/main HEAD` |
-| a completed, successful Coverage run for the commit | a coverage number quoted without its run (QA-15) | the commit's Coverage run on GitHub |
+| `git merge-base --is-ancestor origin/main HEAD` | a tag on a tree the gate never ran on | `git merge-base --is-ancestor origin/main HEAD` |
 
-The Coverage run URL that satisfied the last check is written into the release
-body under `## Verification`, next to the tagged commit, so the number and the
-run travel together. `cutover.sh` still scrapes the digest from that body, so it
-still carries exactly one `digest: sha256:…` line and the workflow rejects a tag
-message that adds a second digest-shaped string.
+The release body's `## Verification` section names the tagged commit and states
+that the tag contains main. `cutover.sh` still scrapes the digest from that body,
+so it still carries exactly one `digest: sha256:…` line and the workflow rejects a
+tag message that adds a second digest-shaped string.
 
-Before the first signed release, install `cosign` on the VPS, put the public key
-in `/srv/qouver/apps/majadu/env/cosign.pub` (mode 600), and set
+The host needs `cosign` installed and the public key at
+`/srv/qouver/apps/majadu/env/cosign.pub` (mode 600). `release.yml` needs
 `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` as GitHub Actions secrets. The deploy
 refuses to pull a digest it cannot verify.
 
@@ -175,12 +165,6 @@ and a GPG signing key), so `git tag -s` as configured produces a signature that
 git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519.pub \
   tag -s -F .cache/release/v<version>.md v<version>
 ```
-
-`ops/scripts/release-preflight.sh` prints `warn: .github/allowed_signers is not
-committed` when the file is absent. That warning is stale prose from a tree where
-`release.yml` fell back to the GitHub API; the fallback is gone, so a missing
-anchor now fails the tag outright. Treat the line as a failure and commit the
-file.
 
 ## 3. What the deploy does
 
@@ -257,7 +241,7 @@ A release is not done until all eight are true:
    loadtest --local` against the release candidate, with its p50/p95/p99,
    failure count and RSS peak archived in the release evidence. It runs against
    a database the harness creates and drops, so it needs no host window, and it
-   is a regression baseline, not a capacity measurement: the host soak (T-074)
+   is a regression baseline, not a capacity measurement: the host soak
    is dropped by owner decision 2026-11-26 (ADR-023), so the 512 MB ceiling and
    the watcher fan-out stay unmeasured.
 8. **The two-community isolation matrix is green.** Multi-community in one
@@ -265,9 +249,10 @@ A release is not done until all eight are true:
    gate for a release is `apps/api/tests/integration/community_isolation_matrix_test.nim`:
    it walks every contract route whose path carries `{slug}`, calls each one from
    a session scoped to community B against a row of community A, and fails on a
-   `{slug}` route that ships without a probe. Row level security is **not** a
-   condition of this release; RLS option (a) of `docs/db/rls-tenancy-options.md`
-   is the next release's gate and is owned by Adit.
+   `{slug}` route that ships without a probe. Row level security is a separate
+   database-side guard: migration `db/migrations/0061_rls_tenant_policies.sql` turns
+   it on, and `apps/api/tests/integration/rls_isolation_test.nim` and the
+   `tenant_scope_*` suites beside it cover it.
 
 If any of them fails, use §5, do not patch on the server.
 
@@ -330,27 +315,10 @@ readiness, not silently write wrong data.
 
 ## 7. Releases recorded
 
-Fourteen releases have shipped from this flow. The digest is not copied into this
-document: the deploy records it in `deploy/last-release.json` on the host, next
-to the commit and the schema, and that file is what a rollback reads. Dates are
-the tag dates; the per-version detail is in `CHANGELOG.md`.
-
-| Tag | Date | What shipped | Digest |
-|---|---|---|---|
-| `v2.0.0` | 2026-11-09 | the v2 release: Google OIDC login, communities, players, sessions and scoring, share links, rating projection and leaderboards, tournaments, live watchers, the v1→v2 importer; production cut over from `bm` to `bm2` | recorded on the host |
-| `v2.0.1` | 2026-11-16 | Nim 2.4.2 and Playwright 1.65.0 pins, the image job gated behind a green gate, deploys keyed to the pushed commit's image, Caddy restarted (never reloaded) on cutover, and the cutover fixes listed in the changelog | recorded on the host |
-| `v2.0.2` | 2026-11-16 | the deploy waits for the image signature instead of failing seconds after the pull, and the SPA rebuilds when `VERSION` changes | recorded on the host |
-| `v2.0.3` | 2026-11-16 | documentation audit and prune for v2.0.2, plus the release SOP clarification | recorded on the host |
-| `v2.0.4` | 2026-11-18 | tier and tournament medals on the player shelf; the release notes drop their signature block | recorded on the host |
-| `v2.0.5` | 2026-11-18 | the CI standard check, dev Postgres reached through the `pg18` container, one lock-wait constant for both deploy scripts, test shards split by measured cost | recorded on the host |
-| `v2.0.6` | 2026-11-18 | Playwright browser installs cached and capped in every workflow instead of `--with-deps` | recorded on the host |
-| `v2.1.0` | 2026-11-21 | draft sessions carry a 48-hour share link (ADR-022), the instrumented coverage graph is removed, and the reliability backlog round lands (pooled-connection revalidation, in-transaction idempotency, watcher bounds, backup refusal without an owner DSN, boot ordering) | recorded on the host |
-| `v2.1.1` | 2026-11-21 | two integration suites the release shards died on | recorded on the host |
-| `v2.1.2` | 2026-11-22 | `:local` survives the image rotation and a latched unit is reset | recorded on the host |
-| `v2.2.0` | 2026-11-24 | many communities from one database: the community context read through a definer door, each statement bound to its community, jobs bound before their statements | recorded on the host |
-| `v2.3.0` | 2026-11-24 | `0061_rls_tenant_policies.sql` and the tenancy test suites that prove it for the application role | recorded on the host |
-| `v2.3.1` | 2026-11-25 | rating levels resolve the tenant before touching a ladder, share-sweep and account-anonymize fixes across tenants, nightly order-check provisions the databases it runs | recorded on the host |
-| `v2.4.0` | 2026-11-26 | a signed-in member reaches the public directory from the account menu | recorded on the host |
+The release log is `CHANGELOG.md`, one section per version. This document does not
+copy the running version or the digest: the deploy records them in
+`deploy/last-release.json` on the host, next to the commit and the schema, and that
+file is what a rollback reads.
 
 `ops/scripts/release-preflight.sh <tag>` walks the same inputs the workflow and
 the deploy read and names the missing one; it creates nothing. Run it before the

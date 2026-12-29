@@ -35,7 +35,7 @@ explicit `--nimcache` does not add a suffix.
 | `contract-keys` | fail when a contract operation has no access-table key or no explicit rule | no |
 | `docs-check` | fail when a document quotes a stale migration or operation count, when a path in `requirements.md` does not exist, when `CONTRIBUTING.md` drifts from the pinned Node and pnpm versions, or when the design system document loses its version or its review goes past 90 days | no |
 | `loadtest` | committed HTTP/watcher load test for the capacity statement; needs a live API | no |
-| `ci` | check + build + test + contract check | same as `test` |
+| `ci` | check + build + test (`--timing`) + contract-check + docs-check (`task.d/ci.sh`) | same as `test` |
 | `gate` | golden CI/CD contract, shell syntax, secret scan, the repo's static checks (`task.d/gate.local.sh`) | no |
 | `gate-full` | `gate`, then `./task ci` (`task.d/gate-full.local.sh`) | yes |
 | `coverage` | line coverage per module, ratcheted against `coverage-baseline-<platform>.json`; `--update` rewrites the baseline | no |
@@ -94,9 +94,3 @@ explicit `--nimcache` does not add a suffix.
   append-only tables (`account.audit`, `player.merge_log`, `import.row_map`) —
   the owner/postgres role, not `bm2_app`.
 - `.cache/` and `nimcache/` are ignored by Git.
-
-## Timing on the development machine (2026-11-03)
-
-- Cold `./task check` (empty `.cache`): 2.4 s
-- Warm `./task check`: 2.2 s
-- `./task build` warm: 2.2 s

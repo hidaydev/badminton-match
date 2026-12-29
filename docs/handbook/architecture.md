@@ -40,7 +40,7 @@ for server data and Zustand for the wizard draft.
 | `apps/web/src/` | React shell, pages, per-feature API client |
 | `packages/contracts/openapi/` | two source specs + combined document + fingerprint |
 | `packages/web-client/src/api.ts` | generated TypeScript client |
-| `db/migrations/`, `db/seeds/` | schema (`0001`–`0048`) and config seed |
+| `db/migrations/`, `db/seeds/` | schema (the count is in [current-status §2](current-status.md#2-contract--database)) and config seed |
 | `tools/` | dbtools, contract-gen, parity, ops CLI, OIDC stub |
 | `e2e/` | Playwright suite (a11y, visual, compatibility) |
 | `task`, `task.d/` | the only command runner (`./task <target>`) |
@@ -186,10 +186,9 @@ owner, and the default community. Table details are in [`data-model.md`](data-mo
 
 - Clients request a **single-use ticket**: `POST /c/{slug}/sessions/{id}/ws-ticket` or
   `POST /s/{code}/ws-ticket`. The ticket is stored as a hash, expires after
-  `ws.ticket_ttl_seconds`, and is deleted when used (`apps/api/src/ws_ticket.nim:35-60`,
-  `apps/api/src/app.nim:557-588`).
+  `ws.ticket_ttl_seconds`, and is deleted when used (`modules/platform/ws_ticket.nim:36-70`).
 - Upgrade: `GET /ws/c/{slug}/sessions/{id}` or `GET /ws/share/{code}`. Origin is checked
-  first; the community URL must match the ticket (`apps/api/src/app.nim:1676-1710`).
+  first; the community URL must match the ticket (`upgradeSocket` in `apps/api/src/app.nim`).
 - Hub fan-out is **in-memory per process** with per-session, per-IP, and per-process caps from
   the registry (`apps/api/src/live.nim:53-101`).
 - Frames sent by the server: `{"type":"ready"}`, `{"type":"session.changed","seq":N}`,
@@ -272,39 +271,18 @@ touches the games it names, so a partial schedule remains valid
 - All UI text lives in `apps/web/src/i18n/en.ts`; tests reject hardcoded JSX text
   (`apps/web/README.md`).
 
-## 12. v1 (Go), now removed
+## 12. v1 provenance
 
-The Go v1 source (`apps/api/cmd/`, `apps/api/internal/`, `apps/api/api/`, `go.mod`,
-`go.sum`, `Makefile`) was removed in T-082, on the assumption that the image
-`localhost/majadu-api:v1-final` was kept as the rollback path. That tag was
-deleted from the host on 2026-11-21 and no archive was made, so neither the
-image nor the source is available any more (ADR-024); the only rollback left is
-the `:prev` rotation between v2 deploys. The frozen v1 contract lives in
-`testdata/parity/v1/` (cases, `cases.tsv`, and `routes.txt`) and needs no Go
-source.
-
-Module docstrings that mention `*.go` are provenance notes ("ported from"),
-not files still in the tree. `ops/` already uses the v2 env (`MAJADU_PG_DSN` and
-friends in §3); the `/majadu` prefix was kept after cutover, so it is not a
-v1 leftover.
+The tree has no Go source (`git ls-files '*.go'` is empty). Module docstrings and
+comments cite v1 paths such as `store/swap.go:36-70` as provenance only. The frozen
+v1 contract is `testdata/parity/v1/` (`cases.tsv`, `routes.txt`, and the captured
+responses) and needs no Go source to replay.
 
 ## 13. Testing & gates
 
-| Gate | Contents | Needs DB |
-|---|---|---|
-| `./task check` | `nim check`, unit tests, archcheck | no |
-| `./task test` | unit + integration (`INTEGRATION=1`) | yes (`MAJADU_PG_DSN`) |
-| `./task verify <module\|api>` | test one module | when integration is present |
-| `./task contract-check` | fingerprint + generated output + access-table keys | no |
-| `./task coverage` | lines per module, ratchet baseline | yes (integration) |
-| `./task parity verify` | frozen v1 corpus + v2 | no / v2: yes |
-| `pnpm check:web` | TypeScript, ESLint, Tailwind, Vitest | no |
-| `./task e2e` | Playwright: a11y, visual, compatibility | yes (DB `bm2_e2e`) |
-
-CI runs the jobs `api-check` (which also lints both parity corpora), `api-test`
-(Postgres 18.6 service), `web`, `e2e`, `image`, then `gate`, which requires every
-job to succeed
-(`.github/workflows/ci.yml`). The instrumented coverage graph was removed on
+The gate table is in [current-status §5](current-status.md#5-gates) and the CI job
+list is in [§6](current-status.md#6-ci). `task.d/README.md` lists every `./task`
+target and whether it needs a database. The instrumented coverage graph was removed on
 2026-11-20: no other repository carries one, and the per-file floor is the debt
 check `./task check` runs on every push. E2E uses two real devices: `iphone-17`
 (WebKit, 402×874, DPR 3) and `poco-f5` (Chromium, 393×873, DPR 2.75)

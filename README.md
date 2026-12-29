@@ -55,7 +55,7 @@ Majadu follows clean architecture with strict boundary enforcement.
 | API | Nim (qummy) | 2.4 |
 | Web and scoreboard | React + TypeScript | React 19, Vite, Tailwind 4 |
 | Database | PostgreSQL | 18 |
-| Migrations | SQL | 56, append-only |
+| Migrations | SQL | append-only (count in [current-status §2](docs/handbook/current-status.md#2-contract--database)) |
 
 ## Repository layout
 
@@ -68,7 +68,7 @@ modules/                   Domain logic: account, community, player, session,
 shared/platform-lib/       Core primitives: db, clock, log, metrics, uuidv7
 packages/contracts/openapi/  OpenAPI definitions (core.yaml + community.yaml)
 packages/web-client/       Generated TypeScript API client
-db/                        68 append-only migrations, seeds, platform config
+db/                        append-only migrations, seeds, platform config
 ops/                       Podman quadlet, Caddy, backup, restore
 tools/                     dbtools, contract-gen, archcheck, parity, release
 e2e/                       Playwright suites (a11y, visual, multi-browser)
@@ -114,28 +114,21 @@ The API reads `MAJADU_*` variables: `MAJADU_ENV`, `MAJADU_PORT`, `MAJADU_PG_DSN`
 `MAJADU_METRICS_PORT`, the DB timeouts, `MAJADU_TRUSTED_PROXIES`, `PUBLIC_BASE_URL`,
 `CORS_ALLOWED_ORIGINS`, the `SHARE_CODE_KEYS` map plus `SHARE_CODE_ACTIVE_KEY_ID`, and the
 `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` trio. The complete list with defaults is
-in [`ops/env/prod.env.example`](ops/env/prod.env.example) and the RC variant beside it; the web client
-takes one variable, `VITE_API_BASE` ([`apps/web/.env.local.example`](apps/web/.env.local.example)).
+in [`ops/env/prod.env.example`](ops/env/prod.env.example); the web client takes
+`VITE_API_BASE` ([`apps/web/.env.local.example`](apps/web/.env.local.example)) and,
+optionally, `VITE_WS_BASE` to override the socket host.
 
 Every value in those files marked `CHANGE_ME` is a secret and belongs only in the deployment
 environment. Nothing in this repository carries a real credential.
 
 ## Quality gates
 
-All validation runs through the single `./task` dispatcher.
-
-| Command | Guards |
-|---|---|
-| `./task check` | `nim check`, architectural boundary check (`archcheck`), and the database-free unit suites |
-| `./task test` | integration tests against isolated PostgreSQL databases (`--timing`, `WORKERS=N` to shard) |
-| `./task ci` | composite gate: linting, contract parity, builds and integration tests |
-| `./task coverage` | per-module line coverage, ratcheted against the committed baseline JSON |
-| `./task docs-check` | documentation counts (68 migrations, 76 operations), link and path integrity, release order, pinned tool versions, design-system review age |
-| `./task parity v2 verify` | golden contract replay: 144 fixtures against the frozen and live corpora |
-| `./task e2e` | multi-browser end-to-end (iPhone 17 WebKit, POCO F5 Chromium, desktop, WebSocket) |
-| `pnpm check:web` | TypeScript, ESLint, Tailwind token validation, Vitest coverage |
-
-CI runs the same targets; `docs-check` is part of the CI chain, so a stale count fails the build.
+All validation runs through the single `./task` dispatcher. Start with `./task check`
+(no database) and `./task test` (needs `MAJADU_PG_DSN`; `WORKERS=N` shards it).
+`./task ci` is the composite gate. The gates, what each one guards and what CI runs
+are listed once, in [current-status §5](docs/handbook/current-status.md#5-gates) and
+[§6](docs/handbook/current-status.md#6-ci). `docs-check` is part of `./task ci`, so a
+stale count fails the build.
 
 ## Deployment
 
@@ -145,18 +138,18 @@ CI runs the same targets; `docs-check` is part of the CI chain, so a stale count
   before the `:local` container is swapped.
 - Rollback: the previous image is kept as `:prev`, so a failed smoke check falls back instantly.
 
-A release follows `./task release`, then a signed tag, then the tag pushed before `main`: the tag
-builds and signs the image, `main` triggers the deploy webhook that polls for it. The full runbook,
-including the order and why it matters, is [`docs/ops/release.md`](docs/ops/release.md).
+Releases are cut with `./task release` and an SSH-signed tag. The full runbook, including the
+order of the tag and `main` pushes and why it matters, is [`docs/ops/release.md`](docs/ops/release.md).
 
 ## Documentation
 
 [`docs/README.md`](docs/README.md) is the index. The documents a reader lands on first:
 
+- [`docs/README.md`](docs/README.md): index of every document, with the handbook reading order.
 - [`docs/handbook/current-status.md`](docs/handbook/current-status.md): operational stack, contracts, gates, infrastructure.
 - [`docs/handbook/architecture.md`](docs/handbook/architecture.md): layers, execution pipeline, module boundaries.
 - [`docs/handbook/data-model.md`](docs/handbook/data-model.md): schemas, multi-tenancy, platform config registry.
-- [`docs/handbook/features-and-routes.md`](docs/handbook/features-and-routes.md): frontend routes and the 76 API operations.
+- [`docs/handbook/features-and-routes.md`](docs/handbook/features-and-routes.md): frontend routes and the API operations.
 - [`docs/ops/operations.md`](docs/ops/operations.md): production operations, log rotation, access, incident SOPs.
 - [`docs/ops/release.md`](docs/ops/release.md): release runbook, gate criteria, rollback.
 - [`docs/decisions.md`](docs/decisions.md): architecture decision records.

@@ -24,11 +24,7 @@ Out of scope: tournaments and custom presets by admins.
 12. Standings
 13. Achievement, share, export
 14. UI: wizard, set editor, compact display
-15. Work phases & acceptance criteria
-16. Test plan
-17. Risks, rollback, and deferred items
-18. List of files touched
-19. Open questions
+15. Still open (not built)
 
 ---
 
@@ -62,9 +58,6 @@ Old sessions still read as one set, but their points are recomputed with
 target 30 (the format that was actually played), so the board moves once at
 release. For BO3, the margin is normalized per set so that one BO3 match is not
 automatically worth three times one game.
-
-Estimate: P0 1–2 days, P1 1 day, P2 1–2 days, P3 ½ day. Total 4–6 effective
-working days, not counting design review.
 
 ---
 
@@ -531,21 +524,23 @@ changing readers.
 
 `session.games.score_a/score_b`:
 
-- **no longer written** after P0 (including `setScore`, `setPlayed`, `swap`);
+- **not given values by the scoring paths**: `setScore`, `setPlayed` and `swap` write
+  `session.game_sets`, and the reset and swap paths only set these columns to `null`
+  (`modules/session/schedule.nim:144`, `modules/session/swap.nim:255`);
 - still exist as the backfill source and the rollback path;
 - read only by the migration, not at runtime.
 
 `games_not_tied` stays and is safe: the columns are `null` for all new rows,
 and the constraint only applies when both are filled.
 
-The drop is planned in a follow-up migration (P4, after one release):
+The drop is planned in a follow-up migration, after one release:
 `alter table session.games drop constraint games_not_tied, drop column score_a, drop column score_b;`
 It is not done in 0029 so that rollback is still possible before any BO3 session exists.
 
 ### 6.4 Old writers that must change too
 
 The only other place that writes scores directly to `session.games` is the
-v1 importer (`tools/import/main.nim:486-502`). After P0, the importer must:
+v1 importer (`tools/import/main.nim:486-502`). The importer must:
 
 1. keep writing the session without `scoring_preset`/`scoring_rules` (the migration default =
    `legacy_v1`, `pointsToWin` 30, the format v1 actually played);
@@ -757,8 +752,8 @@ the server still revalidates and returns error codes.
 
 The reason for copying instead of calling the server per set: an operator types three sets
 in a row; a round-trip per set makes input feel broken on a slow network.
-Client tests must use the same truth table as the Nim engine (see
-§16) so the two implementations do not drift.
+Client tests must use the same truth table as the Nim engine so the two
+implementations do not drift.
 
 ---
 
@@ -1038,10 +1033,10 @@ The `testdata/parity/v2` corpus contains 34 session-related cases. Those whose b
 - `create_session`, `patch_session*`, `lock_session*` **do not** change because
   `scoring` is not added to the write responses.
 
-Plan: re-record the detail/share/game cases after P0, and re-record the
-rating/board cases because the target changes 21 → 30 (§11.A). The `v1` golden corpus
-cases must still pass; only this repo's v2 corpus changes. Record with the
-commands in `task.d/parity*.sh`; do not edit the JSON by hand.
+The v2 corpus is re-recorded when a case changes, and the rating/board cases change
+with the target 21 → 30 (§11.A). The `v1` golden corpus cases must still pass; only
+this repo's v2 corpus changes. Record with the commands in `task.d/parity.sh`; do
+not edit the JSON by hand.
 
 ---
 
@@ -1100,7 +1095,7 @@ Consequences that must be understood:
   shrink; only its distribution changes.
 - Stored daily snapshots (`rating.snapshots`) still contain the old numbers.
   `prevRank`/`rankDelta` may show movement once at release. Existing `rank_streak`
-  badges are **not** recomputed (see §17).
+  badges are **not** recomputed (see section 15).
 - There is no point migration: `rating.events` does not store points, so it is enough to
   deploy and the board immediately uses the new target.
 
@@ -1599,425 +1594,24 @@ Add i18n strings in `apps/web/src/i18n/en.ts`:
 
 ---
 
-## 15. Work phases & acceptance criteria
+## 15. Still open (not built)
 
-### P0: config, schema, engine, readers (1–2 days)
+Nothing here blocks the rules above. These items are deliberately not built:
 
-Contents:
-
-1. Registry + seed + migration `0029_scoring_presets.sql`.
-2. `modules/session/scoring.nim` + unit tests for the truth table.
-3. Backfill sets from the old scores.
-4. View `session.game_results`.
-5. Move **all** readers to the view: standings, projection, ingest, read,
-   achievement.
-6. Session/share detail returns `sets`, `setsWonA/B`, `winner`, `scoring`.
-7. `POST /sessions` accepts `scoringPreset` and stores the snapshot
-   (`legacy_v1` for old data, the preset for new sessions).
-8. `PATCH` score still accepts `scoreA/scoreB` (single-set) so the old UI
-   keeps working; underneath, `setScore` writes one `game_sets` row
-   (not `score_a/score_b`), so the view is already the only
-   source of truth from P0 on.
-9. `GET /c/{slug}/config` returns the read-only `scoringPresets`.
-10. The v1 importer also writes `game_sets` for old scores (§6.4).
-
-Acceptance criteria:
-
-- `./task check`, `./task verify session|rating|achievement|api` pass.
-- `./task parity v1 verify` does not change.
-- The board change follows §11.A: old numbers are recomputed with target 30;
-  the total per match stays 250, no points are lost.
-- Old daily snapshots are not rewritten; `prevRank`/`rankDelta` may
-  show movement once at deploy (documented in §17).
-- After deploy, run `./task ranksnapshot` so that day's snapshot row
-  uses the new numbers (upsert per date, so it is safe to repeat).
-- Parity detail/share/game cases are re-recorded; the diff is only the new fields.
-- The config case is re-recorded because of `scoringPresets`; there are no new operations.
-
-Note: P0 deliberately does not yet accept `sets` from the client. If there is a bug in the view,
-the old UI can still write a single score and no new data is corrupted.
-
-### P1: multi-set write path (1 day)
-
-Contents:
-
-1. `setSets` replaces `setScore` (the old name is kept as a wrapper).
-2. `sets[]` body, engine validation, `SETS_REQUIRED`, `INVALID_SET_SEQUENCE`.
-3. `{"sets": []}` to delete.
-4. `setPlayed` + `MATCH_HAS_SETS`.
-5. `PATCH /sessions/{id}` accepts `scoringPreset` + the `PRESET_LOCKED` guard.
-6. Swap moves sets.
-7. Contract updated + regen.
-
-Acceptance criteria:
-
-- Integration test: write 2 partial sets → not counted; the third set →
-  `played`, standings/rating change.
-- The preset cannot be changed once a set exists; after clearing it can.
-- Swapping a BO3 keeps the sets.
-- No path still writes `session.games.score_a/score_b`.
-
-### P2: UI (1–2 days)
-
-Contents:
-
-1. Format card in the wizard.
-2. Set editor + client validation.
-3. Compact display + player detail.
-4. Share page + export.
-5. i18n.
-
-Acceptance criteria:
-
-- E2E: create a Classic 21 session, fill three matches, check standings and share.
-- MAJADU 30 sessions do not change appearance (visual regression).
-- Keyboard-only can fill all sets; errors are read by the screen reader.
-- No layout shift in the 1080×1350 card.
-
-### P3: community default + documentation (½ day)
-
-Contents:
-
-1. `select` in Settings.
-2. Config route validation.
-3. Handbook: data model, config, score flow.
-4. `docs/decisions.md` ADR entry.
-
-Acceptance criteria:
-
-- Change the community default → the wizard opens with that choice.
-- Override to a non-existent id → `400 INVALID_CONFIG`.
-- The documentation explains the retroactive change to target 30 and the reason for
-  per-session snapshots.
-
-### P4: cleanup (next release, not now)
-
-1. Drop `session.games.score_a/score_b` + `games_not_tied`.
-2. Remove `rating.score_target` once the fallback is no longer needed.
-3. Remove the `setScore` wrapper if there are no callers.
-
-Do not do this together with P0–P2: rollback needs the old columns.
-
-### 15.1 Implementation status (6 Nov 2026)
-
-Already done in the working tree, not yet committed:
-
-- P0: registry + seed + migration `0029`, engine `modules/session/scoring.nim`
-  (+ unit tests), set backfill, view `session.game_results`, all readers
-  moved to the view, detail/game/share return `sets`/`setsWonA/B`/
-  `winner`/`scoring`, `POST /sessions` accepts `scoringPreset`, config
-  returns `scoringPresets`, the importer writes `game_sets`.
-- P1: `setSets`, `sets[]` body, `SETS_REQUIRED`, `INVALID_SET_SEQUENCE`,
-  `MATCH_HAS_SETS`, `PRESET_LOCKED`, swap moves sets, `setPlayed`/`skip`
-  clear the sets, no writer of `score_a/score_b` remains other than null.
-- P2: format card in setup, set editor with client validation, compact `2–1`
-  display + set details, player detail, public share page, standings using
-  sets. Instagram export also uses the per-set winner.
-- P3 (server side + Settings): default preset validation in the config route, the
-  default choice in `SettingsPage`.
-
-Verified: `./task check`, `./task verify session`, `./task verify rating`,
-`./task verify achievement`, `./task verify api`, `./task parity v2 verify`,
-`pnpm check:types`, `pnpm test` (103 tests). Could not be run in this
-environment: VPS/Podman deploy evidence, the Linux visual baseline, and the full browser
-E2E (the dev server is run by the owner). `pnpm check:tailwind` fails because of two old
-arbitrary classes in `ShareLinkPanel.tsx`/`AdminSessionsPage.tsx`, not from
-this change.
-
----
-
-## 16. Test plan
-
-### 16.1 Unit: `modules/session/tests/scoring_test.nim`
-
-- Truth table §7.2 for the three presets + legacy.
-- `validateSets`: 0 sets, 1 set, 2 sets, 3 sets, 4 sets on BO3.
-- A set after the match is finished → `seSetAfterEnd`.
-- `setsWon`, `matchComplete`, `winnerSide` for 2–0, 2–1, 1–2, 1–1.
-- `ratingMargin`: single set = margin/target; BO3 = average; legacy uses
-  target 30.
-- `parsePresets`: duplicate ids, `maxPoints` ≤ `pointsToWin`, `deuceAt` out of
-  range, `legacy_v1` rejected.
-- `parseSnapshotNode`: `pointsToWin` is required and > 0.
-- Config: `rating.score_target` reads 30, `session.default_scoring_preset`
-  points to an existing preset.
-
-### 16.2 Integration: sessions
-
-- Partial `sets` are saved, status `scheduled`.
-- The third set finishes the match → `played`.
-- A fourth set after 2–1 is rejected.
-- `scoreA/scoreB` on a BO3 session → `SETS_REQUIRED`.
-- `scoreA/scoreB` on a MAJADU 30 session → one set, old behaviour.
-- Two concurrent writers → the second gets `409` stale.
-- After lock → all writes `409` locked.
-- `{"sets": []}` deletes the sets and reopens the preset.
-- `{"played": true}` on a match with sets → `MATCH_HAS_SETS`.
-- Swap moves sets; deleting a session deletes the sets.
-
-### 16.3 Integration: rating & achievement
-
-- Old session: the entry uses target 30 (golden number §11.A), not 21.
-- New MAJADU 30 session: 30–28 → 133.33 before the multiplier.
-- Classic 21 session: 21–19, 21–19 → 136.90.
-- A partial match does not add an entry.
-- One BO3 match adds 1 game/1 win in `player_state`.
-- `games:10` is reached at match 10, not set 10.
-- Rebuild is idempotent.
-- v1 importer: the number of `game_sets` = the number of scored games; imported sessions
-  use `legacy_v1` and are rated with target 30.
-
-### 16.4 Parity
-
-- Re-record the `get_session*`, `get_game*`, `get_shared*` cases and config
-  (`scoringPresets`).
-- Make sure the `create_session`, `patch_session*`, `lock_session*` cases **do not**
-  change (because `scoring` is not in the write responses).
-- Re-record the rating/board cases for old data, because the target changes 21 → 30
-  (compare with the golden numbers in §11.A).
-- `./task parity v1 verify` still passes.
-
-### 16.5 E2E
-
-- Wizard: choose Classic 21 → the session is created with that format.
-- Fill 3 sets, see `2–1` and the details.
-- Standings tab: the winner follows the sets, not the total points.
-- Share page: format + set details appear.
-- Export: the Instagram card contains the set details and does not overflow.
-- MAJADU 30: the old flow stays a single input.
-
-### 16.6 Manual checklist
-
-- [ ] An old session can be opened, unlocked, old scores shown.
-- [ ] Changing the preset of an empty session succeeds.
-- [ ] Changing the preset of a session with sets is rejected with a clear message.
-- [ ] Clear the sets, then change the preset, succeeds.
-- [ ] A BO3 session share link opens in a private window.
-- [ ] Keyboard-only fills 3 sets.
-- [ ] 360 px screen: no input is cut off.
-
----
-
-## 17. Risks, rollback, and deferred items
-
-### 17.1 Risks
-
-| Risk | Impact | Mitigation |
-|---|---|---|
-| A reader is missed and still reads `score_a` | BO3 not counted / wrong winner | Reader list in §3 + grep `score_a` in all modules; integration test per reader |
-| Parity changes unintentionally | Silent regression | P0 separates new fields from old numbers; the board is tested with the golden numbers in §11.A |
-| The board moves at release | Questions like "why did my points drop" | Documentation §10–11 + announcement before deploy; the total per match does not change |
-| Old snapshots vs new board | `prevRank`/`rankDelta` move once; `rank_streak` out of sync | Leave historical snapshots; note it in the release. Snapshot rebuild = a separate tool (§19) |
-| A bad config makes the process fail to start | API down | Validation at load, seed + migration tested on an empty DB and an old DB |
-| Swap loses sets | Data loss | BO3 swap test; single transaction |
-| Regenerating the schedule overwrites players while the sets remain | Sets attached to new players | `putSchedule` does not touch sets (same as old scores); the UI warns when a match has sets; an integration test ensures sets are not lost silently |
-| The UI allows a fourth set | Repeated server errors | Client validation + the add-set button disabled |
-| A preset is deleted while draft sessions exist | Create/patch fails | An `INVALID_PRESET` message telling the user to choose again; old session snapshots are safe |
-| `changeEndsAt` is mistaken for a rule | Operator confusion | Label "change-ends hint", it does not block input |
-
-### 17.2 Rollback
-
-- **Before any BO3 session**: revert the code + leave migration 0029 (additive). The old UI
-  writes `score_a/score_b` as usual; the view and `game_sets` are unused.
-  Old session data stays intact.
-- **After a BO3 session exists**: rolling back the code would lose the BO3 scores (they exist only
-  in `game_sets`). Do not roll back; do a forward-fix. This is the same as the
-  policy for other destructive migrations in the repo.
-- Down SQL 0029 (only for environments without BO3 data):
-
-```sql
-drop view session.game_results;
-drop table session.game_sets;
-alter table session.games drop constraint games_identity_unique;
-alter table session.sessions
-  drop column scoring_rules,
-  drop column scoring_preset;
-```
-
-### 17.3 Deferred
-
-- Tournaments (format, points, bracket).
-- Custom presets through the admin UI.
-- Set display on the community ranking page.
-- Per-set statistics (for example "tightest set").
+- Tournaments (format, points, bracket). If they join later, they need their own
+  `phase → rules` mapping, not session presets.
+- Custom presets through the admin UI. A fourth preset needs only a change to
+  `session.scoring_presets`, with no release, because the UI reads the config.
+- Set display on the community ranking page, and a "BO3 21" chip in
+  `SessionListPage`. The chip would change the `GET /sessions` response (parity), so
+  it waits for a real need.
+- Per-set statistics (for example "tightest set"). They can be derived from the
+  view without a new migration if requested.
 - Formats other than best-of-3 (for example best-of-5): the engine already supports
   `gamesToWin` 1..5, the UI does not.
-- Removal of `rating.score_target` and the old score columns (P4).
-
----
-
-## 18. List of files touched
-
-### Backend
-
-| File | Change |
-|---|---|
-| `modules/platform/config/registry.nim` | 2 new keys + validation |
-| `db/seeds/platform_config.sql` | 2 seed rows |
-| `db/migrations/0029_scoring_presets.sql` | schema + backfill + view |
-| `modules/session/scoring.nim` | **new**: pure engine |
-| `modules/session/tests/scoring_test.nim` | **new** |
-| `modules/session/schedule.nim` | `setSets`, `setPlayed`, guards |
-| `modules/session/write.nim` | `scoringPreset` in patch + node |
-| `modules/session/standings.nim` | view |
-| `modules/session/swap.nim` | move sets |
-| `modules/session/tests/integration/*` | new tests |
-| `modules/rating/projection.nim` | view + `points_to_win` |
-| `modules/rating/infrastructure/ingest.nim` | view |
-| `modules/rating/read.nim` | history & opponents/partners |
-| `modules/achievement/infrastructure/backfill.nim` | view |
-| `apps/api/src/app.nim` | create, patch, score, detail, share |
-| `apps/api/src/config_routes.nim` | default preset validation + `scoringPresets` |
-| `tools/import/main.nim` | write `game_sets` when importing scores |
-| `packages/contracts/openapi/core.yaml` | session/game/share descriptions |
-| `packages/contracts/openapi/community.yaml` | config + settings descriptions |
-| `packages/contracts/openapi/api.yaml` | regen output |
-| `packages/contracts/openapi/CONTRACT.sha256` | regen output |
-
-### Frontend
-
-| File | Change |
-|---|---|
-| `apps/web/src/legacy/pages/SetupPage.tsx` | format card |
-| `apps/web/src/legacy/components/summary/useScoreDraft.ts` | per-set draft |
-| `apps/web/src/legacy/components/summary/ScheduleGrid.tsx` | set panel |
-| `apps/web/src/legacy/components/summary/SlotGameCard.tsx` | compact display |
-| `apps/web/src/legacy/components/summary/PlayerMatchDetailSheet.tsx` | set details |
-| `apps/web/src/legacy/store/scheduleSlice.ts` | score actions |
-| `apps/web/src/legacy/utils/scoreValidation.ts` | preset rules |
-| `apps/web/src/legacy/utils/sessionSnapshot.ts` | optimistic update |
-| `apps/web/src/legacy/utils/standings.ts` | set-aware |
-| `apps/web/src/legacy/queries/sessions.ts` | types & payload |
-| `apps/web/src/legacy/queries/endpoints.ts` | `sets` body |
-| `apps/web/src/legacy/pages/InstagramPostPage.tsx` | set details |
-| `apps/web/src/legacy/utils/canvasPost.ts` | winner from `winner`, not the score |
-| `apps/web/src/legacy/components/SummaryModal.tsx` | pass the set data through |
-| `apps/web/src/community/api.ts` | send `scoringPresets` |
-| `apps/web/src/community/useCommunityConfig.ts` | expose the preset list |
-| `apps/web/src/pages/SettingsPage.tsx` | default select |
-| `apps/web/src/i18n/en.ts` | new strings |
-
-### Documentation
-
-| File | Change |
-|---|---|
-| `docs/handbook/data-model.md` | new table, view, config |
-| `docs/handbook/current-status.md` | migration/key counts |
-| `docs/decisions.md` | scoring format ADR |
-| `docs/handbook/scoring-presets.md` | this document |
-
----
-
-## 19. Open questions
-
-Nothing is blocking P0. What is still open and can be answered later:
-
-1. **Historical snapshots.** The board is recomputed with target 30, but the old
-   `rating.snapshots` still contain the numbers from 21. Proposal: leave them (the
-   `rank_streak` badge does not change, `prevRank` only moves once). If the owner
-   wants snapshot history recomputed too, that is a separate tool that replays
-   the dates; not included yet.
-2. **Format label in the session list.** Showing a "BO3 21" chip in
-   `SessionListPage` would change the `GET /sessions` response (parity). Deferred
-   until there is a real need.
-3. **A fourth preset.** Adding a format = changing `session.scoring_presets`
-   only, with no release. The UI shows it automatically because it reads the config.
-4. **Tournaments.** If they join later, they need their own `phase → rules` mapping,
-   not session presets.
-5. **Per-set statistics.** No need yet; they can be derived from the view without
-   a new migration if requested.
-
----
-
-## Appendix A: full snapshot example
-
-New MAJADU 30 session:
-
-```json
-{
-  "scoring_preset": "majadu30",
-  "scoring_rules": {
-    "id": "majadu30",
-    "label": "MAJADU 30",
-    "mode": "preset",
-    "gamesToWin": 1,
-    "pointsToWin": 30,
-    "winBy": 1,
-    "deuceAt": null,
-    "maxPoints": 30,
-    "changeEndsAt": 15
-  }
-}
-```
-
-New Classic 21 session:
-
-```json
-{
-  "scoring_preset": "classic21",
-  "scoring_rules": {
-    "id": "classic21",
-    "label": "Classic BO3 21",
-    "mode": "preset",
-    "gamesToWin": 2,
-    "pointsToWin": 21,
-    "winBy": 2,
-    "deuceAt": 20,
-    "maxPoints": 30,
-    "changeEndsAt": 11
-  }
-}
-```
-
-## Appendix B: example reader queries after the migration
-
-Board (session projection):
-
-```sql
-select e.source_id::text as source_id, e.local_date::text as local_date,
-       r.round_no, r.court_no, r.winner, r.points_a, r.points_b,
-       coalesce((s.scoring_rules->>'pointsToWin')::int, $4)::int as target
-from rating.events e
-join session.game_results r
-  on r.community_id = e.community_id and r.session_id = e.source_id
-join session.sessions s
-  on s.community_id = e.community_id and s.id = e.source_id
-where e.community_id = $1::uuid and e.event_type = 'session'
-  and e.local_date >= $2::date - ($3::int * 7)
-  and e.local_date <= $2::date
-  and s.approved_at is not null
-  and r.status = 'played' and r.winner <> ''
-order by e.local_date, r.round_no, r.court_no;
-```
-
-Achievement:
-
-```sql
-select r.session_id::text as session_id,
-       r.round_no, r.court_no, r.winner,
-       coalesce(g.side_a1::text, '') as a1, ...
-from session.game_results r
-join session.games g
-  on g.community_id = r.community_id and g.session_id = r.session_id
- and g.round_no = r.round_no and g.court_no = r.court_no
-join session.sessions s
-  on s.community_id = r.community_id and s.id = r.session_id
-where r.community_id = $1::uuid
-  and r.status = 'played' and r.winner <> ''
-  and s.approved_at is not null
-  and s.status in ('locked', 'published', 'completed', 'archived');
-```
-
-## Appendix C: key numbers summary
-
-| Item | Before | After |
-|---|---|---|
-| Session rating target | 21 (all) | `pointsToWin` snapshot: 30/21/15 |
-| Points 30–28 | 136.90 | 133.33 |
-| Points 30–5 | 250.00 | 229.17 |
-| BO3 match 21–19, 21–19 | none | 136.90 |
-| BO3 match 21–19, 19–21, 21–19 | none | 128.97 |
-| Game count per BO3 match | none | 1 |
-| Board entries per session | 1 | 1 |
-| best-N | 10 | 10 |
-| Standings shape | same | same |
+- Removal of `rating.score_target` and the old score columns (section 6.3).
+- Historical snapshots: the board is recomputed with target 30, but the old
+  `rating.snapshots` still contain the numbers from 21. They are left as they are;
+  recomputing them would be a separate tool that replays the dates.
+- Existing `rank_streak` badges are not recomputed (section 13.1 and the note in
+  section 10).

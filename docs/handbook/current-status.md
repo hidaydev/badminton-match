@@ -10,7 +10,7 @@ Next entry points: [`architecture.md`](architecture.md),
 ## 1. Runtime
 
 ```text
-apps/web   React 19.2 · Vite 8 · TypeScript 6 · Tailwind 4 · React Router 7
+apps/web   React 19.3 · Vite 8 · TypeScript 6 · Tailwind 4 · React Router 7
    │        browser → same-origin /api (Vite proxy in dev, vercel.json in prod)
 apps/api   Nim 2.4.2 · qummy 0.15.0 (HTTP + WebSocket) · db connector
    │
@@ -28,7 +28,7 @@ Postgres 19.0 (production; CI and local dev still 18.6) · schema per domain
   return path is the `:prev` rotation from a normal deploy (ADR-024). The frozen
   v1 contract is in `testdata/parity/v1/`.
 - **Scoreboard** (`apps/scoreboard`) is a separate PWA for recording scores on
-  court; it shares no code with `apps/web` other than the score validation rules.
+  court; it shares `@majadu/scoreboard-ui` with `apps/web` (both depend on it as a workspace package).
 
 ## 2. Contract & database
 
@@ -99,7 +99,8 @@ communities) is still used; v2 pages that were never mounted in the router
   needed. Running two replicas without an outbox producer would leave some
   viewers without `session.changed`.
 - **The web client uses WebSocket**: `useSessionRealtime` requests a single-use ticket,
-  opens `/ws/c/{slug}/sessions/{id}`, and invalidates `['session', id]` on every
+  opens `/ws/c/{slug}/sessions/{id}`, and invalidates `communityQueryKey('session', id)`
+  (the community slug is the first key part) on every
   `session.changed`; the `full`/`revoked` frames stop reconnection. While the socket
   is not connected (or after a drop) the page keeps polling every 5 seconds, so
   realtime is an accelerator, not a requirement. In dev, Vite proxies `/ws`; in
@@ -111,28 +112,38 @@ communities) is still used; v2 pages that were never mounted in the router
 
 | Suite | Command | Note |
 |---|---|---|
-| `nim check`, archcheck, unit suites | `./task check` | no database; 76 unit suites (`./task check` prints the counts it will run) |
-| Unit + integration | `./task test` | needs `MAJADU_PG_DSN`; 148 suites (76 unit, 72 integration; 2026-11-16), each suite on its own database; `--timing` and `--shard I/N` feed the three CI shards, which took 439 s and 575 s at two shards on `3afaa78e` and plan at 350 s each from the cost table |
+| `nim check` on the API entrypoint, deadcode, proc length, archcheck, unit suites, flakeregister, coverage-debt, and the web gate (`task.d/typescript.sh`) | `./task check` | no database; prints the number of suites it runs |
+| `build`, `test --timing`, `contract-check`, `docs-check` after `check` | `./task ci` (`task.d/ci.sh`) | the composite gate; needs `MAJADU_PG_DSN` through `test` |
+| Golden CI/CD contract, shell syntax, secret scan, static checks (`task.d/gate.local.sh`) | `./task gate` | no database; the CI `preflight` job runs it |
+| Counts, release push order, `requirements.md` paths, CONTRIBUTING tool versions, design-system version and review age | `./task docs-check` | no database |
+| Unit + integration | `./task test` | needs `MAJADU_PG_DSN`; `WORKERS=N` sets one database per slot; 148 suites (76 unit, 72 integration; 2026-11-16), each suite on its own database; `--timing` and `--shard I/N` feed the four CI shards, which took 439 s and 575 s at two shards on `3afaa78e` and plan at 350 s each from the cost table |
 | One module | `./task verify <module\|api>` | integration when the DB is present |
 | Contract | `./task contract-check` | fingerprint + generated output |
 | Parity | `./task parity verify` / `./task parity v2 verify` | frozen v1 71 cases/48 routes; v2 144 cases |
 | Tournament ladder | `./task levels` | read/write `rating.levels`; no row = per-game formula |
 | Coverage | `./task coverage` | per file, module and total ratchet against `coverage-baseline-<platform>.json` (89.14% of 21,295 executable lines, Linux baseline measured 2026-11-11, integration; one fresh database per suite, gcov captured per suite, ~10 minutes). The Nim number is **line coverage only**: gcov branch counts are printed next to it but are not part of the ratchet, so it must not be read as branch coverage. The gate also prints how many files sit below the 50% per-file floor and fails when that count grows (documents with an owner and an expiry live in `docs/handbook/coverage-debt.json`). The gate's 0.1 pp tolerance is published with the number: 89.14% means a lower bound of 89.04%, and a run between them is inside the noise band, not a regression. Every file also records its branch counters; they are reported, not ratcheted |
 | Security | part of `./task test` | IDOR, escalation, CSRF, OIDC replay, rate limit, claims |
-| Web | `pnpm check:web` | TypeScript, ESLint, Tailwind guard, Vitest |
-| E2E | `./task e2e` | Playwright: a11y, visual, navigation, writes, OCC, offline, compatibility, role boundary; 170 runs across two devices and no skip, 65 of them drive a flow or the API socket (56 phone flows plus 9 API runs); snapshots per platform in `e2e/__screenshots__/{platform}/` |
+| Web | `pnpm check:web` | the `check` scripts of `apps/web` (types, ESLint, Tailwind guard, touch targets, doc paths, Vitest) and `apps/scoreboard` |
+| E2E | `./task e2e` | Playwright: a11y, visual, navigation, writes, OCC, offline, compatibility, role boundary; `pnpm exec playwright test --list` (counted 2026-12-30) lists 235 tests: 92 on iPhone 17, 92 on POCO F5, 42 on desktop and 9 in the `api` project (the earlier 170-run figure is not reproduced by that count); snapshots per platform in `e2e/__screenshots__/{platform}/` |
+
+There are two per-file coverage floors, and each number names its gate. `./task coverage`
+(`task.d/coverage.sh`, `PER_FILE_FLOOR=50`) counts the files under 50% per file and fails
+when that count grows. `./task check` runs `task.d/coverage-debt.sh`, which fails on any
+file under 80% that has no entry in `docs/handbook/coverage-debt.json`; each entry has an
+owner and an expiry.
 
 E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
 **POCO F5** (Chromium, 393×873, DPR 2.75), `maxDiffPixels: 0`.
 
 ## 6. CI
 
-- `.github/workflows/ci.yml`: 9 jobs defined, 8 of them run on a push:
-  `api-check` (which now also lints both parity corpora), `api-test` in three
-  shards (Postgres 18.6), `web`, `e2e`, `image`, `supply-chain`, then `gate`;
-  `mutation` runs on pull requests only. `gate` pages the webhook itself when
-  main goes red, so there is no separate `notify` job. No job waits on another
-  workflow (QOUVER_CICD_STANDARD §11.2, W9).
+- `.github/workflows/ci.yml`: 10 jobs defined, 9 of them run on a push. `preflight`
+  runs `./task gate` first. Then `api-check` (which also lints both parity corpora),
+  `api-test` in four shards (Postgres 18.6), `policy`, `supply-chain`, `web` and
+  `e2e` run, and `image` waits for `gate`, which collects their results. `mutation`
+  runs on pull requests only, and not for Dependabot. `gate` pages the webhook
+  itself when main goes red, so there is no separate `notify` job in `ci.yml`. No
+  job waits on another workflow (`QOUVER_CICD_STANDARD` §11.2, W9; private, not in this repository).
 - No coverage workflow: the instrumented graph was removed on 2026-11-20, since
   no other repository carries one. `./task coverage` stays for a local run and
   `./task check` keeps the per-file floor through `coverage-debt.sh`.
@@ -159,7 +170,7 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
   `preflight` job runs this file, so "green on my machine" and "green in CI" are one
   claim. `./task gate-full` adds the whole `./task ci` suite and needs a database.
 - `ops/scripts/contract-check.sh`: the static half of `QOUVER_CICD_STANDARD`
-  v2.1 §11. It fails on W9 (a job polling another workflow), W10 (a Dependabot
+  v2.1 §11 (private, not in this repository). It fails on W9 (a job polling another workflow), W10 (a Dependabot
   guard that is not limited to pull requests), W11 (the same gate command in two
   jobs) and W19 (an action not pinned to a full SHA), plus the universal contract:
   timeout, a secret scan, Dependabot coverage and the deploy invariants. It is a
@@ -204,23 +215,39 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
   with `pg_restore --list` before it is moved, file mode 600.
 - **Rehearsal**: `tools/rehearsal/` + `./task rehearsal check`; `timings.json` records
   `"status": "passed"` from the qouver1 sandbox run on 2026-11-26 (22 s total,
-  1 s restore, 15 s window, 7 s rollback, resume proof true).
+  1 s restore, 15 s window, 7 s rollback, resume proof true). The rehearsal gate
+  expires 14 days after the recorded run, so it expired on 2026-12-10 and
+  `./task rehearsal check` now fails. A new rehearsal on the host is needed before
+  the next cutover. The run used a sandbox venue with its own app dir, unit, Caddy
+  site and databases, so the Quadlet and Caddy path has the production shape. Its
+  rollback half used `localhost/majadu-api:v1-fixture`, a v1 build, because
+  `:v1-final` was removed on 2026-11-21 and no `podman save` archive exists
+  (ADR-024), so the return to the original v1 image is not proven. The forward path
+  is covered by the v2.0.0 cutover, not by this rehearsal.
 - **VPS evidence**: captured on qouver1 on 2026-11-26 — `caddy validate` valid on the
   production Caddyfile, the Quadlet generator reads 13 units, digest
-  `sha256:973126e8d7fa` pulls and matches `last-release.json`. See
-  [`../ops/cutover.md`](../ops/cutover.md) §7 for what the rehearsal did and did not prove.
+  `sha256:973126e8d7fa` pulls and matches `last-release.json`. The rehearsal's
+  scope is in section 7 above.
 
 ## 8. Remaining work
 
 The rewrite backlog is done; what remains is operations and measurement.
 
+Open items outside the backlog:
+
+| # | Item | Why |
+|---|---|---|
+| 1 | **`platform.outbox` producer** | Realtime is still in-memory, so the API must be a single instance. One VPS is enough for now; an outbox becomes necessary when replicas are added. |
+| 2 | **Raise coverage** | The ratchet only holds the line. `./task coverage` judges the Linux baseline locally, and no workflow has run it since `bf84905b`. The per-file floor is what `./task check` gates (section 5). |
+
 - **Closed on the host 2026-11-26:** the T-063 rehearsal passed in a sandbox venue
-  (22 s total, 1 s restore, 15 s window, 7 s rollback, resume proof true) and the
+  (its numbers are in section 7) and the
   T-060/061/065 evidence was captured (production `caddy validate`, Quadlet
   generator reads 13 units, digest `sha256:973126e8d7fa` pulls and matches
   `last-release.json`). T-082 needed no work: `:v1-final` was already gone and no
   archive exists (ADR-024). REL-BKP-02 is rejected by owner decision (ADR-025) —
-  no offsite copy, the same-volume risk is accepted.
+  no offsite copy, the same-volume risk is accepted. The raw VPS evidence is not in
+  this repository: `2026-11-26-vps-backlog/VPS-EVIDENCE.md` is private and not in this repository.
 - **Still waiting on the host:** REL-BOOT-01 needs one announced reboot to prove
   the Quadlet `After=qouver-postgres.service` ordering. T-108 force-push stays
   postponed by owner decision. The T-074 soak is dropped (ADR-023), so the host

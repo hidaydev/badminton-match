@@ -7,7 +7,7 @@ pointed at a sandbox app dir, unit, Caddy site, and databases.
 
 ## What it proves
 
-- The 12-step cutover sequence runs on `bm_staging` → `bm2_rehearsal`.
+- The 14-step cutover sequence (`STEPS` in `ops/scripts/cutover.sh`) runs on `bm_staging` → `bm2_rehearsal`.
 - Quadlet is really used: systemd runs the `majadu-rehearsal` unit.
 - Caddy is really used: the sandbox site on `:18081` imports
   `active.caddy`, and `/version` is answered through Caddy, not only through the
@@ -51,7 +51,7 @@ pointed at a sandbox app dir, unit, Caddy site, and databases.
    image named by `MAJADU_REHEARSAL_V1_IMAGE`. The harness refuses to guess:
    `:local` is v2 after the first real cutover, so falling back to it would
    rehearse a rollback from v2 to v2 and record a proof that means nothing.
-   If the production tag was removed early (`REL-HOST-13` deleted it on
+   If the production tag was removed early (it was deleted on
    2026-11-21), build v1 from the last Go commit and point the variable at it.
 
 ## Running
