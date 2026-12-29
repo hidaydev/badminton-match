@@ -81,46 +81,9 @@ is a separate courtside PWA.
 ## Versioning & Release SOP
 
 The repository uses SemVer 2.0 derived from Conventional Commits (`tools/release`).
-
-### Release Rules & Sequence
-1. **Source of Truth**: `VERSION` file at repository root.
-2. **Conventional Commits**: Bumps require at least one `feat` (minor) or `fix`/`perf` (patch) commit since the last tag. Commits with `!` or `BREAKING CHANGE:` trigger a major bump.
-3. **Dry Run**:
-   ```bash
-   ./task release
-   ```
-   Inspect the computed bump and rendered changelog preview without writing files.
-4. **Apply Bump**:
-   ```bash
-   ./task release --apply
-   ```
-   This automatically updates:
-   - `VERSION`
-   - `CHANGELOG.md`
-   - `.cache/release/v<version>.md` (tag message source)
-   - `testdata/parity/v2/version.json` (pinned version for parity tests)
-   - `testdata/parity/v2/MANIFEST.sha256` (pin checksum)
-5. **Commit Release**:
-   ```bash
-   git add VERSION CHANGELOG.md testdata/parity/v2/
-   git commit -m "chore(release): v<version>"
-   ```
-6. **Pre-release Branch Verification**:
-   ```bash
-   git push origin HEAD:refs/heads/release/v<version>
-   ```
-   Wait for the CI workflow to pass on that branch.
-7. **SSH-Signed Tag**:
-   ```bash
-   git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519.pub tag -s -F .cache/release/v<version>.md v<version>
-   git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag v<version>
-   ```
-8. **Push Order (CRITICAL: Push Tag First, Then Main)**:
-   ```bash
-   git push origin refs/tags/v<version>
-   git push origin HEAD:main
-   ```
-   **Why:** Pushing the tag triggers `.github/workflows/release.yml` (builds and signs image with cosign). Pushing `main` triggers the VPS deploy webhook, which immediately polls for the image and signature. Pushing main before tag causes the deploy to fail on timeout waiting for an image that isn't building yet.
+Run `./task release` (dry run) and then `./task release --apply`. The bump rule,
+the release sequence and the signed tag steps are in `docs/ops/release.md`; push
+the tag before `main`, because the deploy waits for an image that the tag builds.
 
 ## Known limits
 

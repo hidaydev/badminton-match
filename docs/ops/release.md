@@ -60,6 +60,11 @@ published before `main` is pushed.
 
 ## 2. Release sequence
 
+The bump follows Conventional Commits since the last tag (`tools/release`): a `!`
+marker or a `BREAKING CHANGE:` footer is major, `feat` is minor, and `fix` or
+`perf` is patch. A range with none of these is not a release, and VERSION must
+match the last tag.
+
 1. `./task release`: dry run. It prints the bump, the changelog section, and the
    following commands; it writes or tags nothing. Two refusals come first.
 
@@ -92,12 +97,14 @@ published before `main` is pushed.
    adding a second path around it.
 2. `./task release --apply`: writes `VERSION`, `CHANGELOG.md`,
    `.cache/release/v<version>.md` (tag message source) and moves the
-   `testdata/parity/v2/version.json` pin to the new version. The pin is part of
+   `testdata/parity/v2/version.json` pin to the new version, and rewrites its
+   digest line in `testdata/parity/v2/MANIFEST.sha256`. The pin is part of
    the same edit on purpose: `Parity: v2 verify` replays the `/version` body,
    which the API builds from `VERSION`, so a bump that leaves the pin behind
    fails the release gate. It only runs if the working tree is clean and the last
    tag matches `VERSION`.
-3. Commit `chore(release): v<version>`.
+3. Stage with `git add VERSION CHANGELOG.md testdata/parity/v2/` and commit
+   `chore(release): v<version>`.
 4. **Push the commit to a release branch and wait for CI to go green on it**:
 
    ```sh

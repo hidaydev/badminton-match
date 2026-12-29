@@ -145,9 +145,8 @@ CI runs the same targets; `docs-check` is part of the CI chain, so a stale count
   before the `:local` container is swapped.
 - Rollback: the previous image is kept as `:prev`, so a failed smoke check falls back instantly.
 
-A release follows `./task release`, then a signed tag, then the tag pushed before `main`: the tag
-builds and signs the image, `main` triggers the deploy webhook that polls for it. The full runbook,
-including the order and why it matters, is [`docs/ops/release.md`](docs/ops/release.md).
+Releases are cut with `./task release` and an SSH-signed tag. The full runbook, including the
+order of the tag and `main` pushes and why it matters, is [`docs/ops/release.md`](docs/ops/release.md).
 
 ## Documentation
 
