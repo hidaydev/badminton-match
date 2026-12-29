@@ -62,11 +62,11 @@ if (transitionAll) {
   fail('transition-all found (animate the property, not all of them):', transitionAll)
 }
 
-// The disabled treatment comes from the `disabled-dim` ladder in index.css, so
+// The disabled treatment comes from the `disabled-dim` ladder in tokens.css, so
 // the number lives in one place (DS-03).
 const disabledOpacity = search('disabled:opacity-')
 if (disabledOpacity) {
-  fail('inline disabled opacity found (use disabled-dim in index.css):', disabledOpacity)
+  fail('inline disabled opacity found (use disabled-dim from tokens.css):', disabledOpacity)
 }
 
 const families = search(familyPattern)
