@@ -33,7 +33,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NIM_VERSION: "2.4.2"
+  NIM_VERSION: "2.4.4"
 
 jobs:
   # The tag gate. It reads the checkout and the API, so it finishes in seconds

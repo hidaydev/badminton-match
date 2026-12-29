@@ -1,10 +1,10 @@
 # deps.lock — pinned toolchain, Nim packages, and gate tools.
 # Format: docs/handbook/deps-format.md. Verify with ./task deps-check.
 # tree = sha256 over the sorted entry lines below (comments excluded).
-tree ca7a284fdade2d5c5228dd3ea15cbfba05edc658d238edd6f5c1b664a8576bd7
+tree c71718e67502602ca4cf0a1875d31d364bc398291a39a9d894641997d15971d7
 
 # Nim toolchain
-nim 2.4.2 toolchain:nim -
+nim 2.4.4 toolchain:nim -
 
 # Container base images (manifest-list digests pinned in apps/api/Dockerfile).
 # The fourth field must equal the digest on the matching FROM line.
