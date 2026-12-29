@@ -56,15 +56,21 @@ proc isLoopbackHttp(url: string): bool =
     parsed.password.len == 0 and parsed.hostname in ["127.0.0.1", "::1"]
 
 proc loadOidcConfig*(): OidcConfig =
-  result.authorizeUrl = getEnv("OIDC_AUTHORIZE_URL", "https://accounts.google.com/o/oauth2/v2/auth")
-  result.tokenUrl = getEnv("OIDC_TOKEN_URL", "https://oauth2.googleapis.com/token")
-  result.jwksUrl = getEnv("OIDC_JWKS_URL", "https://www.googleapis.com/oauth2/v3/certs")
-  result.issuer = getEnv("OIDC_ISSUER", "https://accounts.google.com")
+  # No code default for the provider urls: a deploy that lacks them refuses to
+  # start instead of silently pointing at Google (CLAUDE.md, config rule).
+  result.authorizeUrl = getEnv("OIDC_AUTHORIZE_URL")
+  result.tokenUrl = getEnv("OIDC_TOKEN_URL")
+  result.jwksUrl = getEnv("OIDC_JWKS_URL")
+  result.issuer = getEnv("OIDC_ISSUER")
   result.clientId = getEnv("OIDC_CLIENT_ID")
   result.clientSecret = getEnv("OIDC_CLIENT_SECRET")
   result.redirectUri = getEnv("OIDC_REDIRECT_URI")
   if result.clientId.len == 0 or result.redirectUri.len == 0:
     raise newException(ValueError, "OIDC_CLIENT_ID and OIDC_REDIRECT_URI are required")
+  if result.authorizeUrl.len == 0 or result.tokenUrl.len == 0 or
+      result.jwksUrl.len == 0 or result.issuer.len == 0:
+    raise newException(ValueError,
+      "OIDC_AUTHORIZE_URL, OIDC_TOKEN_URL, OIDC_JWKS_URL and OIDC_ISSUER are required")
   # An https redirect is a deployment, and the client secret and the code must
   # not reach the provider over plain http. The one exception is a literal
   # loopback address, which never leaves the host, so local stubs keep working.

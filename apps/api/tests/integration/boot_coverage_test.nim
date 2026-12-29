@@ -35,10 +35,15 @@ proc withEnv(values: openArray[(string, string)], work: proc()) =
 
 proc bootEnv(environment: string,
              work: proc()): proc() =
-  ## The environment a real boot needs beside the DSN: a client id and redirect
-  ## for `loadOidcConfig`, the share keyring and the environment.
+  ## The environment a real boot needs beside the DSN: the provider urls, a
+  ## client id and redirect for `loadOidcConfig`, the share keyring and the
+  ## environment.
   result = proc() =
     withEnv([
+      ("OIDC_AUTHORIZE_URL", "https://id.test/authorize"),
+      ("OIDC_TOKEN_URL", "https://id.test/token"),
+      ("OIDC_JWKS_URL", "https://id.test/keys"),
+      ("OIDC_ISSUER", "https://id.test"),
       ("OIDC_CLIENT_ID", "boot-coverage-client"),
       ("OIDC_REDIRECT_URI", "https://majadu.test/api/auth/callback"),
       ("SHARE_CODE_KEYS", keysJson),

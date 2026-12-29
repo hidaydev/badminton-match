@@ -16,18 +16,26 @@ repository; §6 lists what is not yet proven.
 | `OIDC_CLIENT_ID` | yes | none | `client_id` in the authorize and token request |
 | `OIDC_CLIENT_SECRET` | yes for a web client | none | `client_secret` in the token request; a Google client of type *Web application* rejects the exchange without it |
 | `OIDC_REDIRECT_URI` | yes | none | `redirect_uri` in both requests; must match exactly what is registered in Google |
-| `OIDC_AUTHORIZE_URL` | no | `https://accounts.google.com/o/oauth2/v2/auth` | consent page |
-| `OIDC_TOKEN_URL` | no | `https://oauth2.googleapis.com/token` | `code` → `id_token` exchange |
-| `OIDC_JWKS_URL` | no | `https://www.googleapis.com/oauth2/v3/certs` | `id_token` signature verification (1 hour cache) |
-| `OIDC_ISSUER` | no | `https://accounts.google.com` | `iss` check |
+| `OIDC_AUTHORIZE_URL` | yes | none | consent page |
+| `OIDC_TOKEN_URL` | yes | none | `code` → `id_token` exchange |
+| `OIDC_JWKS_URL` | yes | none | `id_token` signature verification (1 hour cache) |
+| `OIDC_ISSUER` | yes | none | `iss` check |
 
-The process refuses to start if `OIDC_CLIENT_ID` or `OIDC_REDIRECT_URI` is empty
-(`oidc.nim:31-32`), so a misconfiguration shows up as a unit that fails to
-start, not as a 500 at login.
+The four provider urls have no code default (CLAUDE.md, config rule). The Google
+values, which prod and the rehearsal template both set, are:
+`https://accounts.google.com/o/oauth2/v2/auth`,
+`https://oauth2.googleapis.com/token`,
+`https://www.googleapis.com/oauth2/v3/certs` and
+`https://accounts.google.com`.
+
+The process refuses to start if `OIDC_CLIENT_ID` or `OIDC_REDIRECT_URI` is empty,
+or if any provider url is empty (`loadOidcConfig` in
+`modules/account/infrastructure/oidc.nim`), so a misconfiguration shows up as a
+unit that fails to start, not as a 500 at login.
 
 The production values are in `/srv/qouver/apps/majadu/env/majadu-prod.env`
-(symlink to `.v1` or `.v2`, mode 600). The repo template only contains
-`CHANGE_ME`. The flow TTL is stored in the registry (`auth.flow_ttl_minutes`,
+(symlink to `.v1` or `.v2`, mode 600). The repo template holds `CHANGE_ME` for
+the secrets; the provider urls above are set there to the Google values. The flow TTL is stored in the registry (`auth.flow_ttl_minutes`,
 seed default 10, range 1–60), not in env.
 
 Build note: the https path needs a binary built with `-d:ssl`; without it the

@@ -20,9 +20,14 @@ const oidcVars = [
 
 proc withOidcEnv(clientId, redirect: string, work: proc()) =
   ## Every OIDC variable is cleared first, so a value left in the developer's
-  ## shell cannot make a default assertion pass by accident.
+  ## shell cannot satisfy an assertion by accident. The provider urls are set
+  ## to a fixed https pair; a test that needs one of them absent deletes it.
   for name in oidcVars:
     delEnv(name)
+  putEnv("OIDC_AUTHORIZE_URL", "https://id.test/authorize")
+  putEnv("OIDC_TOKEN_URL", "https://id.test/token")
+  putEnv("OIDC_JWKS_URL", "https://id.test/keys")
+  putEnv("OIDC_ISSUER", "https://id.test")
   putEnv("OIDC_CLIENT_ID", clientId)
   putEnv("OIDC_REDIRECT_URI", redirect)
   try:
@@ -53,13 +58,13 @@ suite "loadOidcConfig":
       expect ValueError:
         discard loadOidcConfig())
 
-  test "the provider urls fall back to Google and the identifiers do not":
+  test "the provider urls come from the environment and the identifiers are not defaulted":
     withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
       let config = loadOidcConfig()
-      check config.authorizeUrl == "https://accounts.google.com/o/oauth2/v2/auth"
-      check config.tokenUrl == "https://oauth2.googleapis.com/token"
-      check config.jwksUrl == "https://www.googleapis.com/oauth2/v3/certs"
-      check config.issuer == "https://accounts.google.com"
+      check config.authorizeUrl == "https://id.test/authorize"
+      check config.tokenUrl == "https://id.test/token"
+      check config.jwksUrl == "https://id.test/keys"
+      check config.issuer == "https://id.test"
       check config.clientId == "client-1"
       check config.clientSecret == ""
       check config.redirectUri == "https://majadu.test/api/auth/callback")
@@ -88,17 +93,11 @@ suite "loadOidcConfig":
         putEnv("OIDC_TOKEN_URL", lookAlike)
         check "must be https" in messageOf(proc() = discard loadOidcConfig()))
 
-  test "configured urls win over the defaults":
-    withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
-      putEnv("OIDC_AUTHORIZE_URL", "https://id.test/authorize")
-      putEnv("OIDC_TOKEN_URL", "https://id.test/token")
-      putEnv("OIDC_JWKS_URL", "https://id.test/keys")
-      putEnv("OIDC_ISSUER", "https://id.test")
-      let config = loadOidcConfig()
-      check config.authorizeUrl == "https://id.test/authorize"
-      check config.tokenUrl == "https://id.test/token"
-      check config.jwksUrl == "https://id.test/keys"
-      check config.issuer == "https://id.test")
+  test "a missing provider url refuses to start":
+    for name in ["OIDC_AUTHORIZE_URL", "OIDC_TOKEN_URL", "OIDC_JWKS_URL", "OIDC_ISSUER"]:
+      withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
+        delEnv(name)
+        check "are required" in messageOf(proc() = discard loadOidcConfig()))
 
 suite "authorizeUrl":
   test "every parameter is carried and encoded":
