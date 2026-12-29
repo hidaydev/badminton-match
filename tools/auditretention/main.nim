@@ -9,11 +9,13 @@ proc dsnArg(): string =
   ## The owner DSN is a separate variable on purpose: pointing this tool at the
   ## application DSN would either fail the privilege check or, worse, work by
   ## accident on a machine where the roles are wrong.
-  result = getEnv("MAJADU_AUDIT_DSN")
-  if result.len == 0 and paramCount() >= 2 and paramStr(1) == "--dsn":
-    result = paramStr(2)
-  if result.len == 0:
-    fail(program, "MAJADU_AUDIT_DSN is required (owner role, not bm2_app)")
+  ## The variable wins; `--dsn` is the fallback when the variable is unset.
+  if getEnv("MAJADU_AUDIT_DSN").len == 0:
+    for (flag, value) in flags(program, 1, ["--dsn"]):
+      if flag == "--dsn" and value.len > 0:
+        return value
+  dsnOrFail(program, "MAJADU_AUDIT_DSN",
+    "MAJADU_AUDIT_DSN is required (owner role, not bm2_app)")
 
 proc main() =
   let db = openDb(dsnArg(), 1)
