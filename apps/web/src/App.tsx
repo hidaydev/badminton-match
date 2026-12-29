@@ -315,20 +315,20 @@ function AuthedRoutes() {
   return (
     <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route path="/directory" element={<DirectoryPage />} />
+      <Route path="/directory" element={<ErrorBoundary routeName="directory"><DirectoryPage /></ErrorBoundary>} />
       <Route
         path="/owner/communities"
         element={
           <OwnerOnly>
-            <OwnerSetupPage />
+            <ErrorBoundary routeName="owner-communities"><OwnerSetupPage /></ErrorBoundary>
           </OwnerOnly>
         }
       />
 
       <Route path="/c/:slug" element={<LegacyShell />}>
         <Route element={<HomeLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="sessions" element={<SessionListPage />} />
+          <Route index element={<ErrorBoundary routeName="home"><HomePage /></ErrorBoundary>} />
+          <Route path="sessions" element={<ErrorBoundary routeName="sessions"><SessionListPage /></ErrorBoundary>} />
           <Route path="sessions/:id" element={<LegacySessionRedirect />} />
           <Route path="rankings" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="rankings"><RankingsPage /></ErrorBoundary></Suspense>} />
           <Route path="rankings/:playerId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="rankings-player"><RatingPlayerPage /></ErrorBoundary></Suspense>} />
@@ -349,9 +349,9 @@ function AuthedRoutes() {
           <Route path="instagram-post" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="instagram-post"><InstagramPostPage /></ErrorBoundary></Suspense>} />
 
           {/* v2-only screens: settings and player claims did not exist before. */}
-          <Route path="settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
-          <Route path="players" element={<PlayersPage />} />
-          <Route path="players/:playerId" element={<PlayerDetailPage />} />
+          <Route path="settings" element={<RequireAdmin><ErrorBoundary routeName="settings"><SettingsPage /></ErrorBoundary></RequireAdmin>} />
+          <Route path="players" element={<ErrorBoundary routeName="players"><PlayersPage /></ErrorBoundary>} />
+          <Route path="players/:playerId" element={<ErrorBoundary routeName="player-detail"><PlayerDetailPage /></ErrorBoundary>} />
           {/* The old export screen is gone; its URL now points at the post editor. */}
           <Route path="export" element={<LegacyNavigate to="/instagram-post" replace />} />
 
@@ -365,11 +365,11 @@ function AuthedRoutes() {
         </Route>
 
         <Route element={<SessionLayout />}>
-          <Route path="session/new" element={<RequireStaff><SetupPage /></RequireStaff>} />
-          <Route path="session/players" element={<RequireStaff><RequireSession><PlayersWizardPage /></RequireSession></RequireStaff>} />
-          <Route path="session/constraints" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ConstraintsPage /></Suspense></RequirePlayers></RequireStaff>} />
-          <Route path="session/generate" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><GeneratePage /></Suspense></RequirePlayers></RequireStaff>} />
-          <Route path="view" element={<SharedViewPage />} />
+          <Route path="session/new" element={<RequireStaff><ErrorBoundary routeName="session-setup"><SetupPage /></ErrorBoundary></RequireStaff>} />
+          <Route path="session/players" element={<RequireStaff><RequireSession><ErrorBoundary routeName="session-players"><PlayersWizardPage /></ErrorBoundary></RequireSession></RequireStaff>} />
+          <Route path="session/constraints" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-constraints"><ConstraintsPage /></ErrorBoundary></Suspense></RequirePlayers></RequireStaff>} />
+          <Route path="session/generate" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-generate"><GeneratePage /></ErrorBoundary></Suspense></RequirePlayers></RequireStaff>} />
+          <Route path="view" element={<ErrorBoundary routeName="session-view"><SharedViewPage /></ErrorBoundary>} />
         </Route>
 
         <Route path="s/:sessionId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="shared-session"><LegacySharedSessionPage /></ErrorBoundary></Suspense>} />
@@ -434,7 +434,7 @@ export default function App() {
               />
               <RouteChange />
               <Routes>
-                <Route path="/s/:code" element={<SharedSessionPage />} />
+                <Route path="/s/:code" element={<ErrorBoundary routeName="shared-link"><SharedSessionPage /></ErrorBoundary>} />
                 {/* Accepting is how an account gets its first membership, so
                     this route cannot sit behind the community shell. */}
                 <Route path="/invites/:token" element={<InvitePage />} />
