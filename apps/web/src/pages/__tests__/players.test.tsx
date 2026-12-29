@@ -168,6 +168,28 @@ describe('players', () => {
     })
   })
 
+  it('a host add leaves the session wizard roster stale-marked', async () => {
+    mockFetch({
+      'GET /api/auth/me': () => ({ body: sessionUser }),
+      'GET /api/communities': () => ({ body: { items: [membership('host')] } }),
+      'GET /api/c/acme/players?limit=50': () => ({ body: { items: [] } }),
+      'POST /api/c/acme/players': () => ({ status: 201, body: { ...ani, name: 'Dewi' } }),
+    })
+    // The session wizard reads this key; it must not keep a list without Dewi.
+    queryClient.setQueryData(['acme', 'players'], [])
+
+    renderAt('/c/acme/players')
+
+    fireEvent.change(await screen.findByLabelText(t('players.add.name')), {
+      target: { value: 'Dewi' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: t('players.add.submit') }))
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['acme', 'players'])?.isInvalidated).toBe(true)
+    })
+  })
+
   it('keeps the roster form closed until its summary or the empty state opens it', async () => {
     mockFetch({
       'GET /api/auth/me': () => ({ body: sessionUser }),
