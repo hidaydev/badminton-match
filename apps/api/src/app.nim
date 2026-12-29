@@ -1,4 +1,4 @@
-import std/[base64, json, locks, options, os, sets, strutils, sysrand, tables, times, uri]
+import std/[base64, json, locks, options, os, sets, strutils, tables, times, uri]
 import qummy
 import auth_middleware
 import clock
@@ -22,6 +22,7 @@ import route_access
 import security_headers
 import server
 import db/db
+import hex
 import sha256
 import share/crypto
 import share/store as shareStore
@@ -33,6 +34,7 @@ import session/schedule as sessionSchedule
 import session/scoring as sessionScoring
 import session/sides as sessionSides
 import session/swap as sessionSwap
+import token
 import tournament/store as tournamentStore
 import platform/ws_ticket as wsTicket
 import platform/idempotency
@@ -125,24 +127,6 @@ proc database(): Db =
 # instead of deriving it again. Each connection is served on a single worker
 # thread, so a threadvar cannot leak a label between requests.
 var currentRouteLabel {.threadvar.}: string
-
-proc randomHex*(count: int): string =
-  var bytes = newSeq[byte](count)
-  if not urandom(bytes):
-    raise newException(IOError, "cannot read random bytes")
-  for value in bytes:
-    result.add(toHex(value, 2).toLowerAscii)
-
-proc hexBytes*(value: string): seq[byte] =
-  if value.len mod 2 != 0:
-    raise newException(ValueError, "odd hex length")
-  result = newSeq[byte](value.len div 2)
-  for index in 0 ..< result.len:
-    result[index] = byte(parseHexInt(value[index * 2 .. index * 2 + 1]))
-
-proc bytesHex*(value: seq[byte]): string =
-  for byteValue in value:
-    result.add(toHex(byteValue, 2).toLowerAscii)
 
 proc b64url*(value: string): string =
   encode(value).replace('+', '-').replace('/', '_').strip(chars = {'='})
@@ -681,15 +665,15 @@ proc startAuth(request: Request, snapshot: Snapshot) =
   # slot is reserved once the state exists, and the callback or the expiry
   # frees it.
   let address = clientIp(request, trustedProxies())
-  let state = randomHex(32)
+  let state = newOpaqueToken()
   let stateKey = sha256Hex(state)
   let wait = application.flowBudget.admit(stateKey, address, expires, now,
     maxPendingFlowsPerAddress)
   if wait > 0:
     rateLimited(request, Decision(allowed: false, retryAfter: wait))
     return
-  let nonce = randomHex(32)
-  let verifier = randomHex(32)
+  let nonce = newOpaqueToken()
+  let verifier = newOpaqueToken()
   let challenge = b64url(sha256Raw(verifier))
   let (keyId, encrypted) = encryptWith(application.keyring, verifier, state)
   try:
