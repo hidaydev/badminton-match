@@ -32,7 +32,7 @@ supabase/.temp
 .commandcode
 /skills/
 
-# VPS setup kit (jangan di-commit — berisi kredensial & konfigurasi lokal)
+# VPS setup kit (do not commit: it holds credentials and local configuration)
 vps-setup/
 
 # Local working documents at the repo root: audits, task plans, hand-offs and

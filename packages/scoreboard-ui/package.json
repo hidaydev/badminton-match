@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "sideEffects": [
+    "./src/hooks/usePwaInstall.ts"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

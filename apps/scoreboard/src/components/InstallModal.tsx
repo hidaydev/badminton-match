@@ -1,4 +1,5 @@
 import { Overlay } from '@majadu/scoreboard-ui'
+import { SCOREBOARD_LABELS } from '../scoreboardLabels'
 
 interface InstallModalProps {
   isIos: boolean
@@ -11,14 +12,15 @@ interface InstallModalProps {
 // The shared sheet owns the scrim, the focus trap, Escape and the safe area;
 // this body only carries the install instructions.
 export default function InstallModal({ isIos, offlineReady = false, onInstall, onClose }: InstallModalProps) {
+  const labels = SCOREBOARD_LABELS.install
   return (
-    <Overlay onClose={onClose} title="Install app">
+    <Overlay onClose={onClose} title={labels.title}>
       <div className="flex flex-col items-center gap-2 pt-2 pb-5">
-        <img src="/logo-192.png" alt="MAJADU Score" className="w-16 h-16 rounded-lg object-contain" />
+        <img src="/logo-192.png" alt={labels.logoAlt} className="w-16 h-16 rounded-lg object-contain" />
         <div className="text-center">
-          <p className="text-fg font-bold text-lg leading-tight">Install MAJADU Score</p>
+          <p className="text-fg font-bold text-lg leading-tight">{labels.name}</p>
           <p className="text-fg-dim text-sm mt-0.5">
-            {isIos ? 'Add to your home screen in a few steps' : 'Get quick access right from your home screen'}
+            {isIos ? labels.iosSubtitle : labels.androidSubtitle}
           </p>
         </div>
       </div>
@@ -34,8 +36,8 @@ export default function InstallModal({ isIos, offlineReady = false, onInstall, o
               </svg>
             </div>
             <div className="flex flex-col gap-0.5 pt-0.5">
-              <span className="text-sm font-semibold text-fg">Tap the Share button</span>
-              <span className="text-xs text-fg-dim">In Safari's toolbar at the bottom</span>
+              <span className="text-sm font-semibold text-fg">{labels.shareTitle}</span>
+              <span className="text-xs text-fg-dim">{labels.shareHint}</span>
             </div>
           </li>
           <li className="flex flex-col gap-2 py-3">
@@ -46,13 +48,13 @@ export default function InstallModal({ isIos, offlineReady = false, onInstall, o
                 </svg>
               </div>
               <div className="flex flex-col gap-0.5 pt-0.5">
-                <span className="text-sm font-semibold text-fg">Tap "Add to Home Screen"</span>
-                <span className="text-xs text-fg-dim">Scroll down in the share sheet</span>
+                <span className="text-sm font-semibold text-fg">{labels.addTitle}</span>
+                <span className="text-xs text-fg-dim">{labels.addHint}</span>
               </div>
             </div>
             <img
               src="/add-to-home-screen.jpeg"
-              alt="Add to Home Screen button"
+              alt={labels.addButtonAlt}
               className="w-1/2 rounded-lg object-contain border border-border mt-2 mb-1 ml-12"
             />
           </li>
@@ -63,8 +65,8 @@ export default function InstallModal({ isIos, offlineReady = false, onInstall, o
               </svg>
             </div>
             <div className="flex flex-col gap-0.5 pt-0.5">
-              <span className="text-sm font-semibold text-fg">Tap "Add" to confirm</span>
-              <span className="text-xs text-fg-dim">The app will appear on your home screen</span>
+              <span className="text-sm font-semibold text-fg">{labels.confirmTitle}</span>
+              <span className="text-xs text-fg-dim">{labels.confirmHint}</span>
             </div>
           </li>
         </ol>
@@ -76,11 +78,11 @@ export default function InstallModal({ isIos, offlineReady = false, onInstall, o
             </svg>
           </div>
           <div className="flex flex-col gap-1 pt-0.5">
-            <span className="text-sm font-semibold text-fg">One tap to install</span>
+            <span className="text-sm font-semibold text-fg">{labels.oneTapTitle}</span>
             <span className="text-xs text-fg-dim">
               {offlineReady
-                ? 'Works offline · Fast · No app store needed'
-                : 'Fast · No app store needed'}
+                ? labels.oneTapOffline
+                : labels.oneTapOnline}
             </span>
           </div>
         </div>
@@ -95,7 +97,7 @@ export default function InstallModal({ isIos, offlineReady = false, onInstall, o
             onClick={onInstall}
             className="w-full min-h-11 py-3.5 rounded-lg bg-accent text-ground font-bold text-sm active:scale-98 transition-transform focus-ring"
           >
-            Install App
+            {labels.installAction}
           </button>
         )}
         <button
@@ -103,7 +105,7 @@ export default function InstallModal({ isIos, offlineReady = false, onInstall, o
           onClick={onClose}
           className="w-full min-h-11 py-3 rounded-lg text-fg-dim hover:text-fg font-medium text-sm active:scale-98 transition-transform focus-ring"
         >
-          {isIos ? 'Got it' : 'Not now'}
+          {isIos ? labels.gotIt : labels.notNow}
         </button>
       </div>
     </Overlay>
