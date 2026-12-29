@@ -197,3 +197,12 @@ suite "workflow contract":
     check dirExists(repoDir / "e2e" / "__screenshots__" / "linux")
     check fileExists(repoDir / "e2e" / "__screenshots__" / "linux" /
       "home-iphone-17.png")
+
+  # F-044: the tag signature is checked against the signers file on main. A copy
+  # read from the tagged tree lets whoever pushes the tag add the key that signs
+  # it, so the release step must not read the checkout's own file.
+  test "the release tag is verified against origin/main's allowed_signers":
+    let text = readFile(repoDir / ".github" / "workflows" / "release.yml")
+    check text.contains("git show origin/main:.github/allowed_signers")
+    check text.contains("signers=\"$RUNNER_TEMP/allowed_signers\"")
+    check not text.contains("signers=\"$PWD/.github/allowed_signers\"")
