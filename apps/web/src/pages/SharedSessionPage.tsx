@@ -54,7 +54,7 @@ export default function SharedSessionPage() {
     }
     scope.onCleanup(stop)
 
-    // A hidden tab costs nothing; the next focus refetches anyway.
+    // A hidden tab costs nothing; the next time it is visible or focused it refetches.
     const schedule = (delay: number) => {
       stop()
       if (!scope.live || document.hidden) return
