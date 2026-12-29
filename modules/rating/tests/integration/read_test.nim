@@ -806,3 +806,23 @@ suite "ranking read":
     for index in 1 ..< sessions.len:
       check sessions[index - 1]["date"].getStr() >=
         sessions[index]["date"].getStr()
+
+  test "an absence older than the window never moves the board":
+    ## The exclusion reads cover the window's sessions only. An absence in an
+    ## older session is not read, and the board, which counts only the window,
+    ## must not change when one is recorded.
+    let before = board(database, query())
+    let roster = @[newPlayer("Old A"), newPlayer("Old B"),
+      newPlayer("Old C"), newPlayer("Old D")]
+    addSession(120, roster)
+    let withOld = board(database, query())
+    check withOld.len == before.len
+    discard database.execUpdate(
+      """update session.participants set is_absent = true
+         where community_id = $1::uuid and player_id = $2::uuid""",
+      @[textParam(communityId), textParam(roster[0])])
+    let absentOld = board(database, query())
+    check absentOld.len == withOld.len
+    for index in 0 ..< absentOld.len:
+      check absentOld[index].playerId == withOld[index].playerId
+      check absentOld[index].points == withOld[index].points
