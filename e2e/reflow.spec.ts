@@ -19,6 +19,7 @@ const screens = [
   { name: 'community', path: () => `/c/${state().communitySlug}` },
   { name: 'sessions', path: () => `/c/${state().communitySlug}/sessions` },
   { name: 'settings', path: () => `/c/${state().communitySlug}/settings` },
+  { name: 'session wizard', path: () => `/c/${state().communitySlug}/session/new` },
 ]
 
 for (const screen of screens) {
@@ -37,3 +38,24 @@ for (const screen of screens) {
     expect(overflow, `${screen.name} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(1)
   })
 }
+
+/**
+ * F-091: an overflow check cannot see a label that `overflow: hidden` cuts off,
+ * because the document is not wider than the viewport. A clipped label has
+ * content larger than its box, which is what this measures on the step bar.
+ */
+test('session step labels are not clipped at 320 CSS pixels', async ({ page }) => {
+  await signIn(page)
+  await page.goto(`/c/${state().communitySlug}/session/new`)
+  await expect(page.locator('nav .grid-cols-4')).toBeVisible()
+
+  const labels = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('nav .grid-cols-4 > div > span')].map((label) => ({
+      text: label.textContent?.trim() ?? '',
+      clipped:
+        label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1,
+    })),
+  )
+  expect(labels).toHaveLength(4)
+  expect(labels.filter((label) => label.clipped)).toEqual([])
+})

@@ -8,7 +8,8 @@
  *      NAME is a plain string const in the same file. An expression cannot be
  *      read without a type checker, so those sites are reported as unverified
  *      rather than counted as a pass. `e2e/touch.spec.ts` is the instrument for
- *      them: it measures the rendered box at 360 and 390.
+ *      them: it measures the rendered box at 360 CSS pixels and at each phone
+ *      project's width.
  *
  *   2. Artifact: the built stylesheet decides. Before 2026-11-26 this script
  *      asserted spelling, so 111 `hit44` tokens with no CSS rule anywhere
