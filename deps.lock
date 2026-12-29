@@ -1,7 +1,7 @@
 # deps.lock — pinned toolchain, Nim packages, and gate tools.
 # Format: docs/handbook/deps-format.md. Verify with ./task deps-check.
 # tree = sha256 over the sorted entry lines below (comments excluded).
-tree 0cc5bd2b18deae8ade2e98cb615949729ec732e7e9225c745a9851880107c62f
+tree 1477dd33f3947059a57c45d23a84344641e4eaaee2c1d9738f33c81dc8cb8f65
 
 # Nim toolchain
 nim 2.4.2 toolchain:nim -
@@ -18,6 +18,9 @@ debian-base bookworm-slim docker:docker.io/library/debian:bookworm-slim sha256:7
 
 # Nim packages under ~/.nimble/pkgs2 (sha256 of installed file content)
 crunchy 0.1.11 nimble:https://github.com/guzba/crunchy@98eb6526982bb8aae8eec6e8781f4539fa19e049 897de1f35ef9fe22d56d9e28014350a5d9c5af281e998d613d8627c12a113355
+qummy 0.15.0 nimble:https://github.com/qouver/qummy@fafb08bbdc56cc76c04a16b318155772e8a29cf3 3e378def080e2a64bdcbfa77ad5ec267ce554c04a0432ff0e1945ef632246480
+# Commit pin: qummy 0.15.0 deflates through this qippy commit (pure Nim, no zippy).
+qippy 0.2.0 nimble:https://github.com/qouver/qippy@2e9110652dea36ac2f4b7e111e152e3150ef3848 66ce094e1f7c58ffd012e91493e756dfffc9958585e1a47f4fe4dcde8d185175
 mummy 0.4.8 nimble:https://github.com/guzba/mummy@77a7563e87a1045e4e407a3a68731e299fa3507e 3e3a804b8aab0986ecda0e6198125e629f440edf31246705113d6c247955bebc
 nimcrypto 0.7.3 nimble:https://github.com/cheatfate/nimcrypto@b3dbc9c4d08e58c5b7bfad6dc7ef2ee52f2f4c08 8fab0a30dbbaa6b2579297ca776c8395c1d8a22394a463fbcb44554111513d7b
 nimsimd 1.3.2 nimble:https://github.com/guzba/nimsimd@3f6b2668ffb0867d0bf786a658b817763e611350 299bb6360c8b02cf399cedc977dff4963fea080dd7597fe3ed058dfb15aa2dd1
@@ -43,6 +46,8 @@ advisory nim:nimsimd 3f6b2668ffb0867d0bf786a658b817763e611350 none
 advisory nim:zippy cd562ba43ae8904a4d1ba55611b8a521ef4a179e none
 advisory nim:webby 325d6ade0970562bee7d7d53961a2c3287f0c4bc none
 advisory nim:db_connector 29450a2063970712422e1ab857695c12d80112a6 none
+advisory nim:qummy fafb08bbdc56cc76c04a16b318155772e8a29cf3 none
+advisory nim:qippy 2e9110652dea36ac2f4b7e111e152e3150ef3848 none
 
 # Frontend gate tools (T-072)
 playwright 1.65.1 npm:playwright -
