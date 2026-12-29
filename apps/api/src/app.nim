@@ -960,22 +960,18 @@ proc listCommunities(request: Request,
   ## installs a tenant and the membership join below matched nothing under the
   ## policy set: every signed-in user got `{"items":[]}` and the web client,
   ## which takes its membership list from here, landed on the empty state. The
-  ## root table names the communities; this user's role in each is read on a
-  ## facade that declares it. Same order, same four fields, same empty answer.
+  ## definer read answers for this user's own memberships only. Same order, same
+  ## four fields, same empty answer.
   let user = requireUser(request, snapshot)
   if user.isNone: return
+  # One definer read returns this user's memberships in slug order (0066).
   var items = newJArray()
-  for community in database().query(
-      "select id, slug, name from platform.community order by slug"):
-    let communityId = community.get("id")
-    let member = database().scoped(communityId).queryOne(
-      """select role from community.membership
-         where community_id = $1::uuid and user_id = $2::uuid""",
-      @[textParam(communityId), textParam(user.get.id)])
-    if member.isNone:
-      continue
-    items.add(%*{"id": community.get("id"), "slug": community.get("slug"),
-      "name": community.get("name"), "role": member.get.get("role")})
+  for membership in database().query(
+      """select community_id::text as id, slug, name, role
+         from community.memberships_for_user($1::uuid)""",
+      @[textParam(user.get.id)]):
+    items.add(%*{"id": membership.get("id"), "slug": membership.get("slug"),
+      "name": membership.get("name"), "role": membership.get("role")})
   jsonResponse(request, 200, %*{"items": items})
 
 proc jsonString(body: JsonNode, key: string): string =

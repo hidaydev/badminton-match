@@ -76,32 +76,17 @@ proc directory*(db: Db, userId: Option[string], platformDefault: bool,
   ## Lists the communities this caller may see: opted-in ones plus their own.
   ## Entries never carry counts, owners or settings (COM-08).
   ##
-  ## This read spans every community by design, so it is the one public route
-  ## that cannot scope to any of them. Under the policy set the left join into
-  ## `community.settings` yields no row, `coalesce` falls to the platform
-  ## default, and every community turns invisible with a 200 and no log line,
-  ## which reads exactly like every community opting out. The fix is the shape
-  ## the plan picked: the root table names the communities, the settings and
-  ## membership of each are read on a facade that declares it.
+  ## One definer read (`community.directory_rows`, migration 0066) answers for
+  ## every community at once, so an anonymous hit costs one statement whatever
+  ## the community count. The function returns the directory flag and the
+  ## viewer's membership per community; the visibility rule stays here.
   result = newJArray()
-  for community in db.query(
-      "select id, slug, name from platform.community order by slug"):
-    let communityId = community.get("id")
-    let scoped = db.scoped(communityId)
-    let settings = scoped.queryOne(
-      "select (values ->> $1)::boolean as enabled from community.settings" &
-      " where community_id = $2::uuid",
-      @[textParam(key), textParam(communityId)])
+  let viewer = if userId.isSome: textParam(userId.get) else: nullParam()
+  for row in db.query(
+      "select slug, name, enabled, member from community.directory_rows($1::text, $2::uuid)",
+      @[textParam(key), viewer]):
     let enabled =
-      if settings.isSome and settings.get["enabled"].isSome:
-        settings.get.getBool("enabled")
-      else:
-        platformDefault
-    var member = false
-    if userId.isSome:
-      member = scoped.queryOne(
-        """select 1 as ok from community.membership
-           where community_id = $1::uuid and user_id = $2::uuid""",
-        @[textParam(communityId), textParam(userId.get)]).isSome
-    if directoryVisible(enabled, member):
-      result.add(directoryEntry(community.get("slug"), community.get("name")))
+      if row.getOpt("enabled").isSome: row.getBool("enabled")
+      else: platformDefault
+    if directoryVisible(enabled, row.getBool("member")):
+      result.add(directoryEntry(row.get("slug"), row.get("name")))
