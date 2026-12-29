@@ -564,6 +564,13 @@ proc sessionCookie(token: string, snapshot: Snapshot): string =
   if application.cookieSecure:
     result.add("; Secure")
 
+proc clearCookie*(name: string, secure: bool): string =
+  ## Expires a cookie with the attributes it was set with, Secure included: a
+  ## clear without the flag does not name the cookie the browser holds.
+  result = name & "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+  if secure:
+    result.add("; Secure")
+
 proc authFlowCookie(state: string): string =
   ## Binds an OIDC flow to the browser that started it. Without it an attacker
   ## can start the flow themselves and hand the callback URL to a victim, who
@@ -833,7 +840,7 @@ proc finishAuth(request: Request, snapshot: Snapshot) =
     @[("Location", safeReturnPath(flow.get("return_to"))),
       ("Set-Cookie", sessionCookie(token, snapshot)),
       ("Set-Cookie",
-        "majadu_auth_flow=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")], "")
+        clearCookie("majadu_auth_flow", application.cookieSecure))], "")
 
 proc listAuthSessions(request: Request, snapshot: Snapshot) =
   let user = requireUser(request, snapshot)
@@ -889,7 +896,7 @@ proc logout(request: Request, snapshot: Snapshot) =
   if user.isSome:
     application.hub.revokePrincipal(user.get.id)
   send(request, 204, @[("Set-Cookie",
-    "majadu_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")], "")
+    clearCookie("majadu_session", application.cookieSecure))], "")
 
 proc ownerOnly(request: Request, snapshot: Snapshot): Option[AuthUser] =
   ## Platform-owner management routes: 401 before 403, never a community check.

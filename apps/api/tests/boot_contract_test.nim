@@ -129,6 +129,13 @@ suite "secureCookies":
     finally:
       delEnv("MAJADU_COOKIE_SECURE")
 
+suite "clearCookie":
+  test "a cookie clear carries Secure exactly when the cookie was set with it":
+    check clearCookie("majadu_session", true) ==
+      "majadu_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure"
+    check clearCookie("majadu_session", false) ==
+      "majadu_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+
 suite "buildInfoJson":
   test "the startup log and the version route name the same fields":
     let info = parseJson(buildInfoJson(4))
