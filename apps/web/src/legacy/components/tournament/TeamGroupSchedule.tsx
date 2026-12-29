@@ -20,7 +20,7 @@ interface TeamGroupScheduleProps {
   matches: TeamMatch[]
   canEdit: boolean
   saving: boolean
-  overlays: Record<string, HTMLImageElement | undefined>
+  loadOverlays: () => Promise<Record<string, HTMLImageElement | undefined>>
   partaiPhotos: Record<string, HTMLImageElement>
   postModeMatches: Record<string, boolean>
   onChangePartai: (matchIdx: number, partaiIdx: number, patch: Partial<{ scoreA: number | null; scoreB: number | null }>) => void
@@ -37,7 +37,7 @@ export default function TeamGroupSchedule({
   matches,
   canEdit,
   saving,
-  overlays,
+  loadOverlays,
   partaiPhotos,
   postModeMatches,
   onChangePartai,
@@ -65,6 +65,7 @@ export default function TeamGroupSchedule({
     const tNameB = teamName(teams, m.teamB)
     const slug = `${tNameA.toLowerCase().replace(/\s+/g, '-')}-vs-${tNameB.toLowerCase().replace(/\s+/g, '-')}`
 
+    const overlays = await loadOverlays()
     const { files } = await buildTeamMatchFiles({
       teams,
       match: m,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '../router'
 import { useGetTournament, usePublishTeamTournament, normalizeTeamMatches, getSaveErrorMessage } from '../queries'
 import {
@@ -65,34 +65,29 @@ export default function TeamTournamentPage() {
   const [slotToNamed, setSlotToNamed] = useState<number[] | null>(null)
   const { images: finalPhotos, fileInputRef: finalFileInputRef, openUpload: openFinalUpload, onFileChange: onFinalFileChange } = useImageUploadMap()
   const [finalPostMode, setFinalPostMode] = useState(false)
-  const [overlays, setOverlays] = useState<Record<string, HTMLImageElement | undefined>>({})
+  const overlaysPromise = useRef<Promise<Record<string, HTMLImageElement | undefined>> | null>(null)
 
-  // Schedule-tab photo state — lifted here so photos survive tab switches
-  const [schedulePartaiPhotos, setSchedulePartaiPhotos] = useState<Record<string, HTMLImageElement>>({})
-  const [schedulePostModeMatches, setSchedulePostModeMatches] = useState<Record<string, boolean>>({})
-
-  useEffect(() => {
-    let active = true
-    loadOverlayImages({
+  // Export-only artwork loads on the first export, not when the page opens.
+  const ensureOverlays = () => {
+    overlaysPromise.current ??= loadOverlayImages({
       logo: '/majadu-logo.png',
       badge: '/tournament-badge.png',
       chevrons: '/chevrons.png',
       sponsor: '/team-sponsor-logo.png',
       summaryBg: '/summary-bg.jpg',
       cardLogo: '/anniversary-card-logo.png',
+    }).catch(() => {
+      // Missing artwork must not stop the page; it only costs the post its
+      // logo, so surface that instead of leaving an unhandled rejection.
+      setOverlayError(t('tournament.error.overlays'))
+      return {}
     })
-      .then((loaded) => {
-        if (active) setOverlays(loaded)
-      })
-      .catch(() => {
-        // Missing artwork must not stop the page; it only costs the post its
-        // logo, so surface that instead of leaving an unhandled rejection.
-        if (active) setOverlayError(t('tournament.error.overlays'))
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+    return overlaysPromise.current
+  }
+
+  // Schedule-tab photo state — lifted here so photos survive tab switches
+  const [schedulePartaiPhotos, setSchedulePartaiPhotos] = useState<Record<string, HTMLImageElement>>({})
+  const [schedulePostModeMatches, setSchedulePostModeMatches] = useState<Record<string, boolean>>({})
 
   const publish = usePublishTeamTournament(id)
 
@@ -233,6 +228,7 @@ export default function TeamTournamentPage() {
   const handleFinalDownload = async () => {
     if (!finalMatch) return
 
+    const overlays = await ensureOverlays()
     const { files } = await buildTeamMatchFiles({
       teams,
       match: finalMatch,
@@ -403,7 +399,7 @@ export default function TeamTournamentPage() {
             matches={matches}
             canEdit={canEdit}
             saving={publish.isPending}
-            overlays={overlays}
+            loadOverlays={ensureOverlays}
             partaiPhotos={schedulePartaiPhotos}
             postModeMatches={schedulePostModeMatches}
             onChangePartai={(matchIdx, pi, patch) => updatePartai(matchIdx, pi, patch)}
