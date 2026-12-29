@@ -491,3 +491,27 @@ suite "authenticated read smoke":
   test "wsShare refuses a handshake with no ticket":
     let response = call(baseUrl, HttpGet, "/ws/share/" & shareCode, origin = "")
     expectProblem(response, 401, "UNAUTHENTICATED")
+  test "a shared payload is conditional on its session version":
+    ## The public poll costs a 304 while the version holds. A write bumps the
+    ## version through the trigger, so the held copy stops matching and a
+    ## revoked link answers 404 whatever ETag the caller holds.
+    let path = "/s/" & shareCode
+    let first = call(baseUrl, HttpGet, path)
+    expectRead(first, "getSharedSession first", 200)
+    check header(first, "ETag") == "\"1\""
+    let held = callHeadersOnly(baseUrl, path,
+      extra = [("If-None-Match", "\"1\"")])
+    expectStatus(held, 304)
+    check header(held, "ETag") == "\"1\""
+    discard database.execUpdate(
+      """update session.sessions set title = title
+         where community_id = $1::uuid and id = $2::uuid""",
+      @[textParam(communityId), textParam(sessionId)])
+    let changed = call(baseUrl, HttpGet, path,
+      extra = [("If-None-Match", "\"1\"")])
+    expectRead(changed, "getSharedSession after a write", 200)
+    check header(changed, "ETag") == "\"2\""
+    discard shareStore.revokeLive(database, communityId, sessionId)
+    let revoked = call(baseUrl, HttpGet, path,
+      extra = [("If-None-Match", "\"2\"")])
+    expectRead(revoked, "getSharedSession revoked", 404)

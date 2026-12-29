@@ -6404,7 +6404,10 @@
         ],
         "responses": {
           "200": {
-            "description": "ok"
+            "description": "The shared payload. ETag is the quoted session version, so a later If-None-Match can answer 304; Cache-Control is no-store."
+          },
+          "304": {
+            "description": "Not modified: If-None-Match matched the session ETag, with w/ prefixes and * honoured. The body is empty; ETag repeats the version and Cache-Control is no-store."
           },
           "404": {
             "description": "not found",
@@ -6432,6 +6435,15 @@
             "name": "code",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "Conditional read. When it matches the session ETag the answer is 304 with no body instead of the full payload.",
             "schema": {
               "type": "string"
             }

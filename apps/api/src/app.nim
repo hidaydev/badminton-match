@@ -2851,11 +2851,7 @@ proc publicStandings(board: Option[JsonNode]): JsonNode =
     })
   %*{"items": items}
 
-proc resolveShare(code: string): Option[JsonNode] =
-  let found = shareStore.resolve(database(), application.keyring, code)
-  if found.isNone:
-    return none(JsonNode)
-  let value = found.get
+proc sharePayload(value: shareStore.ShareLookup): JsonNode =
   # The code named its community, so every read below declares it. A spectator
   # holds no session, so this is the one path where a missing scope is not a
   # permission error but an empty page.
@@ -2907,15 +2903,26 @@ proc resolveShare(code: string): Option[JsonNode] =
   }
   if rules.isSome:
     shared["scoring"] = scoringJson(rules.get)
-  some(shared)
+  shared
 
 proc getShared(request: Request, code: string) =
-  let shared = resolveShare(code)
-  if shared.isNone:
+  ## The public poll. Resolving the code runs on every request, so a revoked
+  ## link still answers 404. The session version is the ETag: an unchanged poll
+  ## costs the version read and a 304, not the whole payload.
+  let found = shareStore.resolve(database(), application.keyring, code)
+  if found.isNone:
     problem(request, 404, "NOT_FOUND", "link not found")
     return
-  jsonResponse(request, 200, shared.get,
-    [("X-Robots-Tag", "noindex")])
+  let value = found.get
+  let version = sessionDetail.versionOf(database().scoped(value.communityId),
+    value.communityId, value.sessionId)
+  let etag = "\"" & $version & "\""
+  if ifNoneMatchHits(request, etag):
+    send(request, 304, @[("ETag", etag), ("Cache-Control", "no-store"),
+      ("X-Robots-Tag", "noindex")], "")
+    return
+  jsonResponse(request, 200, sharePayload(value),
+    [("X-Robots-Tag", "noindex"), ("ETag", etag)])
 
 proc optInt(value: Option[int]): JsonNode =
   if value.isSome: %value.get else: newJNull()

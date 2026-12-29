@@ -45,6 +45,8 @@ export default function SharedSessionPage() {
     let timer: ReturnType<typeof setTimeout> | null = null
     let failures = 0
     let inFlight = false
+    // The ETag of the payload on screen; the next poll asks "still the same?".
+    let etag: string | null = null
 
     const stop = () => {
       if (timer !== null) {
@@ -66,10 +68,14 @@ export default function SharedSessionPage() {
       if (!scope.live || inFlight) return
       inFlight = true
       try {
-        const value = await getSharedSession(code)
+        const read = await getSharedSession(code, etag ?? undefined)
         if (!scope.live) return
         failures = 0
-        setSettled({ code, value, error: null })
+        // A 304 leaves the games already on screen as they are.
+        if (read !== null) {
+          etag = read.etag
+          setSettled({ code, value: read.session, error: null })
+        }
         schedule(POLL_INTERVAL_MS)
       } catch (problem) {
         if (!scope.live) return
