@@ -217,11 +217,16 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
   1 s restore, 15 s window, 7 s rollback, resume proof true). The rehearsal gate
   expires 14 days after the recorded run, so it expired on 2026-12-10 and
   `./task rehearsal check` now fails. A new rehearsal on the host is needed before
-  the next cutover.
+  the next cutover. The run used a sandbox venue with its own app dir, unit, Caddy
+  site and databases, so the Quadlet and Caddy path has the production shape. Its
+  rollback half used `localhost/majadu-api:v1-fixture`, a v1 build, because
+  `:v1-final` was removed on 2026-11-21 and no `podman save` archive exists
+  (ADR-024), so the return to the original v1 image is not proven. The forward path
+  is covered by the v2.0.0 cutover, not by this rehearsal.
 - **VPS evidence**: captured on qouver1 on 2026-11-26 — `caddy validate` valid on the
   production Caddyfile, the Quadlet generator reads 13 units, digest
-  `sha256:973126e8d7fa` pulls and matches `last-release.json`. See
-  [`../ops/cutover.md`](../ops/cutover.md) §7 for what the rehearsal did and did not prove.
+  `sha256:973126e8d7fa` pulls and matches `last-release.json`. The rehearsal's
+  scope is in section 7 above.
 
 ## 8. Remaining work
 
@@ -235,7 +240,7 @@ Open items outside the backlog:
 | 2 | **Raise coverage** | The ratchet only holds the line. `./task coverage` judges the Linux baseline locally, and no workflow has run it since `bf84905b`. The per-file floor is what `./task check` gates (section 5). |
 
 - **Closed on the host 2026-11-26:** the T-063 rehearsal passed in a sandbox venue
-  (22 s total, 1 s restore, 15 s window, 7 s rollback, resume proof true) and the
+  (its numbers are in section 7) and the
   T-060/061/065 evidence was captured (production `caddy validate`, Quadlet
   generator reads 13 units, digest `sha256:973126e8d7fa` pulls and matches
   `last-release.json`). T-082 needed no work: `:v1-final` was already gone and no

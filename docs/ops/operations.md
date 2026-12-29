@@ -298,11 +298,10 @@ not exist:
 
 - The ops scripts are executed, not theoretical: `cutover.sh` moved production to
   `bm2`, and `deploy-vps.sh` runs `smoke.sh` on every deploy. The D-3 rehearsal
-  (T-063) ran on qouver1 on 2026-11-26 in a sandbox venue: 22 s total, 1 s
-  restore, 15 s window, 7 s rollback, `resume_proof: true`, recorded in
-  `tools/rehearsal/timings.json`. The rollback half used the `v1-fixture` v1
-  build because `:v1-final` was removed on 2026-11-21, and no archived tarball
-  of that tag exists, so a return to the original v1 image is not possible.
+  (T-063) ran on qouver1 on 2026-11-26 in a sandbox venue and passed. Its numbers
+  and its scope are in [current-status §7](../handbook/current-status.md#7-infrastructure).
+  A return to the original v1 image is not possible: no archived tarball of
+  `:v1-final` exists.
 - Automatic alerts exist at the unit level: `OnFailure=majadu-alert@%N.service`
   on every unit, and `deploy-vps.sh`, `cutover.sh`, and `rollback.sh` call the
   same template on failure. `%N` is the unit name without its type suffix, so

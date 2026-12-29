@@ -712,7 +712,7 @@ run to repeat.
 **Decision:** the rollback to Go v1 is not available any more, and no attempt
 will be made to rebuild it. `localhost/majadu-api:v1-final` was deleted from the
 Podman store on 2026-11-21, before the 30-day observation window in
-`docs/ops/cutover.md` §7 had expired and without the `podman save` tarball that
+`docs/ops/cutover.md` §6 (D+30) had expired and without the `podman save` tarball that
 section required. Nothing in the repo, on the host, or in GHCR holds that image.
 
 **Reason:** the removal already happened, so the choice is between recording it

@@ -6,13 +6,13 @@ from a push, and no automatic resume. The only way back is `rollback.sh`.
 
 Status: executed. The sequence below ran on the VPS in the v2.0.0 release window
 (2026-11-11 era) and production has served `bm2` since; the running version is
-recorded in `deploy/last-release.json` on the host. The D-3 rehearsal ran on qouver1 on 2026-11-26 in a sandbox venue
-(`majadu-rehearsal`, port 18081, `bm_staging` → `bm2_rehearsal`) and
-`tools/rehearsal/timings.json` records `"status": "passed"`: 22 s total, 1 s
-restore, 15 s window, 7 s rollback, with the `--from restore-staging` resume
-proof. Production was not touched by that run. The rehearsal gate expired on
-2026-12-10, 14 days after that run (§7): the run is no longer a current proof, and
-a new rehearsal on the host is needed before the next cutover.
+recorded in `deploy/last-release.json` on the host. The D-3 rehearsal ran on qouver1
+on 2026-11-26 in a sandbox venue (`majadu-rehearsal`, port 18081, `bm_staging` →
+`bm2_rehearsal`) and passed. Its measured numbers are in `tools/rehearsal/timings.json`
+and in [current-status §7](../handbook/current-status.md#7-infrastructure).
+Production was not touched by that run. The rehearsal gate expired on 2026-12-10,
+14 days after that run, so the run is no longer a current proof, and a new
+rehearsal on the host is needed before the next cutover.
 
 Before the window, run `cutover.sh --check --version v<version>`. It validates
 the tools and resolves the signed release digest without taking the lock or
@@ -74,36 +74,15 @@ snippets; the site block imports it. `cutover.sh --check` fails when the matcher
 names one prefix, when it is defined but never skipped, and when the Majadu
 handler is imported with no matcher at all.
 
-## 2. The window, as executed
-
-The D-7 checklist, the D-1 checks and the D-day steps of earlier revisions of
-this document were carried out in the v2.0.0 window; the one command was
-
-```sh
-MAJADU_OWNER_SUB='<google-sub>' MAJADU_OWNER_EMAIL='<email>' \
-  sudo -E /srv/qouver/apps/majadu/scripts/cutover.sh --version v2.0.0
-```
-
-`--version` must name a version whose release already exists, and the script
-stops on its own when `cutover_state.completed_at` is already filled. The step
-markers it wrote (`cutover/cutover.step`), the fixes the window forced and the
-commit behind each one are in the git history (`git log -- ops/scripts/cutover.sh
-ops/caddy/`); the running record is `deploy/last-release.json` and
-`logs/cutover.log` on the host.
-
-What the operator checked by hand afterwards. The Caddy site serves `/majadu/*`
-with `uri strip_prefix`, so the prefix stays in the URL:
-
-```sh
-curl -fsS https://api.qouver.com/majadu/readyz
-curl -fsS https://api.qouver.com/majadu/version
-```
-
-Two facts from that window that still matter on a rerun: `ops/systemd/` holds
-ten timer units, and they may only be enabled once `MAJADU_PG_DSN` points at
-`bm2` (the deploy installs unit files, it never enables timers);
-`majadu-rotate-log.timer` fires every ten minutes (`OnCalendar=*:0/10`), not
-hourly.
+`cutover.sh --version` must name a version whose release already exists, and the
+script stops on its own when `cutover_state.completed_at` is already filled. The
+step markers it writes (`cutover/cutover.step`), the fixes the v2.0.0 window forced
+and the commit behind each one are in git history (`git log -- ops/scripts/cutover.sh
+ops/caddy/`); the running record is `deploy/last-release.json` and `logs/cutover.log`
+on the host. Two facts still matter on a rerun: `ops/systemd/` holds ten timer units,
+and they may only be enabled once `MAJADU_PG_DSN` points at `bm2` (the deploy installs
+unit files, it never enables timers); `majadu-rotate-log.timer` fires every ten
+minutes (`OnCalendar=*:0/10`), not hourly.
 
 ## 3. If it fails
 
@@ -148,6 +127,14 @@ healthy, rollback archives the `cutover_state` row to
 If the rollback itself fails, do not rerun the cutover: recover by hand from
 `cutover/majadu-api.container.v1`, `cutover/env-target.v1`, and the
 `:v1-final` tag, then open an incident.
+
+After a successful run, the operator checks by hand. The Caddy site serves
+`/majadu/*` with `uri strip_prefix`, so the prefix stays in the URL:
+
+```sh
+curl -fsS https://api.qouver.com/majadu/readyz
+curl -fsS https://api.qouver.com/majadu/version
+```
 
 ## 4. Consequences that must be announced on rollback
 
@@ -226,25 +213,3 @@ If the rollback itself fails, do not rerun the cutover: recover by hand from
 - [ ] Review whether `majadu-prod.env.v1` and the v1 `ops/scripts` are still
       needed.
 
-## 7. What the D-3 rehearsal proved, and what it did not
-
-The rehearsal ran on qouver1 on 2026-11-26 and `tools/rehearsal/timings.json`
-records `"status": "passed"` with every budget met: 22 s total against 1800 s,
-1 s restore against 900 s, 15 s window against 600 s, 7 s rollback, and
-`resume_proof: true` from `cutover.sh --from restore-staging`. It ran the real
-scripts against a sandbox venue with its own app dir, unit, Caddy site and
-databases, so the Quadlet and Caddy path is the same shape production uses.
-
-The one substitution: `localhost/majadu-api:v1-final` was already removed on
-2026-11-21, so the rollback half used `localhost/majadu-api:v1-fixture`, a real
-v1 Go build that reports `/version 1.99.0-fixture`. The return to v1 is
-therefore rehearsed with the same binary shape, not with the original tag, and
-no `podman save` archive of `:v1-final` exists (ADR-024). The forward path is
-proven by the cutover that shipped v2.0.0; §3 is the procedure if it has to be
-walked again.
-
-The rehearsal gate in `tools/rehearsal/rehearse.sh` fails when the last passing run
-is more than 14 days old. That run's date plus 14 days is 2026-12-10, so the gate
-has expired and this section is a record, not a current proof. A new rehearsal on
-the host is needed before the next cutover; this document does not carry a date for
-it.
