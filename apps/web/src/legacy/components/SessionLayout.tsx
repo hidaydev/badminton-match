@@ -112,7 +112,7 @@ export default function SessionLayout() {
                     }`}
                   />
                   <span
-                    className={`text-2xs truncate ${
+                    className={`text-2xs break-words line-clamp-2 ${
                       active ? 'font-semibold text-fg' : done ? 'font-medium text-fg-dim' : 'text-fg-dim'
                     }`}
                   >
