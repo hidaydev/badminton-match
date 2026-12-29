@@ -133,7 +133,7 @@ function PlayerRow({ player, onRemove, isRegistered, ambiguousMatches }: {
         {/* Gender picker */}
         <GenderToggle value={player.gender} onChange={(g) => updatePlayer(player.id, { gender: g })} />
 
-        {/* Tier — read-only badge untuk registered player, picker untuk new player */}
+        {/* Tier: read-only badge for a registered player, picker for a new player */}
         {isRegistered ? (
           <span className={`inline-flex items-center justify-center min-w-8 h-8 text-xs font-mono font-bold rounded-lg ${TIER_ACTIVE[player.tier]}`}>
             {TIER_LABELS[player.tier]}
@@ -322,7 +322,7 @@ export default function PlayersPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [copyingLast, setCopyingLast] = useState(false)
   const navigate = useNavigate()
-  // Canonical players for auto-fill — via react-query (sama seperti AdminPlayersPage).
+  // Canonical players for auto-fill, via react-query (same as AdminPlayersPage).
   const { data: canonicalRows } = useListPlayers()
   const { canonicalPlayers, canonicalList } = useMemo(() => {
     const map = new Map<string, { gender: Gender; tier: Tier }>()

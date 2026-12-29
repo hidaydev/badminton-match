@@ -79,7 +79,7 @@ export default function GeneratePage() {
   // The publish and score errors below are not success acknowledgements, so
   // they stay on screen until the user retries or dismisses them.
 
-  // Derivasi stabil: map pemain & layout court dihitung ulang hanya saat input berubah.
+  // Stable derivation: the player map and court layout are recomputed only when the input changes.
   const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
   // Ambiguous base names (appearing more than once), so only those show the (i)
   // badge. Unioned with the global (population) set: a name that is ambiguous in

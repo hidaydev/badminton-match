@@ -1,4 +1,4 @@
-// useScoreDraft — state draft skor inline (expand input, validasi, simpan).
+// useScoreDraft: inline score draft state (expand input, validate, save).
 import { useRef, useState } from 'react'
 import type { GameScore, SessionScoring, SetScore } from '../../types'
 import { validateScore } from '../../utils/scoreValidation'

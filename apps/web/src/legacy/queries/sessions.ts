@@ -695,9 +695,9 @@ export function useSwapSlots(sessionId: string) {
 }
 
 // ── Factory granular swap ────────────────────────────────────────────────────
-// Pakai POST /sessions/{id}/swap (session-level OCC). Optimistic pada snapshot
-// cache (helper swap*InSnapshot), onSuccess setQueryData dari server (authoritative).
-// Retry 1x on 409: refetch fresh → re-apply swap ke state server (bukan optimistic).
+// Uses POST /sessions/{id}/swap (session-level OCC). Optimistic on the snapshot
+// cache (helper swap*InSnapshot); onSuccess calls setQueryData from the server (authoritative).
+// Retry once on 409: refetch fresh → re-apply the swap to the server state (not optimistic).
 function useGranularSwap<TVars = Record<string, unknown>>(
   sessionId: string,
   kind: 'player' | 'team' | 'slot',

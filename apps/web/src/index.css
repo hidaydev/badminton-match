@@ -50,7 +50,7 @@
 
   --animate-slide-up: slideUp var(--duration-sheet) var(--ease-out);
 
-  /* ── Neutral: 5-step warm graphite — remap seluruh scale slate ────────── */
+  /* ── Neutral: 5-step warm graphite, remapping the entire slate scale ────────── */
   --color-slate-50:  #f3f5f8;
   --color-slate-100: #e5e8ee;
   --color-slate-200: #c8cdd6;

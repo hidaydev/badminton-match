@@ -7,10 +7,10 @@ export interface ParsedPlayerName {
 }
 
 /**
- * Memecah nama pemain menjadi nama utama (baseName) dan anotasi penjelas (annotation)
- * jika terdapat teks dalam kurung.
+ * Splits a player name into the main name (baseName) and an explanatory note
+ * (annotation) when the name contains text in parentheses.
  *
- * Contoh:
+ * Example:
  *   - "Arya (Shania)"       -> { baseName: "Arya", annotation: "Shania" }
  *   - "Arya (Dika)"         -> { baseName: "Arya", annotation: "Dika" }
  *   - "Andra (temen novian)"-> { baseName: "Andra", annotation: "temen novian" }
@@ -30,10 +30,10 @@ export function parsePlayerName(fullName: string | null | undefined): ParsedPlay
 }
 
 /**
- * Kumpulkan baseName yang DUPLIKAT (dipakai oleh lebih dari satu nama tampilan).
- * Anotasi/`(i)` hanya berguna untuk nama yang ambigu — kalau baseName cuma
- * muncul sekali, anotasi hanya noise (mis. "Miqdad (Teman Ismet)" padahal
- * satu-satunya Miqdad). Bandingkan case-insensitive.
+ * Collect the baseNames that are DUPLICATED (used by more than one display name).
+ * An annotation or `(i)` is only useful for ambiguous names: if a baseName
+ * appears only once, the annotation is just noise (e.g. "Miqdad (Teman Ismet)"
+ * when Miqdad is the only one). Compare case-insensitively.
  */
 export function collectAmbiguousBaseNames(names: Iterable<string>): Set<string> {
   const counts = new Map<string, number>()

@@ -81,7 +81,7 @@ export default function TournamentPage() {
   const queryClient = useQueryClient()
   const { data: snapshot, isFetching, isError, refetch } = useGetTournament(id)
 
-  // Halaman ini khusus format classic — narrow dari union snapshot.
+  // This page is for the classic format only: narrowed from the snapshot union.
   const classic = snapshot && snapshot.format !== 'team' ? snapshot : null
 
   const handleOpenModal = async () => {
@@ -94,9 +94,9 @@ export default function TournamentPage() {
   const name = classic?.name ?? ''
   const groupCount = GROUP_IDS.filter((g) => committedGroups[g].length > 0).length
 
-  // Sync localGroups HANYA saat committedGroups benar-benar berubah dari server.
-  // Pola "prevCommitted" mencegah localGroups di-revert setiap render saat user
-  // sedang edit (bug lama: if committedGroups !== localGroups → setLocalGroups tiap render).
+  // Sync localGroups ONLY when committedGroups actually changes on the server.
+  // The "prevCommitted" pattern stops localGroups from being reverted on every render while
+  // the user is editing (old bug: if committedGroups !== localGroups → setLocalGroups on every render).
   const [prevCommitted, setPrevCommitted] = useState<Record<GroupId, string[]> | null>(null)
   if (committedGroups !== prevCommitted) {
     setPrevCommitted(committedGroups)
@@ -138,7 +138,7 @@ export default function TournamentPage() {
 
   const isSaving = confirmPending || setScorePending
 
-  // Tanpa id di URL (mis. akses langsung /tournament) → kembali ke list.
+  // No id in the URL (e.g. direct access to /tournament): go back to the list.
   if (!id) return <Navigate to="/tournaments" replace />
   if (isError) {
     return (

@@ -4,10 +4,10 @@ import { initTallyRow, tallyMatch, computeDiff, standardStandingSort, type Tally
 export type GroupId = 'A' | 'B' | 'C' | 'D'
 type MatchPhase = 'group' | 'qf' | 'sf' | '3rd' | 'final'
 
-/** Urutan grup kanonik (A–D) — single source of truth untuk seluruh UI/kueri. */
+/** Canonical group order (A–D): the single source of truth for all UI and queries. */
 export const GROUP_IDS: GroupId[] = ['A', 'B', 'C', 'D']
 
-/** Grup kosong (4 grup) — default read-only; clone bila perlu dimutasi. */
+/** Empty groups (4 groups): read-only default; clone before mutating. */
 export const EMPTY_GROUPS: Record<GroupId, string[]> = { A: [], B: [], C: [], D: [] }
 
 /** Id match knockout — single source of truth (bracket/klasemen/propagasi). */

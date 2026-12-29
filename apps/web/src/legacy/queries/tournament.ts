@@ -18,7 +18,7 @@ import {
 import { useOptimisticMutation, useOptimisticTournamentMutation } from './useOptimisticMutation'
 import { communityQueryKey } from './keys'
 
-/** Daftar tournament (metadata) untuk halaman list. */
+/** Tournament list (metadata) for the list page. */
 export function useListTournaments() {
   return useQuery<TournamentMeta[]>({
     queryKey: communityQueryKey('tournaments'),
@@ -36,7 +36,7 @@ export function useGetTournament(id: string) {
   })
 }
 
-/** Create tournament (classic/team) → kembalikan { id, snapshot } (id dari Location). */
+/** Creates a tournament (classic/team) and returns { id, snapshot } (id taken from Location). */
 export function useCreateTournament() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -86,16 +86,16 @@ export function useSetTournamentScore(id: string) {
   )
 }
 
-/** Patch snapshot tournament tim yang boleh di-publish. */
+/** Patch of a team tournament snapshot that may be published. */
 export interface TeamTournamentPatch {
   matches?: TeamMatch[]
   teams?: TeamInfo[]
 }
 
 /**
- * Publish patch tournament format TEAM lewat jalur queries — memakai optimistic
- * update + OCC retry/rebase yang sama dengan mutation classic di file ini.
- * `version` selalu diambil dari cache agar race-safe (jangan fetch terpisah).
+ * Publishes a TEAM-format tournament patch through the queries path, using the same optimistic
+ * update + OCC retry/rebase as the classic mutation in this file.
+ * `version` is always taken from the cache so it stays race-safe (do not fetch separately).
  */
 export function usePublishTeamTournament(id: string) {
   return useOptimisticMutation<TeamTournamentSnapshot, TeamTournamentPatch>(
@@ -121,7 +121,7 @@ export function usePublishTeamTournament(id: string) {
   )
 }
 
-/** Normalisasi match tim dari server ke bentuk editor (courts & partai dikloning). */
+/** Normalizes team matches from the server into the editor shape (courts & partai are cloned). */
 export function normalizeTeamMatches(matches: TeamMatch[]): TeamMatch[] {
   return matches.map((m) => ({
     ...m,

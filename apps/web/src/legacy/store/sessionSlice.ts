@@ -73,8 +73,8 @@ export const createSessionSlice = (
     set((s) => {
       if (n === s.session.courts) return s
       const prev = s.session.courtTimes
-      // Court baru default-nya mengikuti sessionStart; end jangan sampai < start
-      // (mis. sessionStart 13:00 sementara default lama hardcode 11:00).
+      // A new court's default follows sessionStart; end must not fall before start
+      // (e.g. sessionStart 13:00 while the old default was hardcoded to 11:00).
       const defaultEnd = timeToMinutes(s.session.sessionStart) >= timeToMinutes(DEFAULT_END)
         ? toTimeString(minutesToTime(timeToMinutes(s.session.sessionStart) + s.session.slotMinutes))
         : toTimeString(DEFAULT_END)
@@ -121,7 +121,7 @@ export const createSessionSlice = (
       try {
         const ct = createCourtTime(start, end)
         const prev = s.session.courtTimes[index]
-        // Nilai sama → jangan reset schedule/skor (mis. blur input tanpa perubahan).
+        // Same value: do not reset schedule/scores (e.g. blur on an unchanged input).
         if (prev && prev.start === ct.start && prev.end === ct.end) return s
         const courtTimes = [...s.session.courtTimes]
         courtTimes[index] = ct

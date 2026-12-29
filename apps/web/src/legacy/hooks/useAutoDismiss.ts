@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { getSaveErrorMessage } from '../queries/errors'
 
 /**
- * Auto-clear `value` setelah `ms` milidetik. Pola yang sebelumnya diulang di
- * TournamentPage/TeamTournamentPage/GeneratePage/SharedSessionPage.
- * Timer dibersihkan saat value berubah atau komponen unmount.
+ * Auto-clears `value` after `ms` milliseconds. This replaces the pattern that was
+ * repeated in TournamentPage/TeamTournamentPage/GeneratePage/SharedSessionPage.
+ * The timer is cleared when value changes or the component unmounts.
  */
 export function useAutoDismiss<T>(value: T | null, setValue: (value: T | null) => void, ms: number) {
   useEffect(() => {
@@ -15,9 +15,9 @@ export function useAutoDismiss<T>(value: T | null, setValue: (value: T | null) =
 }
 
 /**
- * Handler standar mutation: bersihkan toast saat sukses, tampilkan pesan dari
- * error saat gagal. Dipakai SharedSessionPage & TournamentPage untuk menghindari
- * pasangan onSuccess/onError yang berulang.
+ * Standard mutation handler: clears the toast on success and shows the message
+ * from the error on failure. Used by SharedSessionPage & TournamentPage to avoid
+ * repeating the onSuccess/onError pair.
  */
 export function mutationToastHandlers(setSaveError: (message: string | null) => void) {
   return {

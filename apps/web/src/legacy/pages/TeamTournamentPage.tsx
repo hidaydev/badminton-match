@@ -40,13 +40,13 @@ import { Card } from '../../components/Card'
 
 type Tab = 'klasemen' | 'jadwal' | 'final' | 'squads'
 
-/** Index named team (0..5) dari nama kanonik; fallback ke index slot. */
+/** Index of the named team (0..5) from its canonical name; falls back to the slot index. */
 const namedIdx = (name: string, fallback: number): number => {
   const k = (TEAM_NAMES as readonly string[]).indexOf(name)
   return k === -1 ? fallback : k
 }
 
-/** Halaman tournament format TIM: klasemen, undian, jadwal skor partai, final. */
+/** Team-format tournament page: standings, draw, partai score schedule, final. */
 export default function TeamTournamentPage() {
   const { id = '' } = useParams()
   // The server only accepts tournament writes from a host or admin, so a member
@@ -61,7 +61,7 @@ export default function TeamTournamentPage() {
   const [prevSnap, setPrevSnap] = useState<TeamTournamentSnapshot | null>(null)
   const [publishError, setPublishError] = useState<string | null>(null)
   const [overlayError, setOverlayError] = useState<string | null>(null)
-  // Undian hari-H: index = slot, value = index named team (0..5). null = belum diedit.
+  // Match-day draw: index = slot, value = index of the named team (0..5). null = not edited yet.
   const [slotToNamed, setSlotToNamed] = useState<number[] | null>(null)
   const { images: finalPhotos, fileInputRef: finalFileInputRef, openUpload: openFinalUpload, onFileChange: onFinalFileChange } = useImageUploadMap()
   const [finalPostMode, setFinalPostMode] = useState(false)
@@ -118,7 +118,7 @@ export default function TeamTournamentPage() {
   const standings = useMemo(() => computeTeamStandings(teams, matches), [teams, matches])
   const groupMatches = useMemo(() => matches.filter((m) => m.phase === 'group'), [matches])
   const finalMatch = useMemo(() => matches.find((m) => m.phase === 'final'), [matches])
-  // dirty = match lokal beda dari snapshot server (skor atau court).
+  // dirty = the local match differs from the server snapshot (score or court).
   const dirtyByMatchId = useMemo(() => {
     const serverById = new Map((snap?.matches ?? []).map((m) => [m.id, m]))
     const out: Record<string, boolean> = {}
@@ -279,7 +279,7 @@ export default function TeamTournamentPage() {
 
   const updateCourt = (matchIdx: number, name: string) => {
     if (!localMatches) return
-    // Satu court per team-match → semua partai memakai court yang sama.
+    // One court per team match: every partai uses the same court.
     setLocalMatches(localMatches.map((m, i) =>
       i === matchIdx ? { ...m, courts: [name, name, name] as [string, string, string] } : m))
   }
@@ -338,7 +338,7 @@ export default function TeamTournamentPage() {
                 rows={standings.map((r, i) => ({
                   key: r.teamId,
                   rank: i + 1,
-                  // Nama tim fixed & terkunci (dipilih saat registrasi) — tidak bisa diedit di sini.
+                  // Team name is fixed and locked (chosen at registration), so it cannot be edited here.
                   name: r.teamName,
                   points: r.points,
                   wins: r.teamWins,

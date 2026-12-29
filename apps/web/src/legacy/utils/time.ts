@@ -1,5 +1,5 @@
 // src/utils/time.ts
-// Pure time/scheduling utilities — zero dependencies ke store atau framework.
+// Pure time/scheduling utilities with zero dependencies on the store or the framework.
 
 import type { CourtTime, SessionConfig } from '../types'
 import { DEFAULT_TIME_ZONE } from '../../utils/day'

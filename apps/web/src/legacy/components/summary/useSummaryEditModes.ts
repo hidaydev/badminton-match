@@ -17,7 +17,7 @@ interface Params {
   playerMap: Map<string, Player>
   absentPlayers: string[]
   skippedPlayers: Record<string, string[]>
-  /** Dipanggil saat keluar dari mode (mis. reset draft skor). */
+  /** Called when leaving the mode (e.g. resets the score draft). */
   onExitExtra: () => void
   onSwapPlayers?: (t1: SwapTarget, t2: SwapTarget) => void
   onSetAbsent?: (next: string[]) => void

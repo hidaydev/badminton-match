@@ -47,7 +47,7 @@ export default function SharedSessionPage() {
   const queryClient = useQueryClient()
   const [saveError, setSaveError] = useState<string | null>(null)
   const [registering, setRegistering] = useState(false)
-  // Hook wajib sebelum early return di bawah.
+  // Hooks must run before the early return below.
   const globalAmbiguous = useAmbiguousNames()
   // The server only accepts session writes from a host or admin, so a member
   // gets the same screen without any edit affordance.

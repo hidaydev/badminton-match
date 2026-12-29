@@ -147,7 +147,7 @@ export default function BracketTab({ pairs, matches, canEdit, onSetMatchScore, o
   const [sf1, sf2] = SF_IDS.map(get)
   const final = get(FINAL_ID); const third = get(THIRD_PLACE_ID)
 
-  /** Factory handler upload foto per match — hindari 8 closure inline identik. */
+  /** Factory for the per-match photo upload handler, avoiding 8 identical inline closures. */
   const openUpload = (matchId: string) => () => openBracketUpload(matchId)
 
   if (!qf1) {
