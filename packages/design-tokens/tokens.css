@@ -27,3 +27,36 @@
   --text-meta: 0.625rem;
   --text-meta--line-height: 0.875rem;
 }
+
+/* DS-03: the disabled treatment, in one ladder. A control dims with
+   `disabled-dim`; the weaker steps exist because a 50% chip in a dense table
+   reads as missing rather than unavailable. Nothing opts into a raw opacity
+   utility at a call site any more, so the set of dim levels is closed. Lives
+   here so `apps/scoreboard` emits the same ladder that `scoreboard-ui` renders. */
+@theme {
+  --opacity-disabled: 0.5;
+}
+
+@utility disabled-dim {
+  &:disabled {
+    opacity: var(--opacity-disabled);
+  }
+}
+
+@utility disabled-dim-soft {
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+@utility disabled-dim-faint {
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+@utility disabled-dim-ghost {
+  &:disabled {
+    opacity: 0.3;
+  }
+}
