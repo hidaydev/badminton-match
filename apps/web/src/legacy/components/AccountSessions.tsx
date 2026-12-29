@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { listAuthSessions, revokeOtherAuthSessions } from '../../auth/api'
 import type { AuthSession } from '../../auth/api'
 import { Button } from '../../components/Button'
@@ -6,6 +6,7 @@ import { LoadingState } from '../../components/LoadingState'
 import { Overlay } from '../../components/Overlay'
 import { ErrorText } from '../../components/ErrorText'
 import { t } from '../../i18n'
+import { useAsyncEffect } from '../../hooks/useAsyncEffect'
 
 type Props = {
   onClose: () => void
@@ -41,20 +42,16 @@ export default function AccountSessions({ onClose }: Props) {
 
   // Mounted only while open, so the list loads once per opening and a reopened
   // dialog never shows a half-finished confirmation.
-  useEffect(() => {
-    let active = true
+  useAsyncEffect((scope) => {
     listAuthSessions()
       .then((items) => {
-        if (!active) return
+        if (!scope.live) return
         setFailure(null)
         setSessions(items)
       })
       .catch(() => {
-        if (active) setFailure(t('sessions.failed'))
+        if (scope.live) setFailure(t('sessions.failed'))
       })
-    return () => {
-      active = false
-    }
   }, [])
 
   const revoke = async () => {
