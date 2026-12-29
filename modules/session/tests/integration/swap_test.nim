@@ -328,11 +328,29 @@ suite "session swap":
       "b": {"slot": 1, "court": 0, "team": "A", "position": 0}})
     let outcome = swapMembers(database, communityId, sessionId, 1, patch)
     check outcome.status == swInvalid
+    check outcome.detail == "swap would put one player twice in a game"
     check sessionVersion(sessionId) == 1
     check readGame(sessionId, 0, 0).sides ==
       [players[0], players[1], players[2], players[3]]
     check readGame(sessionId, 1, 0).sides ==
       [players[4], players[5], players[0], players[7]]
+
+  test "a CHECK failure other than the distinct sides is not reported as a duplicate":
+    # A NOT VALID CHECK that always fails stands in for any other constraint a
+    # swap can break. The duplicate text must not name it.
+    discard database.execUpdate(
+      "alter table session.games add constraint games_swap_probe check (false) not valid")
+    try:
+      let patch = parseSwap(%*{"type": "player",
+        "a": {"slot": 0, "court": 0, "team": "A", "position": 0},
+        "b": {"slot": 1, "court": 0, "team": "A", "position": 0}})
+      let outcome = swapMembers(database, communityId, sessionId, 1, patch)
+      check outcome.status == swInvalid
+      check outcome.detail == "swap would leave a game invalid"
+      check sessionVersion(sessionId) == 1
+    finally:
+      discard database.execUpdate(
+        "alter table session.games drop constraint games_swap_probe")
 
   test "skipping named players keeps the game and bumps the session":
     let outcome = setSkips(database, communityId, sessionId, "0-0", 1,
