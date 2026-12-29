@@ -1,7 +1,7 @@
 # Majadu App — Design System
 
 Version: 4.1.0
-Last reviewed: 2026-12-29
+Last reviewed: 2026-11-27
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
 > either line above goes missing or the review date goes stale.
