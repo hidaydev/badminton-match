@@ -1,6 +1,6 @@
 # Majadu App — Design System
 
-Version: 3.1.0
+Version: 3.2.0
 Last reviewed: 2026-12-29
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
@@ -781,6 +781,16 @@ Anti-example: a toast for a field error, or two toasts stacked at once.
 
 `ErrorText`, `ClientOutdatedBanner` and `Toast` above are the three status
 surfaces. A success message is a `role="status"` paragraph owned by the page.
+
+### Optional lists
+
+A list the page can do without draws nothing while it loads, when it is empty
+and when its request fails. It shows no spinner, no message and no retry. The
+community directory (`apps/web/src/community/DirectoryList.tsx`) follows this
+rule: its fetch catches a failure and sets an empty list, so a failed request
+looks the same as an empty directory. Nothing in the code shows a message for a
+failed optional list; a list that needs one is a different decision and gets an
+`ErrorText` with its own key.
 
 ## Overlay (bottom sheet)
 
