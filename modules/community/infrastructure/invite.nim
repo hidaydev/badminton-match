@@ -46,23 +46,13 @@ proc lookup*(db: Db, token: string): AcceptResult =
   ## An invite token is presented before a community is chosen, which is why the
   ## row names its own community. Under the policy set a plain read here returns
   ## nothing and every invitation link becomes "not found", so the read goes
-  ## through the definer function once step 2 installs it and stays in process
-  ## before that.
-  var row: Option[Row] = none(Row)
-  if db.functionExists("community.invite_by_token(bytea)"):
-    row = db.queryOne(
-      """select community_id, role, email_hash,
-                accepted_at is not null as accepted,
-                expires_at is not null and expires_at <= now() as expired
-         from community.invite_by_token(decode($1,'hex'))""",
-      @[textParam(sha256Hex(token))])
-  else:
-    row = db.queryOne(
-      """select community_id, role, email_hash,
-                accepted_at is not null as accepted,
-                expires_at is not null and expires_at <= now() as expired
-         from community.invite where token_hash = decode($1,'hex')""",
-      @[textParam(sha256Hex(token))])
+  ## through the definer function `community.invite_by_token`.
+  let row = db.queryOne(
+    """select community_id, role, email_hash,
+              accepted_at is not null as accepted,
+              expires_at is not null and expires_at <= now() as expired
+       from community.invite_by_token(decode($1,'hex'))""",
+    @[textParam(sha256Hex(token))])
   if row.isNone:
     return AcceptResult(outcome: aoNotFound)
   let detail = AcceptResult(communityId: row.get.getUuid("community_id"),

@@ -37,17 +37,14 @@ proc keyProblem(linkId: string): ref ShareKeyProblem =
 ## free the index.
 const liveLinkSql = "revoked_at is null and (expires_at is null or expires_at > now())"
 
-const shareableStatusSql* = "('draft', 'locked', 'published', 'completed')"
+proc shareable*(status: string): bool =
   ## What a link may serve: a session that is still in play, whether or not it
   ## has been approved yet. `draft` was excluded until 2026-11-21, which left a
   ## host unable to hand out the link on the day and fill scores in while people
   ## watched; the board a draft shows is still moving, so `draftLinkTtlDays`
   ## bounds how long such a link lives. `archived` means the season is over and
-  ## keeps answering through no code.
-
-proc shareable*(status: string): bool =
-  ## The Nim form of `shareableStatusSql`, so minting and resolving read one
-  ## list instead of two.
+  ## keeps answering through no code. The resolve definer in migration 0061
+  ## repeats this list in SQL.
   status in ["draft", "locked", "published", "completed"]
 
 const draftLinkTtlDays* = 2
@@ -119,20 +116,6 @@ proc currentCode*(db: Db, keyring: Keyring, communityId,
   except ShareKeyError:
     raise keyProblem(value.get("id"))
 
-const shareLookupFrom = """
-       from session.links l
-       join session.sessions s
-         on s.community_id = l.community_id and s.id = l.session_id
-        and s.status in """ & shareableStatusSql & """
-       join platform.community c on c.id = l.community_id
-       where """
-
-const shareLookupColumns = """select l.id as link_id, l.community_id, l.key_id,
-              l.session_id, encode(l.code_enc,'hex') as code_enc,
-              s.title, s.session_date::text as session_date, s.status,
-              c.slug, c.name, c.timezone
-       """
-
 proc looksLikeUuid(value: string): bool =
   ## Version one shared a session by its id. Only that exact shape is treated as
   ## an id, so a mistyped code never reaches a `::uuid` cast.
@@ -152,35 +135,19 @@ proc resolve*(db: Db, keyring: Keyring, code: string): Option[ShareLookup] =
   ## live link in every group chat would become a 404, which the call sites read
   ## as "link not found" rather than as a fault.
   ##
-  ## Both paths return the same columns: the definer function once step 2
-  ## installs it, the join in process before that. The choice is made per call
-  ## from the catalogue rather than cached, so a process that started before the
-  ## migration cannot keep reading cross-tenant after it.
-  var row: Option[Row] = none(Row)
-  if db.functionExists("session.share_link_resolve(bytea,uuid)"):
-    row = db.queryOne(
-      """select link_id, community_id, session_id, key_id, code_enc, title,
-                session_date, status, slug, name, timezone, start_time,
-                slot_minutes
-         from session.share_link_resolve($1, $2)""",
-      # The hash goes as 32 raw bytes. Sent as the 64-character hex the server
-      # stores 64 bytes in the `bytea`, `code_hash = $1` never matches, and every
-      # live link in every group chat answers "link not found".
-      @[byteaParam(sha256Raw(code)),
-        (if looksLikeUuid(code): textParam(code) else: nullParam())])
-  else:
-    row = db.queryOne(
-      shareLookupColumns & ", to_char(s.start_time, 'HH24:MI') as start_time, s.slot_minutes" & shareLookupFrom &
-      """l.code_hash = decode($1,'hex') and """ & liveLinkSql,
-      @[textParam(sha256Hex(code))])
-    if row.isNone and looksLikeUuid(code):
-      # A link minted before the code era was `/s/{sessionId}`. Only those rows
-      # answer for an id, so links already in a group chat keep working while a
-      # rotated link revokes that shape together with the old code.
-      row = db.queryOne(
-        shareLookupColumns & ", to_char(s.start_time, 'HH24:MI') as start_time, s.slot_minutes" & shareLookupFrom &
-        """l.session_id = $1::uuid and l.legacy_id_ok and """ & liveLinkSql,
-        @[textParam(code)])
+  ## The definer function answers the code lookup and, for a uuid, the legacy
+  ## `/s/{sessionId}` shape in one round trip. It keeps the precedence the code
+  ## lookup had: a legacy id answers only when no code row matches.
+  let row = db.queryOne(
+    """select link_id, community_id, session_id, key_id, code_enc, title,
+              session_date, status, slug, name, timezone, start_time,
+              slot_minutes
+       from session.share_link_resolve($1, $2)""",
+    # The hash goes as 32 raw bytes. Sent as the 64-character hex the server
+    # stores 64 bytes in the `bytea`, `code_hash = $1` never matches, and every
+    # live link in every group chat answers "link not found".
+    @[byteaParam(sha256Raw(code)),
+      (if looksLikeUuid(code): textParam(code) else: nullParam())])
   if row.isNone:
     return none(ShareLookup)
   let value = row.get
