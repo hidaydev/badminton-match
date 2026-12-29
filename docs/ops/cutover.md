@@ -5,8 +5,8 @@ Cutover is **manual and one-way**: there is no side-by-side period, no cutover
 from a push, and no automatic resume. The only way back is `rollback.sh`.
 
 Status: executed. The sequence below ran on the VPS in the v2.0.0 release window
-(2026-11-11 era) and production has served `bm2` since; `2.4.0` is the current
-release. The D-3 rehearsal ran on qouver1 on 2026-11-26 in a sandbox venue
+(2026-11-11 era) and production has served `bm2` since; the running version is
+recorded in `deploy/last-release.json` on the host. The D-3 rehearsal ran on qouver1 on 2026-11-26 in a sandbox venue
 (`majadu-rehearsal`, port 18081, `bm_staging` → `bm2_rehearsal`) and
 `tools/rehearsal/timings.json` records `"status": "passed"`: 22 s total, 1 s
 restore, 15 s window, 7 s rollback, with the `--from restore-staging` resume

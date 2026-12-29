@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of **2026-11-26** (Release 2.4.0). The change history is in git history.
+Status as of **2026-11-26**. The change history is in git history and `CHANGELOG.md`.
 
 ## ✅ Done
 
@@ -34,7 +34,7 @@ Status as of **2026-11-26** (Release 2.4.0). The change history is in git histor
 - **Daily snapshot**: `ranksnapshot` ships in the image and is run by
   `majadu-snapshot.timer` (active after cutover); the rank arrow no longer
   depends on a manual snapshot.
-- **Release**: SemVer 2.4.0, CHANGELOG, SSH-signed tags, image built once in CI, digest-based
+- **Release**: SemVer, CHANGELOG, SSH-signed tags, image built once in CI, digest-based
   Release and automated VPS deploy.
 - **Go v1 decommission**: source removed; the `:v1-final` rollback tag was lost
   on 2026-11-21, so rollback now fails closed and only `:prev` (v2 → v2) remains
@@ -72,6 +72,6 @@ Status as of **2026-11-26** (Release 2.4.0). The change history is in git histor
 ## Notes
 
 - Deploy: push `main` → webhook → `ops/scripts/deploy-vps.sh` with cosign signature verification retry.
-- Production runs 2.4.0 on `bm2` at 127.0.0.1:8080 behind Caddy, on PostgreSQL 19.0.
+- Production runs `bm2` at 127.0.0.1:8080 behind Caddy, on PostgreSQL 19.0.
 - Tests: `./task check` · `./task test` (with `MAJADU_PG_DSN`) · `./task coverage`
   · `./task e2e` · `pnpm check:web`.
