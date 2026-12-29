@@ -116,11 +116,11 @@ check_timeouts() {
     END { if (injobs && job != "" && !seen) print job }
   ' "$f")
   if [ -n "$missing" ]; then
-    bad "$(basename "$f"): job tanpa timeout-minutes -> $(echo $missing | tr '\n' ' ')"
+    bad "$(basename "$f"): job without timeout-minutes -> $(echo $missing | tr '\n' ' ')"
   elif grep -q "^    timeout-minutes: $TIMEOUT_MIN" "$f"; then
     ok "$(basename "$f"): timeout-minutes $TIMEOUT_MIN"
   else
-    warn "$(basename "$f"): timeout ada tapi bukan $TIMEOUT_MIN menit"
+    warn "$(basename "$f"): timeout set but not $TIMEOUT_MIN minutes"
   fi
 }
 
@@ -140,8 +140,8 @@ check_injection() {
         if (line ~ /\$\{\{[[:space:]]*(github\.event|github\.head_ref|inputs\.)/) print NR": "$0
       }
     }' "$f")
-  [ -n "$hits" ] && bad "$(basename "$f"): context expression di dalam run -> $hits" ||
-    note "$(basename "$f"): tidak ada interpolasi konteks di run"
+  [ -n "$hits" ] && bad "$(basename "$f"): context expression inside run -> $hits" ||
+    note "$(basename "$f"): no context interpolation in run"
 }
 
 # Repos that are deliberately out of the migration scope in DEPLOY-FLOW.md, with
@@ -174,10 +174,10 @@ check_retention_tags() {
   done
   if [ -z "$all" ]; then
     [ "$seen" -gt 1 ] &&
-      note "tag retention bersih di $seen script deploy"
+      note "tag retention clean across $seen deploy scripts"
     return 0
   fi
-  warn "tag di luar :local/:prev ->$all (pastikan ini pengecualian yang tercatat di §7)"
+  warn "tags outside :local/:prev ->$all (make sure each one is an exception recorded in §7)"
 }
 
 badid() {
@@ -279,7 +279,7 @@ check_base_image_pins() { # C8
         print l
       }' "$f")
     [ -n "$unpinned" ] &&
-      badid C8 "$(basename "$(dirname "$f")")/Dockerfile: FROM tanpa digest -> $(echo $unpinned | tr '\n' ' ')"
+      badid C8 "$(basename "$(dirname "$f")")/Dockerfile: FROM without digest -> $(echo $unpinned | tr '\n' ' ')"
   done
 }
 
@@ -287,9 +287,9 @@ check_build_call() {
   local f="$1"
   grep -q 'docker/build-push-action' "$f" || return 0
   grep -qE '^[[:space:]]*context:[[:space:]]*\.$' "$f" ||
-    bad "$(basename "$f"): buildx tanpa context: ."
+    bad "$(basename "$f"): buildx without context: ."
   grep -qE '^[[:space:]]*file:[[:space:]]*apps/[A-Za-z0-9_.-]+/Dockerfile$' "$f" ||
-    bad "$(basename "$f"): buildx tanpa file: apps/<part>/Dockerfile"
+    bad "$(basename "$f"): buildx without file: apps/<part>/Dockerfile"
 }
 
 check_web_container() {
@@ -299,12 +299,12 @@ check_web_container() {
   # target in apps/web/ is just as concrete, so name the file that proves it
   # instead of failing a repo that never had a web image to begin with.
   if grep -lqE 'image-web:' $wf 2>/dev/null; then
-    ok "frontend: image-web job ada"
+    ok "frontend: image-web job present"
   elif [ -f "$d/apps/web/vercel.json" ] || [ -f "$d/apps/web/netlify.toml" ] ||
        [ -f "$d/apps/web/wrangler.toml" ] || [ -f "$d/apps/web/firebase.json" ]; then
-    ok "frontend: web dikirim ke static host, bukan image"
+    ok "frontend: web shipped to a static host, not an image"
   else
-    badid C3 "frontend: apps/web/ ada tapi tanpa job image-web dan tanpa target static host"
+    badid C3 "frontend: apps/web/ exists but has no image-web job and no static host target"
   fi
   quad=$(find "$d" \( -name node_modules -o -name .git \) -prune -o \
     -type f \( -name '*.container' -o -name '*.quadlet' \) -print 2>/dev/null)
@@ -321,13 +321,13 @@ check_pull_fails_closed() {
   grep -qE 'podman pull' "$d/$script" 2>/dev/null || return 0
   # a pull whose failure stops the deploy is already fail-closed
   if grep -qE '(if ! podman pull|podman pull.*\|\|[[:space:]]*(fail|die|exit))' "$d/$script"; then
-    ok "pull: gagal pull = deploy gagal"
+    ok "pull: failed pull = failed deploy"
   elif grep -qE 'if podman pull' "$d/$script"; then
     grep -qiE 'manifest unknown|no such manifest|manifest for .* not found' "$d/$script" &&
-      ok "pull: hanya manifest-unknown yang dianggap 'tidak berubah'" ||
-      bad "pull: 'if podman pull' tanpa pembeda manifest-unknown (registry mati = deploy sukses)"
+      ok "pull: only manifest-unknown counts as 'unchanged'" ||
+      bad "pull: 'if podman pull' without a manifest-unknown check (registry down = deploy succeeds)"
   else
-    warn "pull: tidak ada guard eksplisit di sekitar podman pull"
+    warn "pull: no explicit guard around podman pull"
   fi
 }
 
@@ -336,8 +336,8 @@ check_path_filter_table() {
   grep -lqE '^[[:space:]]+changes:' $wf 2>/dev/null || return 0
   test=$(find "$d" \( -name node_modules -o -name .git \) -prune -o \
     -type f \( -name 'path-filter-test.sh' -o -name '*path-filter*test*' \) -print -quit 2>/dev/null)
-  [ -n "$test" ] && ok "changes: tabel path filter ada (${test#$d/})" ||
-    bad "changes: job changes tanpa tabel uji path filter"
+  [ -n "$test" ] && ok "changes: path filter table present (${test#$d/})" ||
+    bad "changes: changes job without a path filter test table"
 }
 
 # ------------------------------------------------- workflow budget (W9-W11) ---
@@ -369,21 +369,21 @@ check_cross_workflow_poll() {
     inon && /^[[:space:]]*push:/ { inpush=1; next }
     inon && inpush && /^[[:space:]]*(tags|tags-ignore):/ { inpush=0; next }
     inon && inpush && /^[[:space:]]*(branches|branches-ignore):/ { found=1; inpush=0; next }
-    END { exit(found ? 0 : 1) }' "$f" || { note "$(basename "$f"): W9 bukan workflow Class A, dilewati"; return 0; }
+    END { exit(found ? 0 : 1) }' "$f" || { note "$(basename "$f"): W9 not a class A workflow, skipped"; return 0; }
   # a runner that queries another workflow's runs and sleeps between attempts
   hits=$(job_lines "$f" | awk -F'\t' '
     /^JOB\t/ { j=substr($0,5); next }
     $2 ~ /actions\/workflows\/[A-Za-z0-9_.-]+\.ya?ml\/runs/ { print j }
   ' | sort -u)
   if [ -z "$hits" ]; then
-    note "$(basename "$f"): tidak ada job yang polling workflow lain"
+    note "$(basename "$f"): no job polls another workflow"
     return 0
   fi
   # a single lookup is not a poll; only a retry loop owns the wall
   if grep -qE '^[[:space:]]+sleep [0-9]+' "$f"; then
-    bad "$(basename "$f"): W9 job polling workflow lain di dalam CI -> $(echo $hits | tr '\n' ' ')"
+    bad "$(basename "$f"): W9 job polls another workflow inside CI -> $(echo $hits | tr '\n' ' ')"
   else
-    warn "$(basename "$f"): W9 query workflow lain tanpa loop ($(echo $hits | tr '\n' ' '))"
+    warn "$(basename "$f"): W9 queries another workflow without a loop ($(echo $hits | tr '\n' ' '))"
   fi
 }
 
@@ -399,12 +399,12 @@ check_dependabot_guard() {
       END { for (k in seen) if (seen[k] && !guard[k]) print file": "k }
     '; done)
     [ -n "$badjobs" ] &&
-      bad "W10 guard dependabot tanpa syarat pull_request -> $(echo $badjobs | tr '\n' ' ')" ||
-      ok "W10 guard dependabot dibatasi pull_request"
+      bad "W10 dependabot guard without a pull_request condition -> $(echo $badjobs | tr '\n' ' ')" ||
+      ok "W10 dependabot guard limited to pull_request"
   else
     # a policy choice with a real cost (a Dependabot PR proves less), so it warns and
     # names the lever instead of reddening every repo at once; the owning team decides
-    warn "W10 tidak ada guard Dependabot: PR dependabot menjalankan graf penuh (image/e2e/coverage)"
+    warn "W10 no Dependabot guard: dependabot PRs run the full graph (image/e2e/coverage)"
   fi
 }
 
@@ -423,7 +423,7 @@ check_duplicate_gates() {
       print j "\t" c }
   ')
   if [ -z "$cmds" ]; then
-    note "$(basename "$f"): tidak ada perintah gate di CI"
+    note "$(basename "$f"): no gate command in CI"
     return 0
   fi
   # a job that sets its own test scope runs a different thing, not a duplicate
@@ -437,7 +437,7 @@ check_duplicate_gates() {
     BEGIN { n=split(skip, a, " "); for (i=1;i<=n;i++) if (a[i]!="") s[a[i]]=1 }
     !s[$1] { print $2 }' | sed 's/[[:space:]]\+/ /g' | sort | uniq -d)
   [ -n "$dups" ] && while IFS= read -r c; do
-    [ -n "$c" ] && bad "$(basename "$f"): W11 perintah gate dijalankan dua job -> $c"
+    [ -n "$c" ] && bad "$(basename "$f"): W11 gate command runs in two jobs -> $c"
   done <<EOF
 $dups
 EOF
@@ -449,10 +449,10 @@ EOF
     case "$prim" in
       *"./task check"*|*"./task test"*)
         bad "$(basename "$f"): W11 composite gate runs alongside its part -> $comp| part: $prim" ;;
-      *) note "$(basename "$f"): W11 composite gate tanpa duplikasi" ;;
+      *) note "$(basename "$f"): W11 composite gate without duplication" ;;
     esac
   elif [ -z "$dups" ]; then
-    note "$(basename "$f"): W11 tidak ada perintah gate ganda"
+    note "$(basename "$f"): W11 no duplicate gate command"
   fi
 }
 
@@ -470,12 +470,12 @@ check_workflow_class() {
   local f="$1" cls cancel
   cls=$(wf_class "$f")
   if [ -z "$cls" ]; then
-    bad "$(basename "$f"): W13 tanpa deklarasi class (# class: A|B|C)"
+    bad "$(basename "$f"): W13 without class declaration (# class: A|B|C)"
   else
     ok "$(basename "$f"): W13 class $cls"
   fi
   if ! grep -qE '^concurrency:' "$f"; then
-    bad "$(basename "$f"): W13 tanpa blok concurrency"
+    bad "$(basename "$f"): W13 without a concurrency block"
     return 0
   fi
   cancel=$(awk '/^concurrency:/ { inc=1; next }
@@ -485,13 +485,13 @@ check_workflow_class() {
     A|B)
       # an unconditional true cancels the run the deploy waits on
       if [ "$cancel" = "true" ]; then
-        bad "$(basename "$f"): W13 class $cls cancel-in-progress true tanpa syarat ref (main ikut terbatal)"
+        bad "$(basename "$f"): W13 class $cls cancel-in-progress true without a ref condition (main is cancelled too)"
       else
-        ok "$(basename "$f"): W13 concurrency ada, cancel dibatasi ref"
+        ok "$(basename "$f"): W13 concurrency present, cancel limited to ref"
       fi ;;
     *)
-      [ -n "$cancel" ] && ok "$(basename "$f"): W13 concurrency ada (cancel-in-progress $cancel)" ||
-        ok "$(basename "$f"): W13 concurrency ada" ;;
+      [ -n "$cancel" ] && ok "$(basename "$f"): W13 concurrency present (cancel-in-progress $cancel)" ||
+        ok "$(basename "$f"): W13 concurrency present" ;;
   esac
 }
 
@@ -501,9 +501,9 @@ check_preflight() { # W26
   [ "$cls" = "A" ] || return 0
   has=$(job_lines "$f" | awk -F'\t' '/^JOB\t/ { j=substr($0,5); if (j=="preflight") print j }')
   if [ -n "$has" ]; then
-    ok "$(basename "$f"): W26 preflight ada"
+    ok "$(basename "$f"): W26 preflight present"
   else
-    warn "$(basename "$f"): W26 belum ada job preflight (merah ketahuan di akhir, bukan menit pertama)"
+    warn "$(basename "$f"): W26 no preflight job yet (red shows at the end, not in the first minute)"
   fi
 }
 
@@ -521,18 +521,18 @@ check_cross_file_gates() {
         print cmd "\t" file }'
   done)
   if [ -z "$pairs" ]; then
-    note "W15 tidak ada gate command di file class A"
+    note "W15 no gate command in class A files"
     return 0
   fi
   dup=$(printf '%s\n' "$pairs" | sort -u | awk -F'\t' '
     { files[$1]=files[$1] " " $2; n[$1]++ }
     END { for (c in files) if (n[c] > 1) print c " ->" files[c] }')
   [ -n "$dup" ] && while IFS= read -r l; do
-    [ -n "$l" ] && bad "W15 gate yang sama di dua file class A: $l"
+    [ -n "$l" ] && bad "W15 same gate in two class A files: $l"
   done <<EOF
 $dup
 EOF
-  [ -z "$dup" ] && ok "W15 satu graf gate per push (tidak ada gate ganda antar file)"
+  [ -z "$dup" ] && ok "W15 one gate graph per push (no duplicate gate across files)"
 }
 
 # ------------------------------------------------- W19/W20/W22/W24 (v1.5) ---
@@ -565,14 +565,14 @@ check_action_pinning() { # W19 (fail), W20 (fail), W22 (warn), W24 (warn)
   local f="$1" unpinned lax uploads retentions missing lint
   unpinned=$(unpinned_actions "$f")
   if [ -n "$unpinned" ]; then
-    bad "$(basename "$f"): W19 action tidak dipin ke SHA -> $(printf '%s ' $unpinned)"
+    bad "$(basename "$f"): W19 action not pinned to a SHA -> $(printf '%s ' $unpinned)"
   else
-    ok "$(basename "$f"): W19 semua action dipin ke SHA"
+    ok "$(basename "$f"): W19 all actions pinned to a SHA"
   fi
 
   lax=$(grep -nE 'runs-on:.*-latest[[:space:]]*$' "$f" | sed 's/^[0-9]*://; s/^[[:space:]]*//')
   [ -n "$lax" ] && bad "$(basename "$f"): W20 runner label -latest -> $(echo $lax | tr '\n' ' ')" ||
-    ok "$(basename "$f"): W20 tidak ada runner -latest"
+    ok "$(basename "$f"): W20 no runner -latest"
 
   # counting steps, not blocks: every upload-artifact step should own a
   # retention-days line. A file may pair them any way it likes as long as the
@@ -581,19 +581,19 @@ check_action_pinning() { # W19 (fail), W20 (fail), W22 (warn), W24 (warn)
   retentions=$(grep -cE '^[[:space:]]+retention-days:' "$f")
   if [ "${uploads:-0}" -gt "${retentions:-0}" ]; then
     missing=$((uploads - retentions))
-    warn "$(basename "$f"): W22 $missing dari $uploads upload-artifact tanpa retention-days (default 90 hari)"
+    warn "$(basename "$f"): W22 $missing of $uploads upload-artifact without retention-days (default 90 days)"
   elif [ "${uploads:-0}" -gt 0 ]; then
-    ok "$(basename "$f"): W22 semua upload-artifact punya retention-days"
+    ok "$(basename "$f"): W22 every upload-artifact has retention-days"
   else
-    note "$(basename "$f"): W22 tidak ada upload-artifact"
+    note "$(basename "$f"): W22 no upload-artifact"
   fi
 
   if command -v actionlint >/dev/null 2>&1; then
     lint=$(actionlint -no-color -shellcheck= "$f" 2>&1 | head -5)
-    [ -z "$lint" ] && ok "$(basename "$f"): W24 actionlint bersih" ||
+    [ -z "$lint" ] && ok "$(basename "$f"): W24 actionlint clean" ||
       warn "$(basename "$f"): W24 actionlint -> $(echo "$lint" | tr '\n' ' | ')"
   else
-    note "$(basename "$f"): W24 actionlint tidak terpasang, dilewati"
+    note "$(basename "$f"): W24 actionlint not installed, skipped"
   fi
 }
 
@@ -609,7 +609,7 @@ check_repo() {
   # W1 workflows
   wf=$(ls "$d"/.github/workflows/*.y*ml 2>/dev/null)
   if [ -z "$wf" ]; then
-    bad "tidak ada .github/workflows/*.yml"
+    bad "no .github/workflows/*.yml"
   else
     ok "$(echo "$wf" | wc -l | tr -d ' ') workflow"
     local f
@@ -631,21 +631,21 @@ check_repo() {
 
   # W4 secret scan
   if [ -n "$wf" ] && grep -liE 'gitleaks|trufflehog|secret-scan' $wf 2>/dev/null | grep -q .; then
-    ok "secret scan ada di CI"
+    ok "secret scan present in CI"
   else
-    bad "tidak ada secret scan (gitleaks/trufflehog) di CI"
+    bad "no secret scan (gitleaks/trufflehog) in CI"
   fi
 
   # W5 dependabot
   local db="$d/.github/dependabot.yml"
   if [ ! -f "$db" ]; then
-    bad "tidak ada .github/dependabot.yml"
+    bad "no .github/dependabot.yml"
   else
     grep -qE 'package-ecosystem:[[:space:]]*"?github-actions' "$db" &&
-      ok "dependabot: github-actions" || bad "dependabot tanpa ekosistem github-actions"
+      ok "dependabot: github-actions" || bad "dependabot without a github-actions ecosystem"
     case "$stacks" in
-      *node*) grep -qE 'package-ecosystem:[[:space:]]*"?npm' "$db" && ok "dependabot: npm" || bad "dependabot tanpa npm";;
-      *go*)   grep -qE 'package-ecosystem:[[:space:]]*"?gomod' "$db" && ok "dependabot: gomod" || bad "dependabot tanpa gomod";;
+      *node*) grep -qE 'package-ecosystem:[[:space:]]*"?npm' "$db" && ok "dependabot: npm" || bad "dependabot without npm";;
+      *go*)   grep -qE 'package-ecosystem:[[:space:]]*"?gomod' "$db" && ok "dependabot: gomod" || bad "dependabot without gomod";;
     esac
   fi
 
@@ -654,55 +654,55 @@ check_repo() {
   case "$stacks" in
     *node*)
       if [ -n "$wf" ] && grep -liE 'pnpm audit|npm audit|osv-scanner|aquasecurity/trivy|snyk' $wf 2>/dev/null | grep -q .; then
-        ok "node: dependency CVE scan (audit/osv/trivy) ada"
+        ok "node: dependency CVE scan (audit/osv/trivy) present"
       else
-        bad "node: tidak ada dependency CVE scan (pnpm audit / osv-scanner / trivy)"
+        bad "node: no dependency CVE scan (pnpm audit / osv-scanner / trivy)"
       fi;;
   esac
   case "$stacks" in
     *go*)
       grep -rq 'govulncheck' "$d"/.github/workflows 2>/dev/null &&
-        ok "go: govulncheck ada" || bad "go: tidak ada govulncheck (go.mod terdeteksi)"
+        ok "go: govulncheck present" || bad "go: no govulncheck (go.mod detected)"
       ;;
   esac
   case "$stacks" in
     *nim*)
       if grep -rqE '[0-9a-f]{7,40}' "$d"/*.nimble "$d"/config.nims 2>/dev/null; then
-        ok "nim: dependency dipin (commit ref di .nimble/config.nims)"
+        ok "nim: dependencies pinned (commit ref in .nimble/config.nims)"
       else
-        warn "nim: tidak ada pin commit di .nimble/config.nims (pin manual)"
+        warn "nim: no commit pin in .nimble/config.nims (manual pin)"
       fi
       note "nim: no CVE scanner for Nim packages; gitleaks + review of the pins that apply";;
     *unknown*)
-      warn "stack tidak dikenali, aturan dependency di-skip (tambah deteksi di stacks_of)";;
+      warn "stack not recognised, dependency rules skipped (add detection in stacks_of)";;
   esac
 
   # deploy contract
   if ! deploy=$(deploy_script "$d"); then
-    note "tanpa deploy script (project statis / tidak di-deploy lewat VPS)"
+    note "no deploy script (static project / not deployed through the VPS)"
   else
     printf '  %sdeploy: %s%s\n' "$DIM" "$deploy" "$RST"
     grep -qF -- "$REF_GUARD" "$d/$deploy" &&
-      ok "ref guard fail-closed, bentuk persis" ||
-      bad "ref guard tidak sesuai (harus: $REF_GUARD)"
+      ok "ref guard fail-closed, exact form" ||
+      bad "ref guard does not match (must be: $REF_GUARD)"
     grep -qE 'flock[[:space:]]' "$d/$deploy" &&
-      ok "flock lock ada" || bad "tidak ada flock"
+      ok "flock lock present" || bad "no flock"
     if grep -qE 'podman (tag|build)[^\n]*\$\{?(REVID|COMMIT_SHA|GITHUB_SHA|SHA|REV)\}?' "$d/$deploy"; then
-      bad "ada tag image pakai commit SHA (harus :local / :prev saja)"
+      bad "image tag uses a commit SHA (must be :local / :prev only)"
     else
-      ok "tidak ada tag commit SHA"
+      ok "no commit SHA tag"
     fi
     grep -qE ':local' "$d/$deploy" && grep -qE ':prev' "$d/$deploy" &&
-      ok ":local dan :prev dipakai" || bad ":local/:prev tidak lengkap"
+      ok ":local and :prev used" || bad ":local/:prev incomplete"
     # retention: a podman tag whose target is neither :local nor :prev leaves a third
     # tag in the store. §7 lists the documented exceptions; anything else is drift.
     # Every deploy script in the repo is read, not just the one D1 resolved: the
     # RC/rollback/cutover scripts rotate tags too, and a `:release` written in
     # cutover.sh was invisible while only deploy-vps.sh was inspected.
     check_retention_tags "$d"
-    grep -qiE 'smoke|health|readyz|wait_healthy' "$d/$deploy" && ok "smoke/health check ada" ||
-      { case "$deploy" in *static*) warn "tanpa smoke eksplisit (deploy static)";; *) bad "tidak ada smoke/health check";; esac; }
-    grep -qiE 'rollback|:prev' "$d/$deploy" && ok "jalur rollback ada" || bad "tidak ada rollback"
+    grep -qiE 'smoke|health|readyz|wait_healthy' "$d/$deploy" && ok "smoke/health check present" ||
+      { case "$deploy" in *static*) warn "no explicit smoke check (static deploy)";; *) bad "no smoke/health check";; esac; }
+    grep -qiE 'rollback|:prev' "$d/$deploy" && ok "rollback path present" || bad "no rollback"
     check_pull_fails_closed "$d" "$deploy"
   fi
 
@@ -724,5 +724,5 @@ else
   done
 fi
 
-printf '\n%s repos, %s violasi, %s warning\n' "$REPOS" "$FAILS" "$WARNS"
+printf '\n%s repos, %s violations, %s warning\n' "$REPOS" "$FAILS" "$WARNS"
 [ "$FAILS" -eq 0 ]
