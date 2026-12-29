@@ -1,6 +1,6 @@
 # Majadu App — Design System
 
-Version: 4.1.0
+Version: 4.2.0
 Last reviewed: 2026-11-27
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
@@ -146,6 +146,31 @@ tracked-label token, used only by `label-meta` and never for data.
 | Label | `--text-xs` | `text-xs text-fg-dim` | Form labels |
 | Meta | `--text-meta` (10px) | `text-meta font-mono label-meta` | Single tracked label |
 | Detail | `--text-2xs` (11px) | `text-2xs` | Compact data, never below |
+
+### Weight roles
+
+Four weights carry the hierarchy. Each role has one weight, and the class
+names it.
+
+| Role | Weight | Tailwind | Usage |
+|------|--------|----------|-------|
+| Body | 400 | `font-normal`, only inside a heavier parent | Descriptions and running text |
+| Row label | 500 | `font-medium` | List rows, chips, names that label a record |
+| Emphasis | 600 | `font-semibold` | Section titles, win and loss counts, the selected state |
+| Title and figure | 700 | `font-bold` | Page titles, card titles, score and stat numerals |
+
+Weights outside this table are not used. `font-black` (900), `font-extrabold`
+(800) and `font-light` (300) are off the scale, and the loaded faces do not
+carry them. IBM Plex Sans is a variable face from 400 to 700. IBM Plex Mono has
+400 and 500 only, so a `font-bold` on `font-mono` is a bold the browser
+synthesizes wherever Plex Mono is the face. Geist Mono or SF Mono draws its own
+weight where it is installed. The synthesized bold is not checked on a rendered
+screen.
+
+The scoreboard app (`apps/scoreboard`) declares no `@font-face`, so on its
+origin the stacks draw only the faces the device has installed.
+
+Checkable: `grep -rnE 'font-(black|extrabold|light)\b' apps/web/src packages/scoreboard-ui/src apps/scoreboard/src` returns nothing.
 
 ### Page title — Batch B
 
