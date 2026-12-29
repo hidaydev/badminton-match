@@ -86,7 +86,7 @@ task                       Single project dispatcher (`./task help`)
 | Nim | 2.4.0 | `deps.lock`, `.github/workflows/ci.yml` |
 | PostgreSQL | 18.6 | CI and dev pin `postgres:18.6`; production runs 19.0 |
 | Node.js | 26 | `.github/workflows/ci.yml` |
-| pnpm | 12.17.0 | `packageManager` in `package.json` |
+| pnpm | 12.31.0 | `packageManager` in `package.json` |
 
 Nim packages are installed into `~/.nimble/pkgs2` and checked against `deps.lock` by
 `./task deps-check`.

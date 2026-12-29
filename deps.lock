@@ -1,10 +1,10 @@
 # deps.lock — pinned toolchain, Nim packages, and gate tools.
 # Format: docs/handbook/deps-format.md. Verify with ./task deps-check.
 # tree = sha256 over the sorted entry lines below (comments excluded).
-tree ca7a284fdade2d5c5228dd3ea15cbfba05edc658d238edd6f5c1b664a8576bd7
+tree 3a9181caa6420cf3d4c488641761f6d8ae89b4e0c4c8040bbb3e96e67372cfab
 
 # Nim toolchain
-nim 2.4.2 toolchain:nim -
+nim 2.4.4 toolchain:nim -
 
 # Container base images (manifest-list digests pinned in apps/api/Dockerfile).
 # The fourth field must equal the digest on the matching FROM line.
@@ -46,12 +46,12 @@ advisory nim:qummy 7654105c1c77b4e935b7fb2ffb3d4dc68959f612 none
 advisory nim:qippy 2e9110652dea36ac2f4b7e111e152e3150ef3848 none
 
 # Frontend gate tools (T-072)
-playwright 1.65.1 npm:playwright -
+playwright 1.66.1 npm:playwright -
 
 # CI-only scanner (SEC-05). The workflow downloads this exact asset and verifies
 # the fourth field with sha256sum, so the lock is the pin and the workflow is the
 # installer. Update both together: docs/handbook/deps-format.md section 2.
-osv-scanner 2.7.0 release:https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_linux_amd64 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
+osv-scanner 2.8.1 release:https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
 # GITLEAKS: the full-history scan needs the CLI, not the action, which only reads
 # the range a push or a pull request names. Same rule as osv-scanner: the
 # workflow that downloads it must carry this digest, and `./task deps-check`
@@ -59,11 +59,11 @@ osv-scanner 2.7.0 release:https://github.com/google/osv-scanner/releases/downloa
 gitleaks 8.30.1 release:https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 
 # Playwright browser builds (revision directory names under the browser cache)
-chromium 1255 playwright-browser:chromium -
-chromium_headless_shell 1255 playwright-browser:chromium_headless_shell -
+chromium 1260 playwright-browser:chromium -
+chromium_headless_shell 1260 playwright-browser:chromium_headless_shell -
 ffmpeg 1013 playwright-browser:ffmpeg -
-firefox 1572 playwright-browser:firefox -
-webkit 2388 playwright-browser:webkit -
+firefox 1589 playwright-browser:firefox -
+webkit 2413 playwright-browser:webkit -
 
 # Locally served fonts (sha256 of the file bytes)
 anton - repo:apps/web/public/fonts/anton.ttf fd9301f2837c99df2be07cc7f0be66e9470f5354d8fcf1606027c67fcd637a53
