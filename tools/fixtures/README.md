@@ -52,9 +52,8 @@ Quick verification:
 shasum -a 256 /tmp/fx-a/v1-fixtures.sql /tmp/fx-b/v1-fixtures.sql
 ```
 
-## Task runner integration (not done yet)
+## Task runner integration
 
-`task.d/dev-v1.sh` still uses `ops/dev/v1/seed.sql`. For `./task dev-v1` to use
-this generator, a new entry is needed in `task` (the dispatcher is owned by the
-platform lane) plus a `task.d/fixtures.sh` script; both are deliberately left
-unchanged in T-099.
+Not wired. `./task dev-v1` builds its database through `ops/dev/v1/up.sh`, which
+applies `ops/dev/v1/seed.sql`. This generator is not called from `task` or
+`task.d/`.
