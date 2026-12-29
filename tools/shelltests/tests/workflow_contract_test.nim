@@ -122,8 +122,10 @@ suite "workflow contract":
   # can drift apart. A matrix of three with `--shard "$SHARD/2"` runs two thirds
   # of the suites twice and skips the rest, which no exit code reports.
   test "every sharded job runs the shard count its matrix declares":
+    # release.yml no longer shards (F-174): its suites run in ci.yml on the same
+    # commit, so the sharded workflows are ci.yml and nightly.yml.
     var seen = 0
-    for workflow in ["ci.yml", "release.yml"]:
+    for workflow in ["ci.yml", "nightly.yml"]:
       let lines = readFile(repoDir / ".github" / "workflows" / workflow).splitLines()
       var declared = ""
       for line in lines:
@@ -135,8 +137,8 @@ suite "workflow contract":
       let n = declared.count('"') div 2
       check n >= 2
       check lines.anyIt(it.contains("--shard \"$SHARD/" & $n & "\""))
-      # The two name styles in use: `(shard 1/3)` in ci.yml and `shard 1 of 3`
-      # in release.yml. Either one has to carry the matrix count.
+      # The name style in use is `(shard 1/4)`; `shard 1 of 4` is accepted too.
+      # Either one has to carry the matrix count.
       check lines.anyIt(it.contains("shard ${{ matrix.shard }}/" & $n) or
         it.contains("shard ${{ matrix.shard }} of " & $n))
       # `./task test-costs` projects the split it writes, so its default has to

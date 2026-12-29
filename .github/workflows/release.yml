@@ -12,11 +12,12 @@
 # therefore leaves production untouched. This workflow never creates or moves a
 # tag; the tag always comes from the operator's signed `git tag -s`.
 #
-# The front end is part of the release gate (QA-02): the web job type checks,
-# tests and builds both apps, and the e2e job drives the built web bundle. No
-# job repeats another job's command: `./task ci` covers the Nim suites, and e2e
-# boots the API it drives. Each job keeps the repository's 15-minute cap and
-# its own cache.
+# The gate is not run again here (F-174). `ci.yml` runs the full gate on the
+# push that put this commit on `release/**` or `main`, and tag integrity needs a
+# green `ci.yml` push run for GITHUB_SHA. What is left here is what only a
+# release does: the release-only static checks, the image, its signature and
+# the GitHub Release. Each job keeps the repository's 15-minute cap and its own
+# cache.
 name: Release
 
 on:
@@ -36,16 +37,16 @@ env:
   NIM_VERSION: "2.4.4"
 
 jobs:
-  # The tag gate. It reads the checkout and the API, so it finishes in seconds
-  # and the slow jobs below run beside it instead of behind it: one serial job
-  # for the whole suite hit the 15-minute cap on 2026-11-16 (run 43831303902)
-  # with every test that ran green, and a cap that fails a healthy tree is not a
-  # gate. Splitting the work is the fix; the cap, the suite list and the skip
-  # allowlist are unchanged.
+  # The tag gate. It reads the checkout and the GitHub API, so it finishes in
+  # seconds. The suites do not run here: the push runs of ci.yml ran them on
+  # this commit, and the last step below requires one of those runs to be green.
   tag-integrity:
     name: "Release: tag integrity"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,11 +101,26 @@ jobs:
             echo "::error::VERSION is '$version' but the tag says '$expected'"
             exit 1
           fi
+      # F-174: the gate ran on this commit in ci.yml, on the push that put it on a
+      # release branch or main. Only a green run of that workflow counts, and an
+      # API error fails the step: the tag needs a verdict, not the absence of one.
+      - name: "Release: ci.yml passed on this commit"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          green=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?event=push&head_sha=$SHA&status=success&per_page=1" --jq '.total_count')
+          if [ "$green" -lt 1 ]; then
+            echo "::error::no green ci.yml push run for $SHA; the gate has not passed on the tagged commit"
+            echo "::error::push the release branch, wait for CI to go green, then push the tag"
+            exit 1
+          fi
+          echo "ci.yml has a green push run for $(printf '%.7s' "$SHA")"
 
-  # The database-free half of the old single `verify` job, split the way
-  # `ci.yml` splits it: `api-check` runs `--static` and `api-test` is the job
-  # that compiles and runs every suite, so no tree is compiled twice. The union
-  # of `static` and `test` is exactly the work `./task ci` did here.
+  # The release-only static checks. ci.yml runs the same gates on the same
+  # commit, except `./task ci-guards --release` (the RC rewrite tripwire), which
+  # nothing else runs, so this job stays until that check has another home.
   static:
     name: "Release: static"
     runs-on: ubuntu-24.04
@@ -150,7 +166,7 @@ jobs:
       - name: "Release: install pinned deps"
         run: ./task deps-install
       # QA-25: the static gates need no database. `--static` skips compiling the
-      # suites because `test` compiles and runs them in the shards below.
+      # suites because `ci.yml` compiles and runs them in its shards.
       - name: "Release: static gates"
         run: ./task check --static
       - name: "Release: build"
@@ -170,294 +186,11 @@ jobs:
       - name: "Release: docs claims"
         run: ./task docs-check
 
-  # The suite half, sharded exactly as `ci.yml` shards it: the sorted suite list
-  # is split against the measured cost table, each shard gets its own database
-  # service on its own runner, and `./task test --timing` records per-suite wall
-  # time. No suite is skipped and the allowlist is empty, so a shard that cannot
-  # run its slice fails the release.
-  test:
-    name: "Release: test shard ${{ matrix.shard }} of 4"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ["1", "2", "3", "4"]
-    services:
-      postgres:
-        image: postgres:18.6
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s
-          --health-timeout 5s --health-retries 10
-    env:
-      MAJADU_PG_ADMIN_DSN: postgresql://postgres:postgres@127.0.0.1:5432/postgres
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jiro4989/setup-nim-action@08957181dc5baf5f8446497598f798020a03e66a # v2.5.1
-        with:
-          nim-version: ${{ env.NIM_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nimble
-          key: nimble-${{ runner.os }}-${{ hashFiles('deps.lock') }}
-      # OPS-19: a warm run reuses the compiler cache instead of rebuilding the
-      # whole Nim tree. The key carries the sources, so a changed file gets a
-      # fresh cache and restore-keys supplies the unchanged remainder.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            .cache/*/check
-            .cache/*/build
-          key: nimcache-${{ runner.os }}-${{ hashFiles('deps.lock', 'config.nims', 'majadu.nimble', 'apps/**/*.nim', 'modules/**/*.nim', 'shared/**/*.nim', 'tools/**/*.nim') }}
-          restore-keys: |
-            nimcache-${{ runner.os }}-
-      # Nim's `re` binds to the system PCRE 1 library at run time, and the
-      # runner image does not ship it.
-      # W28 (QOUVER_CICD_STANDARD §12.2) / B-02: the packages are provisioned
-      # once per cache key and installed from disk by every later job. The step
-      # measured 30 to 44s per job across the last ten main runs, and 87 to 186s
-      # when the mirror was slow (main 44478153535).
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/majadu-runtime-debs
-          key: runtime-debs-${{ runner.os }}-${{ hashFiles('ops/ci/runtime-packages.txt') }}
-      - name: "Dependencies: install the runtime C libraries"
-        env:
-          MAJADU_RUNTIME_DEPS_CACHE: ${{ runner.temp }}/majadu-runtime-debs
-        run: |
-          mkdir -p "$MAJADU_RUNTIME_DEPS_CACHE"
-          cp -a "$HOME/.cache/majadu-runtime-debs/." "$MAJADU_RUNTIME_DEPS_CACHE/" 2>/dev/null || true
-          ./task runtime-deps
-          cp -a "$MAJADU_RUNTIME_DEPS_CACHE/." "$HOME/.cache/majadu-runtime-debs/" 2>/dev/null || true
-      - name: "Dependencies: install pinned Nim packages"
-        run: ./task deps-install
-      - name: "Database: provision and create the test database"
-        env:
-          MAJADU_DEV_ENV: ${{ runner.temp }}/dev.env
-        run: |
-          ./task dev-db
-          # `dev-db` only creates bm2_dev and bm2_template, and `./task test`
-          # refuses a DSN whose database name does not contain "test".
-          psql "$MAJADU_PG_ADMIN_DSN" -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT 'CREATE DATABASE bm2_test OWNER bm2_owner'
-          WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'bm2_test') \gexec
-          SQL
-      # `dev-db` creates empty databases; the integration suites assume the
-      # schema and the reference rows exist.
-      - name: "Database: migrate and seed"
-        env:
-          MAJADU_PG_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_test
-        run: |
-          mkdir -p .cache/ci
-          nim c --hints:off -d:release -o:.cache/ci/dbtools tools/dbtools/main.nim
-          .cache/ci/dbtools migrate --dir db/migrations
-          .cache/ci/dbtools seed --dir db/seeds
-      # SQ-17: the import and ratingingest suites are the two heaviest tools in
-      # the tree, and a missing DSN makes them exit 77. `./task test` fails an
-      # undocumented skip, but the release must also give them the databases
-      # they need instead of tripping that failure. The source is the captured
-      # v1 schema plus its fixture; the target is a fresh copy of the migrated
-      # database.
-      - name: "Import: provision the v1 source and targets"
-        env:
-          IMPORT_SOURCE_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_import_source_test
-          BULK_SOURCE_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_import_bulk_source_test
-        run: |
-          psql "$MAJADU_PG_ADMIN_DSN" -v ON_ERROR_STOP=1 \
-            -c "CREATE DATABASE bm2_import_source_test" \
-            -c "CREATE DATABASE bm2_import_target_test OWNER bm2_owner TEMPLATE bm2_test" \
-            -c "CREATE DATABASE bm2_import_bulk_source_test" \
-            -c "CREATE DATABASE bm2_import_bulk_target_test OWNER bm2_owner TEMPLATE bm2_test"
-          psql -v ON_ERROR_STOP=1 -q -d "$IMPORT_SOURCE_DSN" \
-            -f ops/dev/v1/schema.sql
-          psql -v ON_ERROR_STOP=1 -q -d "$IMPORT_SOURCE_DSN" \
-            -f ops/dev/v1/fixtures/v1-fixtures.sql
-          psql -v ON_ERROR_STOP=1 -q -d "$BULK_SOURCE_DSN" \
-            -f ops/dev/v1/schema.sql
-          psql -v ON_ERROR_STOP=1 -q -d "$BULK_SOURCE_DSN" \
-            -f testdata/import/production-shaped.sql
-          for dsn in "$IMPORT_SOURCE_DSN" "$BULK_SOURCE_DSN"; do
-            loaded=$(psql -d "$dsn" -tAc "select to_regnamespace('bm')")
-            if [ "$loaded" != "bm" ]; then
-              echo "$dsn has no bm schema" >&2
-              exit 1
-            fi
-          done
-      - name: "Release: test this shard"
-        env:
-          SHARD: ${{ matrix.shard }}
-          MAJADU_PG_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_test
-          MAJADU_IMPORT_TEST_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_import_target_test
-          MAJADU_IMPORT_TEST_SOURCE_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_import_source_test
-          MAJADU_IMPORT_BULK_TARGET_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_import_bulk_target_test
-          MAJADU_IMPORT_BULK_SOURCE_DSN: postgresql://postgres:postgres@127.0.0.1:5432/bm2_import_bulk_source_test
-        run: ./task test --timing --shard "$SHARD/4"
-      - name: "Release: timing report"
-        if: always()
-        run: |
-          for f in .cache/*/timing/test.tsv; do
-            [ -f "$f" ] || continue
-            echo "== $f"
-            sort -t"$(printf '\t')" -k2,2nr "$f" | head -10
-          done
-      # QA-11: JUnit, the machine-readable failure list and the timing table
-      # from this shard, uploaded only when the shard fails.
-      - name: "Release: upload this shard's failure reports"
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-test-results-${{ matrix.shard }}
-          path: |
-            .cache/*/failures.tsv
-            .cache/*/junit/junit.xml
-            .cache/*/timing/*.tsv
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 14
-
-  web:
-    name: "Release: web"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          cache: pnpm
-      - name: "Web: install"
-        run: pnpm install --frozen-lockfile
-      # QA-02: `./task ci` skips the TypeScript half, so the release gate runs
-      # it here. `pnpm check:web` is tsc plus vitest for both front-end apps.
-      - name: "Web: check"
-        run: pnpm check:web
-      - name: "Web: build"
-        run: pnpm build:web
-      # PWA-03: the scoreboard is the build used in the hall, so a release must
-      # produce it and prove its service worker precaches the shell.
-      - name: "Scoreboard: build"
-        run: pnpm build:scoreboard
-      - name: "Scoreboard: assert the service worker precache"
-        run: ./task scoreboard-pwa
-
-  e2e:
-    name: "Release: e2e"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:18.6
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s
-          --health-timeout 5s --health-retries 10
-    env:
-      MAJADU_PG_ADMIN_DSN: postgresql://postgres:postgres@127.0.0.1:5432/postgres
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jiro4989/setup-nim-action@08957181dc5baf5f8446497598f798020a03e66a # v2.5.1
-        with:
-          nim-version: ${{ env.NIM_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nimble
-          key: nimble-${{ runner.os }}-${{ hashFiles('deps.lock') }}
-      # Nim's `re` binds to the system PCRE 1 library at run time, and the
-      # runner image does not ship it.
-      # W28 (QOUVER_CICD_STANDARD §12.2) / B-02: the packages are provisioned
-      # once per cache key and installed from disk by every later job. The step
-      # measured 30 to 44s per job across the last ten main runs, and 87 to 186s
-      # when the mirror was slow (main 44478153535).
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/majadu-runtime-debs
-          key: runtime-debs-${{ runner.os }}-${{ hashFiles('ops/ci/runtime-packages.txt') }}
-      - name: "Dependencies: install the runtime C libraries"
-        env:
-          MAJADU_RUNTIME_DEPS_CACHE: ${{ runner.temp }}/majadu-runtime-debs
-        run: |
-          mkdir -p "$MAJADU_RUNTIME_DEPS_CACHE"
-          cp -a "$HOME/.cache/majadu-runtime-debs/." "$MAJADU_RUNTIME_DEPS_CACHE/" 2>/dev/null || true
-          ./task runtime-deps
-          cp -a "$MAJADU_RUNTIME_DEPS_CACHE/." "$HOME/.cache/majadu-runtime-debs/" 2>/dev/null || true
-      - name: "Dependencies: install pinned Nim packages"
-        run: ./task deps-install
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          cache: pnpm
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('deps.lock') }}
-      - name: "E2E: install"
-        run: pnpm install --frozen-lockfile
-      # The system libraries come from the pinned list in e2e/system-deps.txt
-      # through `./task browser-deps`, never from `install --with-deps`: that
-      # call let apt resolve Recommends: and spent 13m47s of a 15-minute job on
-      # 2026-11-18 before the cap cancelled it. Every pinned browser is still
-      # downloaded, not just the two the suite runs, because `deps.lock` pins
-      # firefox as well and a cold cache has to produce all of them.
-      - name: "E2E: install browsers"
-        run: pnpm exec playwright install
-      # Each apt invocation is capped inside the target, so a stalled mirror ends
-      # this step with its own message instead of eating the job's budget. The
-      # .deb cache lets a repeat run install from disk without a mirror.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/majadu-debs
-          key: browser-debs-${{ runner.os }}-${{ hashFiles('e2e/system-deps.txt') }}
-      - name: "E2E: system libraries"
-        env:
-          MAJADU_BROWSER_DEPS_CACHE: ${{ runner.temp }}/majadu-debs
-        run: |
-          mkdir -p "$MAJADU_BROWSER_DEPS_CACHE"
-          cp -a "$HOME/.cache/majadu-debs/." "$MAJADU_BROWSER_DEPS_CACHE/" 2>/dev/null || true
-          ./task browser-deps
-          cp -a "$MAJADU_BROWSER_DEPS_CACHE/." "$HOME/.cache/majadu-debs/" 2>/dev/null || true
-      # A browser that will not start names the missing shared library, so a red
-      # release run says why before the suite is attempted.
-      - name: "E2E: browsers start"
-        run: ./task browser-check
-      - name: "Database: provision"
-        env:
-          MAJADU_DEV_ENV: ${{ runner.temp }}/dev.env
-        run: |
-          ./task dev-db
-          psql "$MAJADU_PG_ADMIN_DSN" -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE \"$(whoami)\" LOGIN SUPERUSER PASSWORD 'postgres'"
-      # QA-03: production is Linux and the Linux visual baseline has to be
-      # committed and non-empty. A missing set fails here with the command that
-      # records it; it is never recorded from a tag build.
-      - name: "E2E: require the Linux baseline"
-        run: |
-          present=0
-          if [ -d e2e/__screenshots__/linux ] &&
-            [ -n "$(ls -A e2e/__screenshots__/linux 2>/dev/null)" ]; then
-            present=1
-          fi
-          if [ "$present" = 0 ]; then
-            echo "::error::e2e/__screenshots__/linux is missing or empty and a tag must compare against it."
-            echo "::error::Record it deliberately on a Linux machine (see e2e/README.md), review it and commit e2e/__screenshots__/linux/."
-            exit 1
-          fi
-      - name: "E2E: run"
-        env:
-          PGPASSWORD: postgres
-        run: ./task e2e
-
   image:
     name: "Release: image"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [tag-integrity, static, test, web, e2e]
+    needs: [tag-integrity, static]
     permissions:
       contents: read
       packages: write

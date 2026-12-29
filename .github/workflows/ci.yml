@@ -127,8 +127,9 @@ jobs:
     # task.d/test-costs.tsv (measured on this runner, written by
     # `./task test-costs`), so every job runs the same files every time and the
     # slowest shard stays inside the W8 ceiling; without the table it falls back
-    # to a positional split. The table plans 524 s at two, 350 s at three and 262
-    # s at four; the three-shard set measured 406/328/312 s on main 2026-11-20.
+    # to a positional split. The table plans 564 s at two, 376 s at three and 282
+    # s at four (refreshed from the green main runs of 2026-12-27); the three-shard
+    # set measured 406/328/312 s on main 2026-11-20.
     # Three shards were no longer the tail once `E2E: browser` was split, but
     # they left the run wall at ~600 s against the class A budget: the fourth
     # shard is what buys the headroom rather than the last 40 s of a job that
@@ -425,8 +426,10 @@ jobs:
       - name: "Dependencies: install pinned Nim packages"
         run: ./task deps-install
       # The one gate a laptop runs, run here unchanged: the golden CI/CD contract, a shell
-      # syntax pass over every script this repo ships, the secret scan, then the repo's own
-      # static checks (`task.d/gate.local.sh`: the contract fingerprint and the quoted counts).
+      # syntax pass over every script this repo ships, the secret scan (skipped in this job:
+      # gitleaks is not installed here, and the pinned scan runs in the supply-chain job), then
+      # the repo's own static checks (`task.d/gate.local.sh`: the contract fingerprint and the
+      # quoted counts).
       # The toolchain above is installed for those two, so this job runs the same file a
       # developer runs rather than a copy of its steps.
       - name: "Preflight: ./task gate"
