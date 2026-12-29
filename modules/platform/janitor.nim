@@ -1,8 +1,6 @@
-import std/[json, times]
+import std/times
 import db/db
 import clock
-import config/registry
-import config/store
 
 type
   PurgeOutcome* = object
