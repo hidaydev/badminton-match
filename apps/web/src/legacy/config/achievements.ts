@@ -35,7 +35,6 @@ export interface MedalTierStyle {
   faceStops: [string, string]
   glyphStops: [string, string, string]
   specular: string
-  glow: string
   pillBg: string
   pillText: string
   pillBorder: string
@@ -50,7 +49,6 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     faceStops: ['#2e1b12', '#120a06'],
     glyphStops: ['#ffe2c7', '#df8c49', '#8a4213'],
     specular: '#ffe4cc',
-    glow: 'rgba(192, 133, 82, 0.45)',
     pillBg: 'bg-warning/15',
     pillText: 'text-warning',
     pillBorder: 'border-warning/30',
@@ -63,7 +61,6 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     faceStops: ['#22272e', '#0d1013'],
     glyphStops: ['#ffffff', '#cfd6de', '#717d8c'],
     specular: '#ffffff',
-    glow: 'rgba(199, 204, 209, 0.45)',
     pillBg: 'bg-elevated',
     pillText: 'text-fg-dim',
     pillBorder: 'border-border',
@@ -76,7 +73,6 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     faceStops: ['#2c210d', '#110c04'],
     glyphStops: ['#fff8d9', '#f3c144', '#946108'],
     specular: '#fffbe8',
-    glow: 'rgba(227, 179, 65, 0.5)',
     pillBg: 'bg-accent/15',
     pillText: 'text-accent',
     pillBorder: 'border-accent/40',
@@ -89,7 +85,6 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     faceStops: ['#10242b', '#050f13'],
     glyphStops: ['#f0fdff', '#85dceb', '#2c7c8c'],
     specular: '#e8fbff',
-    glow: 'rgba(165, 216, 224, 0.5)',
     pillBg: 'bg-info/15',
     pillText: 'text-info',
     pillBorder: 'border-info/30',
@@ -102,7 +97,6 @@ export const MEDAL_TIER_STYLES: MedalTierStyle[] = [
     faceStops: ['#1b212b', '#080b0f'],
     glyphStops: ['#f1f5f9', '#94a3b8', '#475569'],
     specular: '#f8fafc',
-    glow: 'rgba(154, 164, 178, 0.45)',
     pillBg: 'bg-elevated',
     pillText: 'text-fg',
     pillBorder: 'border-border',
@@ -121,7 +115,6 @@ export const UNKNOWN_MEDAL_STYLE: MedalTierStyle = {
   faceStops: ['#232a33', '#0c1015'],
   glyphStops: ['#cdd6e0', '#94a0af', '#4d5765'],
   specular: '#dbe3ea',
-  glow: 'rgba(148, 163, 184, 0.22)',
   pillBg: 'bg-elevated',
   pillText: 'text-fg-dim',
   pillBorder: 'border-border',
@@ -167,7 +160,6 @@ export function getEventMedalStyle(toneHex: string): MedalTierStyle {
       blendRgb(rgb, black, 0.45),
     ],
     specular: blendRgb(rgb, white, 0.8),
-    glow: `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.45)`,
     pillBg: 'bg-elevated',
     pillText: 'text-fg',
     pillBorder: 'border-border',
