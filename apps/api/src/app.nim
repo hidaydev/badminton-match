@@ -1,4 +1,4 @@
-import std/[base64, json, locks, options, os, sets, strutils, sysrand, tables, times, uri]
+import std/[base64, json, locks, options, os, sets, strutils, tables, times, uri]
 import qummy
 import auth_middleware
 import clock
@@ -22,6 +22,7 @@ import route_access
 import security_headers
 import server
 import db/db
+import hex
 import sha256
 import share/crypto
 import share/store as shareStore
@@ -33,6 +34,7 @@ import session/schedule as sessionSchedule
 import session/scoring as sessionScoring
 import session/sides as sessionSides
 import session/swap as sessionSwap
+import token
 import tournament/store as tournamentStore
 import platform/ws_ticket as wsTicket
 import platform/idempotency
@@ -125,24 +127,6 @@ proc database(): Db =
 # instead of deriving it again. Each connection is served on a single worker
 # thread, so a threadvar cannot leak a label between requests.
 var currentRouteLabel {.threadvar.}: string
-
-proc randomHex*(count: int): string =
-  var bytes = newSeq[byte](count)
-  if not urandom(bytes):
-    raise newException(IOError, "cannot read random bytes")
-  for value in bytes:
-    result.add(toHex(value, 2).toLowerAscii)
-
-proc hexBytes*(value: string): seq[byte] =
-  if value.len mod 2 != 0:
-    raise newException(ValueError, "odd hex length")
-  result = newSeq[byte](value.len div 2)
-  for index in 0 ..< result.len:
-    result[index] = byte(parseHexInt(value[index * 2 .. index * 2 + 1]))
-
-proc bytesHex*(value: seq[byte]): string =
-  for byteValue in value:
-    result.add(toHex(byteValue, 2).toLowerAscii)
 
 proc b64url*(value: string): string =
   encode(value).replace('+', '-').replace('/', '_').strip(chars = {'='})
@@ -681,15 +665,15 @@ proc startAuth(request: Request, snapshot: Snapshot) =
   # slot is reserved once the state exists, and the callback or the expiry
   # frees it.
   let address = clientIp(request, trustedProxies())
-  let state = randomHex(32)
+  let state = newOpaqueToken()
   let stateKey = sha256Hex(state)
   let wait = application.flowBudget.admit(stateKey, address, expires, now,
     maxPendingFlowsPerAddress)
   if wait > 0:
     rateLimited(request, Decision(allowed: false, retryAfter: wait))
     return
-  let nonce = randomHex(32)
-  let verifier = randomHex(32)
+  let nonce = newOpaqueToken()
+  let verifier = newOpaqueToken()
   let challenge = b64url(sha256Raw(verifier))
   let (keyId, encrypted) = encryptWith(application.keyring, verifier, state)
   try:
@@ -976,22 +960,18 @@ proc listCommunities(request: Request,
   ## installs a tenant and the membership join below matched nothing under the
   ## policy set: every signed-in user got `{"items":[]}` and the web client,
   ## which takes its membership list from here, landed on the empty state. The
-  ## root table names the communities; this user's role in each is read on a
-  ## facade that declares it. Same order, same four fields, same empty answer.
+  ## definer read answers for this user's own memberships only. Same order, same
+  ## four fields, same empty answer.
   let user = requireUser(request, snapshot)
   if user.isNone: return
+  # One definer read returns this user's memberships in slug order (0066).
   var items = newJArray()
-  for community in database().query(
-      "select id, slug, name from platform.community order by slug"):
-    let communityId = community.get("id")
-    let member = database().scoped(communityId).queryOne(
-      """select role from community.membership
-         where community_id = $1::uuid and user_id = $2::uuid""",
-      @[textParam(communityId), textParam(user.get.id)])
-    if member.isNone:
-      continue
-    items.add(%*{"id": community.get("id"), "slug": community.get("slug"),
-      "name": community.get("name"), "role": member.get.get("role")})
+  for membership in database().query(
+      """select community_id::text as id, slug, name, role
+         from community.memberships_for_user($1::uuid)""",
+      @[textParam(user.get.id)]):
+    items.add(%*{"id": membership.get("id"), "slug": membership.get("slug"),
+      "name": membership.get("name"), "role": membership.get("role")})
   jsonResponse(request, 200, %*{"items": items})
 
 proc jsonString(body: JsonNode, key: string): string =
@@ -2779,16 +2759,23 @@ proc getSessionDetail(request: Request, ctx: CommunityContext,
   ## The whole session in one read: header, who is playing and the games. The
   ## schedule has a write endpoint but no read of its own, and a page cannot
   ## render games it has no keys for.
-  let loaded = sessionDetail.load(database(), ctx.communityId, sessionId)
+  let db = database()
+  # The version is one statement. A poll that already holds it costs a 304
+  # instead of the full read; zero means the id names no session here.
+  let version = sessionDetail.versionOf(db, ctx.communityId, sessionId)
+  if version == 0:
+    problem(request, 404, "NOT_FOUND", "session not found")
+    return
+  let held = "\"" & $version & "\""
+  if ifNoneMatchHits(request, held):
+    send(request, 304, @[("ETag", held), ("Cache-Control", "no-store")], "")
+    return
+  let loaded = sessionDetail.load(db, ctx.communityId, sessionId)
   if loaded.isNone:
     problem(request, 404, "NOT_FOUND", "session not found")
     return
   let session = loaded.get
   let etag = "\"" & $session.version & "\""
-  # A poll that already has this version costs a 304 instead of the full read.
-  if ifNoneMatchHits(request, etag):
-    send(request, 304, @[("ETag", etag), ("Cache-Control", "no-store")], "")
-    return
   var participants = newJArray()
   for entry in session.participants:
     participants.add(%*{"playerId": entry.playerId, "name": entry.name,
@@ -2860,11 +2847,7 @@ proc publicStandings(board: Option[JsonNode]): JsonNode =
     })
   %*{"items": items}
 
-proc resolveShare(code: string): Option[JsonNode] =
-  let found = shareStore.resolve(database(), application.keyring, code)
-  if found.isNone:
-    return none(JsonNode)
-  let value = found.get
+proc sharePayload(value: shareStore.ShareLookup): JsonNode =
   # The code named its community, so every read below declares it. A spectator
   # holds no session, so this is the one path where a missing scope is not a
   # permission error but an empty page.
@@ -2916,15 +2899,26 @@ proc resolveShare(code: string): Option[JsonNode] =
   }
   if rules.isSome:
     shared["scoring"] = scoringJson(rules.get)
-  some(shared)
+  shared
 
 proc getShared(request: Request, code: string) =
-  let shared = resolveShare(code)
-  if shared.isNone:
+  ## The public poll. Resolving the code runs on every request, so a revoked
+  ## link still answers 404. The session version is the ETag: an unchanged poll
+  ## costs the version read and a 304, not the whole payload.
+  let found = shareStore.resolve(database(), application.keyring, code)
+  if found.isNone:
     problem(request, 404, "NOT_FOUND", "link not found")
     return
-  jsonResponse(request, 200, shared.get,
-    [("X-Robots-Tag", "noindex")])
+  let value = found.get
+  let version = sessionDetail.versionOf(database().scoped(value.communityId),
+    value.communityId, value.sessionId)
+  let etag = "\"" & $version & "\""
+  if ifNoneMatchHits(request, etag):
+    send(request, 304, @[("ETag", etag), ("Cache-Control", "no-store"),
+      ("X-Robots-Tag", "noindex")], "")
+    return
+  jsonResponse(request, 200, sharePayload(value),
+    [("X-Robots-Tag", "noindex"), ("ETag", etag)])
 
 proc optInt(value: Option[int]): JsonNode =
   if value.isSome: %value.get else: newJNull()
@@ -3009,17 +3003,13 @@ proc rankingPlayer(request: Request, communityId, timezone, playerId: string,
   let query = ratingRead.BoardQuery(communityId: communityId,
     asOf: asOf, params: params, limit: limit, tier: "",
     minSessions: minSessions, playerIds: playerIds)
-  let rows = ratingRead.board(database(), query)
-  var found = false
-  var item: JsonNode
-  for row in rows:
-    if row.playerId == playerId:
-      item = boardRowJson(row.rank, row)
-      found = true
-      break
-  if not found:
+  # One row of the board: the same projection and cut as the list, without
+  # building the whole board for a single player.
+  let entry = ratingRead.boardEntry(database(), query, playerId)
+  if entry.isNone:
     problem(request, 404, "NOT_FOUND", "player is not on the board")
     return
+  var item = boardRowJson(entry.get.rank, entry.get)
   # The v1 detail view explained why a player could be missing, so it got the
   # same window numbers as the board.
   item["windowWeeks"] = %params.windowWeeks

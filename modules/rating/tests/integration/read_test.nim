@@ -1,4 +1,4 @@
-import std/[json, math, options, os, strutils, unittest]
+import std/[json, math, options, os, strutils, tables, unittest]
 import db/db
 import community_time
 import ../../read
@@ -321,6 +321,42 @@ suite "ranking read":
     # Players whose only sessions are older than the window never appear.
     for index in 210 ..< 220:
       check boardEntry(database, query(), players[index]).isNone
+
+  test "a detail row is the list row at the cut, under a filter and a scope":
+    ## The member page reads one row where the list reads all of them, so the
+    ## two must agree for every player: the rank, the points and the movement,
+    ## and an absent player is absent from both, at the production cap, a
+    ## smaller cut, the evidence floor and a player scope.
+    var cases = @[
+      query(), BoardQuery(communityId: communityId, asOf: asOf,
+        params: params(), limit: 10, tier: ""),
+      BoardQuery(communityId: communityId, asOf: asOf, params: params(),
+        limit: 200, tier: "", minSessions: 3)]
+    for boardQuery in cases:
+      let list = board(database, boardQuery)
+      var listed = initTable[string, BoardRow]()
+      for row in list:
+        listed[row.playerId] = row
+      for player in players:
+        let detail = boardEntry(database, boardQuery, player)
+        if listed.hasKey(player):
+          check detail.isSome
+          if detail.isSome:
+            check detail.get.rank == listed[player].rank
+            check detail.get.points == listed[player].points
+            check detail.get.rankDelta == listed[player].rankDelta
+        else:
+          check detail.isNone
+    var scoped = query()
+    scoped.playerIds = @[players[5]]
+    let onlyFive = board(database, scoped)
+    check onlyFive.len <= 1
+    let detail = boardEntry(database, scoped, players[5])
+    check detail.isSome == (onlyFive.len == 1)
+    if detail.isSome:
+      check detail.get.rank == onlyFive[0].rank
+      check detail.get.points == onlyFive[0].points
+    check boardEntry(database, scoped, players[6]).isNone
 
   test "the best N entries are summed, not every entry":
     let heavy = players[0]
@@ -770,3 +806,23 @@ suite "ranking read":
     for index in 1 ..< sessions.len:
       check sessions[index - 1]["date"].getStr() >=
         sessions[index]["date"].getStr()
+
+  test "an absence older than the window never moves the board":
+    ## The exclusion reads cover the window's sessions only. An absence in an
+    ## older session is not read, and the board, which counts only the window,
+    ## must not change when one is recorded.
+    let before = board(database, query())
+    let roster = @[newPlayer("Old A"), newPlayer("Old B"),
+      newPlayer("Old C"), newPlayer("Old D")]
+    addSession(120, roster)
+    let withOld = board(database, query())
+    check withOld.len == before.len
+    discard database.execUpdate(
+      """update session.participants set is_absent = true
+         where community_id = $1::uuid and player_id = $2::uuid""",
+      @[textParam(communityId), textParam(roster[0])])
+    let absentOld = board(database, query())
+    check absentOld.len == withOld.len
+    for index in 0 ..< absentOld.len:
+      check absentOld[index].playerId == withOld[index].playerId
+      check absentOld[index].points == withOld[index].points

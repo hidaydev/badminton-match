@@ -1,6 +1,7 @@
-## Badge catalog and the threshold rule. The catalog is the single source of
-## truth for what a player can earn; `db/seeds/achievement_definitions.sql`
-## mirrors it row for row so an unknown key never reaches the database.
+## Badge catalog and the threshold rule. The numeric ladders are data: their
+## rungs are the `achievement.definitions` rows (read by the backfill through
+## `ladderBadge`), so a threshold edit changes the awards and the shelf together.
+## The tier ladder is a rule (class floor and class levels) and stays here.
 ##
 ## A badge key encodes the metric and the level reached: `sessions:10`,
 ## `games:25`, `rank:3`. Tier badges read better with the class name in the key
@@ -75,39 +76,25 @@ proc qualifies*(badge: Badge, facts: Facts): bool =
   else:
     metricValue(facts, badge.metric) >= badge.threshold
 
-proc addLadder(result: var seq[Badge], category: Category, metric: Metric,
-               prefix: string, thresholds: openArray[int]) =
-  for threshold in thresholds:
-    result.add(Badge(key: prefix & ":" & $threshold, category: category,
-      metric: metric, threshold: threshold))
-
 proc addTiers(result: var seq[Badge]) =
-  ## The lowest seeded class is C: a D player still has a target, and a badge
-  ## for simply being on the roster would be noise.
+  ## Classes below C earn no tier badge (see `catalog`).
   const floor = 3
   for (name, level) in tierClasses:
     if level >= floor:
       result.add(Badge(key: "tier:" & name, category: acTier, metric: mcTier,
         threshold: level))
 
-proc catalog*(): seq[Badge] =
-  ## Thresholds follow the v1 medal ladder (sessions 5..25, games 10..200,
-  ## wins 5..200, streak 3..16, partners 5..100, opponents 10..200, rank
-  ## 10..1). Tournament counts replace v1's per-event collectible, because the
-  ## v2 schema stores one threshold per definition row.
-  result.addLadder(acAttendance, mcSessions, "sessions", [5, 10, 15, 20, 25])
-  result.addLadder(acAttendance, mcStreak, "streak", [3, 5, 8, 12, 16])
-  result.addLadder(acVolume, mcGames, "games", [10, 25, 50, 100, 200])
-  result.addLadder(acVolume, mcWins, "wins", [5, 20, 50, 100, 200])
-  result.addLadder(acOpponent, mcOpponents, "opponents", [10, 25, 50, 100, 200])
-  result.addLadder(acSocial, mcPartners, "partners", [5, 15, 30, 60, 100])
-  result.addLadder(acTournament, mcTournaments, "tournaments", [1, 3, 5])
-  result.addLadder(acRank, mcRank, "rank", [10, 5, 3, 2, 1])
+proc catalog*(rungs: openArray[Badge]): seq[Badge] =
+  ## `rungs` are the ladder rows the caller read from `achievement.definitions`
+  ## (see `ladderBadge`), in the order they should be checked. Tier badges are
+  ## appended here: the lowest class is C, so a D player still has a target,
+  ## and a badge for simply being on the roster would be noise.
+  result = @rungs
   result.addTiers()
 
-proc awardedKeys*(facts: Facts): seq[string] =
-  ## Every badge the player qualifies for right now, in catalog order.
-  for badge in catalog():
+proc awardedKeys*(facts: Facts, badges: openArray[Badge]): seq[string] =
+  ## Every badge in `badges` the player qualifies for right now, in that order.
+  for badge in badges:
     if badge.qualifies(facts):
       result.add(badge.key)
 
@@ -121,6 +108,29 @@ proc keyMetric*(key: string): string =
 proc keySuffix*(key: string): string =
   let colon = key.find(':')
   if colon < 0 or colon + 1 >= key.len: "" else: key[colon + 1 .. ^1]
+
+proc ladderMetric(family: string): Option[Metric] =
+  ## The families whose rows are rungs. Tier is not one (tiers come from
+  ## `tierClasses`), and the rank-streak family is measured by the backfill.
+  case family
+  of "sessions": some(mcSessions)
+  of "streak": some(mcStreak)
+  of "games": some(mcGames)
+  of "wins": some(mcWins)
+  of "opponents": some(mcOpponents)
+  of "partners": some(mcPartners)
+  of "tournaments": some(mcTournaments)
+  of "rank": some(mcRank)
+  else: none(Metric)
+
+proc ladderBadge*(key, category: string, threshold: int): Option[Badge] =
+  ## One `achievement.definitions` row as a rung. The threshold column is the
+  ## number awarded; rows outside the rung families yield none.
+  let metric = ladderMetric(keyMetric(key))
+  if metric.isNone:
+    return none(Badge)
+  some(Badge(key: key, category: parseEnum[Category](category),
+    metric: metric.get, threshold: threshold))
 
 proc ladderFor*(metric: string, thresholds: seq[int]): seq[int] =
   ## Medal ladder order. Rank improves downward (10 is the loosest rung, 1 the

@@ -42,10 +42,9 @@ type
     best: int
     endedOn: string
 
-## A rank-streak run counts a date where the player sat at this rank or better,
-## and a run shorter than the first rung of the v1 ladder earns nothing.
-const streakRankThreshold = 3
-const streakMinLength = 3
+## A rank-streak run counts a date where the player sat at the configured rank
+## or better (`rank.streak_top_n`). A run shorter than the first rung of the
+## rank-streak ladder in `achievement.definitions` earns nothing.
 const rankStreakPrefix = "rank_streak:"
 
 proc loadAttendance(conn: DbConn, communityId: string): Table[string, Attendance] =
@@ -267,15 +266,15 @@ proc loadRanks(db: Db, communityId, asOf: string,
     params: params, limit: 0)):
     result[row.playerId] = row.rank
 
-proc loadRankStreaks(conn: DbConn,
-                     communityId: string): Table[string, RankStreak] =
+proc loadRankStreaks(conn: DbConn, communityId: string,
+                     streakRank: int): Table[string, RankStreak] =
   ## The v1 `rank_streak` medal: the longest run of consecutive event dates on
-  ## which the player sat at rank 3 or better. The sequence is the community's
-  ## distinct event dates, not calendar days, so a week without a match neither
-  ## extends nor breaks a run, and a date with no snapshot row for the player
-  ## breaks it: an unrecorded rank is not evidence of staying on top. Only rows
-  ## carrying a rank count, which is why the history starts when `ranksnapshot`
-  ## began writing the column rather than with the earliest event.
+  ## which the player sat at `streakRank` or better. The sequence is the
+  ## community's distinct event dates, not calendar days, so a week without a
+  ## match neither extends nor breaks a run, and a date with no snapshot row
+  ## for the player breaks it: an unrecorded rank is not evidence of staying on
+  ## top. Only rows carrying a rank count, which is why the history starts when
+  ## `ranksnapshot` began writing the column rather than with the earliest event.
   var dates: seq[string] = @[]
   for row in conn.query(
     """select distinct local_date::text as day from rating.events
@@ -283,14 +282,18 @@ proc loadRankStreaks(conn: DbConn,
     @[textParam(communityId)]):
     dates.add(row.get("day"))
   var placed = initTable[string, Table[string, int]]()
+  # Only ranks the run can count are read. A row outside 1..streakRank breaks a
+  # run exactly as a missing row does, so the filter leaves every streak as it
+  # was while the read stops growing with the snapshot history.
   for row in conn.query(
     """select s.player_id::text as player_id, s.taken_on::text as day,
               s.rank as rank
        from rating.snapshots s
        where s.community_id = $1::uuid and s.rank is not null
+         and s.rank between 1 and $2::int
          and s.taken_on in (
            select local_date from rating.events where community_id = $1::uuid)""",
-    @[textParam(communityId)]):
+    @[textParam(communityId), intParam(streakRank.int64)]):
     placed.mgetOrPut(row.get("day"), initTable[string, int]())[
       row.getUuid("player_id")] = row.getInt("rank")
   var run = initTable[string, int]()
@@ -305,7 +308,7 @@ proc loadRankStreaks(conn: DbConn,
     for playerId in broken:
       run.del(playerId)
     for playerId, rank in today:
-      if rank <= 0 or rank > streakRankThreshold:
+      if rank <= 0 or rank > streakRank:
         run.del(playerId)
         continue
       let length = run.getOrDefault(playerId) + 1
@@ -314,14 +317,14 @@ proc loadRankStreaks(conn: DbConn,
         result[playerId] = RankStreak(best: length, endedOn: day)
 
 proc loadFacts(conn: DbConn, communityId: string,
-               ranks: Table[string, int]): seq[Facts] =
+               ranks: Table[string, int], streakRank: int): seq[Facts] =
   ## The roster drives the loop, so a player with no sessions still appears
   ## (and earns nothing).
   let attendance = loadAttendance(conn, communityId)
   let games = loadGames(conn, communityId)
   let tournaments = loadTournaments(conn, communityId)
   let tiers = loadTiers(conn, communityId)
-  let streaks = loadRankStreaks(conn, communityId)
+  let streaks = loadRankStreaks(conn, communityId, streakRank)
   for playerId, level in tiers:
     let attended = attendance.getOrDefault(playerId)
     let tally = games.getOrDefault(playerId)
@@ -340,8 +343,40 @@ proc loadFacts(conn: DbConn, communityId: string,
       rankStreak: streak.best,
       rankStreakEnd: streak.endedOn))
 
-proc catalogKeys(): seq[string] =
-  for badge in catalog():
+proc definitionRows(db: Db): seq[Row] =
+  ## The badge catalogue. `achievement.definitions` is platform-wide and has no
+  ## community column, so this read is allowlisted by routine name.
+  db.query(
+    """select key, category, threshold from achievement.definitions
+       order by key""")
+
+proc catalogFromRows(rows: seq[Row]): seq[Badge] =
+  ## The ladder rungs as the database holds them, so a threshold edit reaches
+  ## the awards without a code change. Rows outside the rung families (tiers,
+  ## the rank-streak and imported medals) are not rungs and are skipped.
+  var rungs: seq[Badge] = @[]
+  for row in rows:
+    let rung = ladderBadge(row.get("key"), row.get("category"),
+      row.getInt("threshold"))
+    if rung.isSome:
+      rungs.add(rung.get)
+  catalog(rungs)
+
+proc rankStreakFloor(rows: seq[Row]): Option[int] =
+  ## The shortest run that earns a rank-streak badge: the lowest rung of that
+  ## family in the database, so the seed and the award cannot disagree. None
+  ## when the family has no rung, and then no run earns anything.
+  for row in rows:
+    if row.get("key").startsWith(rankStreakPrefix):
+      let rung = row.getInt("threshold")
+      if result.isNone or rung < result.get:
+        result = some(rung)
+
+proc loadCatalog*(db: Db): seq[Badge] =
+  catalogFromRows(definitionRows(db))
+
+proc catalogKeys(badges: seq[Badge]): seq[string] =
+  for badge in badges:
     result.add(badge.key)
 
 proc loadEarned(conn: DbConn, communityId: string,
@@ -437,23 +472,33 @@ proc backfill*(db: Db, communityId, asOf: string,
   ## that already exists keeps its original `earned_at`, and only the players
   ## whose facts moved gain or lose rows. `asOf` and `params` are the board
   ## read's inputs, so `rank:N` is measured on the best-N window the members
-  ## see. The community lock comes first, so an ingest or a rebuild cannot change
+  ## see. The ladder rungs are read from `achievement.definitions` on the same
+  ## transaction, so the thresholds the awards use are the rows the shelf shows.
+  ## The rank-streak cut is read from the config registry on that transaction
+  ## too, so an edit to `rank.streak_top_n` applies to the next award pass.
+  ## The community lock comes first, so an ingest or a rebuild cannot change
   ## the facts between the board read and the awards decided from it. The board
   ## is read on the transaction's own connection: a second checkout from this
   ## pool would wait on the connection this call already holds.
   var outcome: BackfillResult
   db.tx(proc(conn: DbConn) =
     lockCommunity(conn, communityId)
-    let ranks = loadRanks(db.boundTo(conn), communityId, asOf, params)
-    let facts = loadFacts(conn, communityId, ranks)
-    let keys = catalogKeys()
+    let bound = db.boundTo(conn)
+    let streakRank = intValue(loadSnapshot(bound),
+      communitySettings(bound, communityId), keyRankStreakTopN)
+    let ranks = loadRanks(bound, communityId, asOf, params)
+    let facts = loadFacts(conn, communityId, ranks, streakRank)
+    let definitions = definitionRows(db.boundTo(conn))
+    let badges = catalogFromRows(definitions)
+    let streakFloor = rankStreakFloor(definitions)
+    let keys = catalogKeys(badges)
     let earnedAt = utcNow().format("yyyy-MM-dd'T'HH:mm:ss'Z'")
     let earned = loadEarned(conn, communityId, keys)
     let imported = loadImported(conn, communityId)
     var qualified = initTable[string, seq[string]]()
     var rows: seq[EarnRow] = @[]
     for item in facts:
-      var awarded = awardedKeys(item)
+      var awarded = awardedKeys(item, badges)
       # `rank_streak` stays out of the catalog on purpose: the catalog holds
       # rungs (3/5/8/12/16) while the row stores the player's best run, which
       # may sit between rungs. The definition rows only feed the ladder the
@@ -468,7 +513,7 @@ proc backfill*(db: Db, communityId, asOf: string,
       for key in earned.getOrDefault(item.playerId):
         if key.startsWith(rankStreakPrefix):
           best = max(best, parseInt(key[rankStreakPrefix.len .. ^1]))
-      if best >= streakMinLength:
+      if streakFloor.isSome and best >= streakFloor.get:
         awarded.add(rankStreakPrefix & $best)
       qualified[item.playerId] = awarded
       for key in awarded:
@@ -482,7 +527,8 @@ proc backfill*(db: Db, communityId, asOf: string,
 proc backfill*(db: Db, communityId: string): BackfillResult =
   ## Resolves the board inputs from the config registry for callers that have
   ## none at hand (the v1 import). The ticker passes the params it already
-  ## loaded, so a tick does not read the registry twice.
+  ## loaded, so the board inputs are not read twice; the rank-streak cut is
+  ## read inside the transaction either way.
   backfill(db, communityId, latestEventDate(db, communityId),
     loadRatingParams(loadSnapshot(db), communitySettings(db, communityId)))
 

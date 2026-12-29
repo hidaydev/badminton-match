@@ -26,6 +26,8 @@ insert into platform.config (key, value_type, value, min_value, max_value, scope
    'Rows returned by the public ranking board'),
   ('rank.min_sessions', 'int', '0', 0, 100, 'platform',
    'Entries in the window a player needs before the board lists them'),
+  ('rank.streak_top_n', 'int', '3', 1, 10000, 'platform',
+   'Best rank a date may hold and still extend a rank streak'),
   ('rating.session_base', 'decimal', '250', 0, 100000, 'platform',
    'Base points for one session game'),
   ('rating.score_target', 'int', '30', 1, 99, 'community',

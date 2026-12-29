@@ -5,8 +5,23 @@ proc seedPath(): string =
   currentSourcePath().parentDir.parentDir.parentDir.parentDir /
     "db" / "seeds" / "achievement_definitions.sql"
 
+proc seedRungs(): seq[Badge] =
+  ## The ladder rows as the database holds them: the seed's `('key', 'category',
+  ## threshold)` tuples, passed through the same `ladderBadge` the backfill uses.
+  for line in readFile(seedPath()).splitLines:
+    let row = line.strip
+    if not row.startsWith("('"):
+      continue
+    let fields = row.strip(chars = {'(', ')', ',', ' '}).split(',')
+    let rung = ladderBadge(fields[0].strip(chars = {' ', '\''}),
+      fields[1].strip(chars = {' ', '\''}), parseInt(fields[2].strip))
+    if rung.isSome:
+      result.add(rung.get)
+
+let rungs = seedRungs()
+
 suite "achievement catalog":
-  let badges = catalog()
+  let badges = catalog(rungs)
 
   test "keys are unique":
     var seen = initHashSet[string]()
@@ -79,7 +94,7 @@ suite "achievement catalog":
   test "every catalogue row reads as English copy":
     ## Walks every switch arm in the title/detail copy, so a new key cannot
     ## ship without words.
-    for badge in catalog():
+    for badge in badges:
       check achievementTitle(badge.key, $badge.category,
         badge.threshold).len > 0
       check achievementDetail(badge.key, $badge.category,
@@ -100,9 +115,11 @@ suite "achievement catalog":
     check achievementDetail("mystery:3", "social", 3) == "Reach 3 social."
 
 suite "achievement rules":
+  let badges = catalog(rungs)
+
   test "a threshold is inclusive":
     let facts = Facts(playerId: "p", sessions: 5)
-    for badge in catalog():
+    for badge in badges:
       if badge.key == "sessions:5":
         check badge.qualifies(facts)
       if badge.key == "sessions:10":
@@ -110,24 +127,35 @@ suite "achievement rules":
 
   test "rank is inverted and zero never qualifies":
     var facts = Facts(playerId: "p", rank: 3)
-    for badge in catalog():
+    for badge in badges:
       if badge.key == "rank:3":
         check badge.qualifies(facts)
       if badge.key == "rank:2":
         check not badge.qualifies(facts)
     facts.rank = 0
-    for badge in catalog():
+    for badge in badges:
       if badge.metric == mcRank:
         check not badge.qualifies(facts)
 
   test "an empty player earns nothing":
-    check awardedKeys(Facts(playerId: "p")).len == 0
+    check awardedKeys(Facts(playerId: "p"), badges).len == 0
+
+  test "the threshold column is the number awarded":
+    let edited = catalog(@[ladderBadge("sessions:7", "attendance", 7).get])
+    check awardedKeys(Facts(playerId: "p", sessions: 7), edited) ==
+      @["sessions:7"]
+    check awardedKeys(Facts(playerId: "p", sessions: 6), edited).len == 0
+
+  test "tier, rank-streak and unknown rows are not rungs":
+    check ladderBadge("tier:C", "tier", 3).isNone
+    check ladderBadge("rank_streak:3", "rank", 3).isNone
+    check ladderBadge("mystery:3", "social", 3).isNone
 
   test "a strong player earns one badge per crossed threshold":
     let facts = Facts(playerId: "p", sessions: 12, streak: 5, games: 30,
       wins: 6, opponents: 12, partners: 5, tournaments: 1, tierLevel: 4,
       rank: 2)
-    let keys = awardedKeys(facts)
+    let keys = awardedKeys(facts, badges)
     for key in ["sessions:5", "sessions:10", "streak:3", "streak:5",
                 "games:10", "games:25", "wins:5", "opponents:10",
                 "partners:5", "tournaments:1", "tier:C", "tier:C+",

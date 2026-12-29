@@ -1,6 +1,8 @@
 import std/[exitprocs, httpclient, json, options, os, osproc, strutils, unittest, uri]
 import db/db
+import hex
 import sha256
+import token
 import waiters
 import ../../../src/app
 import account/infrastructure/oidc
@@ -166,8 +168,8 @@ suite "security: OIDC replay":
     expectStatus(callback(state, code), 302)
 
   test "an expired flow is rejected":
-    let state = randomHex(32)
-    let nonce = randomHex(32)
+    let state = newOpaqueToken()
+    let nonce = newOpaqueToken()
     insertFlow(state, nonce, "/sessions", expired = true)
     let code = stubCode(state, nonce, "t070-sub-3", "t070-3@example.com")
     expectProblem(callback(state, code), 400, "INVALID_STATE")
@@ -179,8 +181,8 @@ suite "security: OIDC replay":
     for target in ["//evil", "/\\evil", "%2F%2Evil", "https://evil",
                    "/%2F%2Fevil"]:
       inc index
-      let state = randomHex(32)
-      let nonce = randomHex(32)
+      let state = newOpaqueToken()
+      let nonce = newOpaqueToken()
       insertFlow(state, nonce, target)
       let code = stubCode(state, nonce, "t070-sub-off-" & $index,
         "t070-off-" & $index & "@example.com")
@@ -192,8 +194,8 @@ suite "security: OIDC replay":
       check not response.header("Location").contains("evil")
 
   test "a stored same-origin path survives the callback":
-    let state = randomHex(32)
-    let nonce = randomHex(32)
+    let state = newOpaqueToken()
+    let nonce = newOpaqueToken()
     insertFlow(state, nonce, "/sessions/42")
     let code = stubCode(state, nonce, "t070-sub-ok", "t070-ok@example.com")
     let response = callback(state, code)

@@ -178,21 +178,32 @@ proc sessionEntries(db: Db, communityId, asOf: string,
                     population: float, acc: var Table[string, Acc]) =
   ## Sessions are one query plus the two exclusion tables, so a board read does
   ## not issue a query per session. A skipped or absent player contributes
-  ## nothing, not even to the opponents' average, exactly like the ingest.
+  ## nothing, not even to the opponents' average, exactly like the ingest. The
+  ## exclusion reads cover the window's session events only: the game query
+  ## below never looks up a session outside them, so older history cannot
+  ## change the board and is not read.
+  let windowSessions = """select source_id from rating.events
+       where community_id = $1::uuid and event_type = 'session'
+         and local_date >= $2::date - ($3::int * 7)
+         and local_date <= $2::date"""
+  let windowParams = @[textParam(communityId), textParam(asOf),
+    intParam(params.windowWeeks.int64)]
   var absentBySession = initTable[string, HashSet[string]]()
   for row in db.query(
     """select session_id::text as session_id, player_id::text as player_id
        from session.participants
-       where community_id = $1::uuid and is_absent""",
-    @[textParam(communityId)]):
+       where community_id = $1::uuid and is_absent
+         and session_id in (""" & windowSessions & ")",
+    windowParams):
     absentBySession.mgetOrPut(row.getUuid("session_id"),
       initHashSet[string]()).incl(row.getUuid("player_id"))
   var skipsBySession = initTable[string, Table[string, HashSet[string]]]()
   for row in db.query(
     """select session_id::text as session_id, round_no, court_no,
               player_id::text as player_id
-       from session.game_skips where community_id = $1::uuid""",
-    @[textParam(communityId)]):
+       from session.game_skips where community_id = $1::uuid
+         and session_id in (""" & windowSessions & ")",
+    windowParams):
     skipsBySession.mgetOrPut(row.getUuid("session_id"),
       initTable[string, HashSet[string]]()).mgetOrPut(
         row.get("round_no") & "-" & row.get("court_no"),

@@ -260,6 +260,37 @@ proc boardEntry*(db: Db, query: BoardQuery,
   let rank = projectedRank(projections, query, playerId)
   if rank == 0:
     return none(BoardRow)
+  # The list orders players on the same points by evidence and then by name, and
+  # keeps `limit` of them, so a tie that the cut splits is decided by name. A
+  # player it drops has a shared rank inside the cap but no row on the list.
+  if query.limit > 0:
+    let target = projections[playerId]
+    var before = 0
+    var tied: seq[string] = @[]
+    for id, projected in projections:
+      if not onBoard(query, id, projected):
+        continue
+      if projected.points > target.points or
+          (projected.points == target.points and
+           projected.available > target.available):
+        inc before
+      elif projected.points == target.points and
+          projected.available == target.available:
+        tied.add(id)
+    if before + tied.len > query.limit:
+      var group = query
+      group.limit = 0
+      group.candidates = none(int)
+      group.playerIds = tied
+      var index = 0
+      var seen = false
+      for row in boardRows(db, group, projections):
+        if row.playerId == playerId:
+          seen = true
+          break
+        inc index
+      if not seen or before + index + 1 > query.limit:
+        return none(BoardRow)
   var scoped = query
   scoped.playerIds = @[playerId]
   scoped.candidates = some(1)
@@ -589,15 +620,35 @@ proc rosterName(roster: seq[TeamRosterEntry], cls: TeamClass): Option[string] =
       name = entry.name
   if found == 1: some(name) else: none(string)
 
-proc tournamentPartners(db: Db, communityId, playerId: string,
-                        opponentsOnly: bool): JsonNode =
-  ## Classic tournament pairs plus team-format partais, at most three names
-  ## ordered by games together. A team event stores partais instead of pairs, so
-  ## the class-to-partai mapping comes from the tournament domain: a rostered
-  ## player appears in the partai that holds their class, partnered by the other
-  ## class of that pair and facing both classes of the opposing team. The classic
-  ## rows still come from SQL; the two tallies merge on the canonical name.
+proc careerList(tallies: Table[string, CareerTally]): JsonNode =
+  ## Most games together first, then by name; at most `careerListCap` names.
   result = newJArray()
+  var names: seq[string] = @[]
+  for name in tallies.keys: names.add(name)
+  names.sort(proc(a, b: string): int =
+    let left = tallies[a]
+    let right = tallies[b]
+    if left.count != right.count: cmp(right.count, left.count)
+    else: cmp(a, b))
+  if names.len > careerListCap:
+    names.setLen(careerListCap)
+  for name in names:
+    result.add(%*{
+      "name": name,
+      "count": tallies[name].count,
+      "wins": tallies[name].wins,
+    })
+
+proc tournamentSocial(db: Db, communityId, playerId: string): tuple[
+    partners, opponents: Table[string, CareerTally]] =
+  ## Classic tournament pairs plus team-format partais, as two tallies: the
+  ## players the player was paired with, and the players they faced. A team
+  ## event stores partais instead of pairs, so the class-to-partai mapping comes
+  ## from the tournament domain: a rostered player appears in the partai that
+  ## holds their class, partnered by the other class of that pair and facing both
+  ## classes of the opposing team. The classic matches are one SQL read, the team
+  ## memberships, fixtures and rosters are one read each, and both tallies are
+  ## built from those inputs in one pass. The tallies merge on the canonical name.
   let classicCte =
     """with classic as (
          select case when pa.player_a_id = $2::uuid then pa.player_b_id
@@ -623,33 +674,32 @@ proc tournamentPartners(db: Db, communityId, playerId: string,
                 or pb.player_a_id = $2::uuid or pb.player_b_id = $2::uuid)
            and m.score_a is not null and m.score_b is not null
        )"""
-  let sql =
-    if opponentsOnly:
-      classicCte & """
-       select p.canonical_name as name, count(*)::int as count,
-              count(*) filter (where case when classic.on_a then classic.a_won
-                                          else not classic.a_won end)::int
-                as wins
+  var partners = initTable[string, CareerTally]()
+  var opponents = initTable[string, CareerTally]()
+  for row in db.query(
+    classicCte & """
+       select classic.on_a, classic.a_won,
+              mate.canonical_name as mate_name,
+              o1.canonical_name as opp1_name,
+              o2.canonical_name as opp2_name
        from classic
-       cross join lateral unnest(classic.opps) as opp(player_id)
-       join player.players p on p.id = opp.player_id
-         and p.community_id = $1::uuid
-       group by p.canonical_name"""
-    else:
-      classicCte & """
-       select p.canonical_name as name, count(*)::int as count,
-              count(*) filter (where case when classic.on_a then classic.a_won
-                                          else not classic.a_won end)::int
-                as wins
-       from classic
-       join player.players p on p.id = classic.mate
-         and p.community_id = $1::uuid
-       where classic.mate is not null
-       group by p.canonical_name"""
-  var tallies = initTable[string, CareerTally]()
-  for row in db.query(sql, @[textParam(communityId), textParam(playerId)]):
-    tallies[row.get("name")] = (count: row.getInt("count"),
-      wins: row.getInt("wins"))
+       left join player.players mate
+         on mate.id = classic.mate and mate.community_id = $1::uuid
+       left join player.players o1
+         on o1.id = classic.opps[1] and o1.community_id = $1::uuid
+       left join player.players o2
+         on o2.id = classic.opps[2] and o2.community_id = $1::uuid""",
+    @[textParam(communityId), textParam(playerId)]):
+    let won =
+      if row.getBool("on_a"): row.getBool("a_won")
+      else: not row.getBool("a_won")
+    let mate = row.getOpt("mate_name")
+    if mate.isSome:
+      partners.addTally(mate.get, won)
+    for column in ["opp1_name", "opp2_name"]:
+      let opponent = row.getOpt(column)
+      if opponent.isSome:
+        opponents.addTally(opponent.get, won)
   var members: seq[TeamMembership] = @[]
   var seenTeams = initTable[string, bool]()
   for row in db.query(
@@ -720,52 +770,27 @@ proc tournamentPartners(db: Db, communityId, playerId: string,
         TeamRosterEntry(cls: cls.get, name: row.get("canonical_name")))
     for member in members:
       let pair = PartaiClasses[member.partaiIndex]
-      if opponentsOnly:
-        for fixture in fixtures:
-          if fixture.partaiIndex != member.partaiIndex:
-            continue
-          let onA = fixture.teamA == member.teamId
-          if not onA and fixture.teamB != member.teamId:
-            continue
-          let oppRoster =
-            rosters.getOrDefault(if onA: fixture.teamB else: fixture.teamA)
-          let first = rosterName(oppRoster, pair[0])
-          let second = rosterName(oppRoster, pair[1])
-          if first.isNone or second.isNone:
-            continue
-          let won = if onA: fixture.scoreA > fixture.scoreB
-                    else: fixture.scoreB > fixture.scoreA
-          tallies.addTally(first.get, won)
-          tallies.addTally(second.get, won)
-      else:
-        let partnerCls = if member.cls == pair[0]: pair[1] else: pair[0]
-        let partner = rosterName(rosters.getOrDefault(member.teamId), partnerCls)
-        if partner.isNone:
+      for fixture in fixtures:
+        if fixture.partaiIndex != member.partaiIndex:
           continue
-        for fixture in fixtures:
-          if fixture.partaiIndex != member.partaiIndex:
-            continue
-          let onA = fixture.teamA == member.teamId
-          if not onA and fixture.teamB != member.teamId:
-            continue
-          let won = if onA: fixture.scoreA > fixture.scoreB
-                    else: fixture.scoreB > fixture.scoreA
-          tallies.addTally(partner.get, won)
-  var names: seq[string] = @[]
-  for name in tallies.keys: names.add(name)
-  names.sort(proc(a, b: string): int =
-    let left = tallies[a]
-    let right = tallies[b]
-    if left.count != right.count: cmp(right.count, left.count)
-    else: cmp(a, b))
-  if names.len > careerListCap:
-    names.setLen(careerListCap)
-  for name in names:
-    result.add(%*{
-      "name": name,
-      "count": tallies[name].count,
-      "wins": tallies[name].wins,
-    })
+        let onA = fixture.teamA == member.teamId
+        if not onA and fixture.teamB != member.teamId:
+          continue
+        let won = if onA: fixture.scoreA > fixture.scoreB
+                  else: fixture.scoreB > fixture.scoreA
+        let oppRoster =
+          rosters.getOrDefault(if onA: fixture.teamB else: fixture.teamA)
+        let first = rosterName(oppRoster, pair[0])
+        let second = rosterName(oppRoster, pair[1])
+        if first.isSome and second.isSome:
+          opponents.addTally(first.get, won)
+          opponents.addTally(second.get, won)
+        let partnerCls = if member.cls == pair[0]: pair[1] else: pair[0]
+        let partner = rosterName(rosters.getOrDefault(member.teamId),
+          partnerCls)
+        if partner.isSome:
+          partners.addTally(partner.get, won)
+  (partners: partners, opponents: opponents)
 
 proc tournamentStats(db: Db, communityId, playerId: string): JsonNode =
   ## Games and wins per tournament from played classic matches and team
@@ -862,13 +887,14 @@ proc tournamentStats(db: Db, communityId, playerId: string): JsonNode =
         "wins": won,
         "losses": count - won,
       })
+  let social = tournamentSocial(db, communityId, playerId)
   %*{
     "gamesPlayed": totalGames,
     "wins": totalWins,
     "losses": totalGames - totalWins,
     "tournaments": items,
-    "topPartners": tournamentPartners(db, communityId, playerId, false),
-    "topOpponents": tournamentPartners(db, communityId, playerId, true),
+    "topPartners": careerList(social.partners),
+    "topOpponents": careerList(social.opponents),
   }
 
 proc stats*(db: Db, communityId, playerId: string): Option[JsonNode] =

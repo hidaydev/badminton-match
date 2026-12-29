@@ -243,7 +243,7 @@ seedTournament("Autumn Open", players[0], players[1])
 
 suite "achievement backfill":
   test "the seed carries every catalog row":
-    for badge in catalog():
+    for badge in loadCatalog(database):
       let row = database.queryOne(
         """select category, threshold from achievement.definitions
            where key = $1""", @[textParam(badge.key)])
@@ -257,7 +257,7 @@ suite "achievement backfill":
     check result.players == 12
     check result.awarded > 0
     var seeded = initHashSet[string]()
-    for badge in catalog():
+    for badge in loadCatalog(database):
       seeded.incl($badge.category)
     check categoriesOf(players[0]) == seeded
 
@@ -291,6 +291,25 @@ suite "achievement backfill":
     check allRows().len == before.len + 1
     let added = keysOf(players[0]) - beforeKeys
     check added == toHashSet(["games:10"])
+
+  test "an edited definition threshold moves the award":
+    ## The rung is the database row, so the award follows an edit, and putting
+    ## the row back takes the badge away. `sessions:25` is far above this
+    ## fixture, so the edit is the only way players[0] can earn it.
+    proc setThreshold(value: int) =
+      discard database.execUpdate(
+        """update achievement.definitions set threshold = $2
+           where key = $1""",
+        @[textParam("sessions:25"), intParam(value.int64)])
+    check "sessions:25" notin keysOf(players[0])
+    setThreshold(5)
+    try:
+      discard award()
+      check "sessions:25" in keysOf(players[0])
+    finally:
+      setThreshold(25)
+    discard award()
+    check "sessions:25" notin keysOf(players[0])
 
   test "the shelf reads newest first":
     let shelf = listForPlayer(database, communityId, players[0], 100, 0)
@@ -567,6 +586,50 @@ suite "achievement backfill":
     check "rank_streak:3" notin keysOf(streakPlayer)
     var streakKeys = 0
     for key in keysOf(streakPlayer):
+      if key.startsWith("rank_streak:"):
+        inc streakKeys
+    check streakKeys == 1
+
+  test "the rank-streak cut is the configured rank, not a literal":
+    ## streakPlayer's #4 date counts once the cut is 4, so the run grows from
+    ## five to eight. The eight is then recorded, and a recorded run never
+    ## shrinks, so the test removes that row before it puts the default back.
+    proc setCut(value: string) =
+      discard database.execUpdate(
+        """update platform.config set value = $2::jsonb
+           where key = $1""",
+        @[textParam("rank.streak_top_n"), textParam(value)])
+    setCut("4")
+    try:
+      discard award()
+      check "rank_streak:8" in keysOf(streakPlayer)
+      check "rank_streak:5" notin keysOf(streakPlayer)
+    finally:
+      setCut("3")
+    discard database.execUpdate(
+      """delete from achievement.earned
+         where community_id = $1::uuid and player_id = $2::uuid
+           and achievement_key = 'rank_streak:8'""",
+      @[textParam(communityId), textParam(streakPlayer)])
+    discard award()
+    check "rank_streak:5" in keysOf(streakPlayer)
+
+  test "a rank outside the streak threshold breaks a run like a missing day":
+    ## Ranks 1, 1, then 0 (unknown), 2, 2, a day with no snapshot, then 3, 1, 1,
+    ## 1. The rank of 0 and the missing day both end a run, and the rank 3 at the
+    ## threshold counts, so the best run is the last four days. The read is
+    ## bounded to ranks 1..threshold, and that bound must not move the result.
+    let other = newPlayer(64, "")
+    let ranks = [1, 1, 0, 2, 2, -1, 3, 1, 1, 1]
+    for index, rank in ranks:
+      let day = "2025-04-" & align($(index + 1), 2, '0')
+      seedEventDate(day)
+      if rank >= 0:
+        seedRankSnapshot(other, day, rank)
+    discard award()
+    check "rank_streak:4" in keysOf(other)
+    var streakKeys = 0
+    for key in keysOf(other):
       if key.startsWith("rank_streak:"):
         inc streakKeys
     check streakKeys == 1

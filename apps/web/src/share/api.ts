@@ -1,4 +1,4 @@
-import { request } from '../auth/api'
+import { ApiError, request } from '../auth/api'
 
 export type SharedSet = { a: number; b: number }
 
@@ -59,6 +59,23 @@ export type SharedSession = {
   standings?: { items: SharedStanding[] } | null
 }
 
-export function getSharedSession(code: string): Promise<SharedSession> {
-  return request<SharedSession>(`/s/${encodeURIComponent(code)}`)
+/** A full payload and the ETag to send back on the next poll. */
+export type SharedRead = { session: SharedSession; etag: string | null }
+
+/**
+ * Reads the shared payload. Pass the ETag of the payload on screen: `null` means
+ * the server says it is still current, so the caller keeps what it shows.
+ */
+export async function getSharedSession(code: string, etag?: string): Promise<SharedRead | null> {
+  try {
+    const { data, headers } = await request<SharedSession>(
+      `/s/${encodeURIComponent(code)}`,
+      etag ? { headers: { 'If-None-Match': etag } } : undefined,
+      { includeHeaders: true },
+    )
+    return { session: data, etag: headers.get('ETag') }
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 304) return null
+    throw error
+  }
 }

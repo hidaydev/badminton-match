@@ -52,15 +52,19 @@ const
   ## exemption here would leave membership readable by every statement.
   membershipContextSignature = "community.membership_context(text,uuid)"
 
-  ## The SECURITY DEFINER functions from 0061, with the argument types `pg_proc`
-  ## records. Spelled out because `regprocedure` needs them and a signature
-  ## change should fail loudly here. The list is asserted to be *exactly* this
-  ## set, so a fourth definer function cannot appear without a deliberate edit:
-  ## each one is a cross-tenant read, and an extra one is a hole nobody reviewed.
+  ## The SECURITY DEFINER functions from 0061 and 0066, with the argument types
+  ## `pg_proc` records. Spelled out because `regprocedure` needs them and a
+  ## signature change should fail loudly here. The list is asserted to be
+  ## *exactly* this set, so another definer function cannot appear without a
+  ## deliberate edit: each one is a cross-tenant read, and an extra one is a hole
+  ## nobody reviewed. 0066's two reads are the directory and a user's own
+  ## memberships; neither takes a community id from the caller.
   definerFunctions = [
     "session.share_link_resolve(bytea,uuid)",
     "community.invite_by_token(bytea)",
     membershipContextSignature,
+    "community.directory_rows(text,uuid)",
+    "community.memberships_for_user(uuid)",
   ]
 
 type
