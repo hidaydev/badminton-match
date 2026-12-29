@@ -137,29 +137,38 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
 
 ## 6. CI
 
-- `.github/workflows/ci.yml`: 10 jobs defined, 9 of them run on a push. `preflight`
-  runs `./task gate` first. Then `api-check` (which also lints both parity corpora),
-  `api-test` in four shards (Postgres 18.6), `policy`, `supply-chain`, `web` and
-  `e2e` run, and `image` waits for `gate`, which collects their results. `mutation`
-  runs on pull requests only, and not for Dependabot. `gate` pages the webhook
-  itself when main goes red, so there is no separate `notify` job in `ci.yml`. No
-  job waits on another workflow (`QOUVER_CICD_STANDARD` §11.2, W9; private, not in this repository).
-- No coverage workflow: the instrumented graph was removed on 2026-11-20, since
-  no other repository carries one. `./task coverage` stays for a local run and
-  `./task check` keeps the per-file floor through `coverage-debt.sh`.
-- `.github/workflows/nightly.yml`: only the gates a push cannot afford, one job
-  each so a cap on one does not swallow the others: the full mutation manifest
-  (`./task mutation`, while `ci.yml` mutates only the changed prefixes), the whole
-  parity corpus (`./task parity v2 canary` and `verify` on disposable databases),
-  a repeated e2e for order dependence (`--repeat-each=3`), and the advisory
-  scan. It used to run a second `./task ci` in one job; that command takes 20 to
-  29 minutes on this runner, so the job was cancelled at the 15-minute cap before
-  producing a verdict in each of the last five runs.
-- `.github/workflows/release.yml`: triggered by a `v*` tag, builds the image once and
-  writes the digest to the GitHub Release.
-- All jobs use `timeout-minutes: 15`, use caching, and do not interpolate
-  GitHub context directly into the shell. Every apt step skips itself when
-  `dpkg -s` says the package is present and otherwise bounds each request
+- `.github/workflows/ci.yml`: 10 jobs defined. A push runs 9 (`mutation` is
+  pull-request only); a pull request from a person runs all 10; a Dependabot pull
+  request skips `e2e` and `mutation`. `preflight` runs `./task gate` first, and the
+  other jobs wait for it. `api-check` runs `./task check --static` and the parity
+  manifests: `./task parity verify` for v1 and `./task parity v2 lint` for v2.
+  `api-test` is one job that runs four shards (`--shard N/4`, Postgres 18.6).
+  `policy` runs `./task policy-test`: the suites that assert against the 0061
+  row-security policies, on a database it builds, where they switch to the `bm2_app`
+  role. `supply-chain`, `web` and `e2e` run alongside. `gate` waits for all of them
+  and is the required status check; `image` waits for `gate` and, on a push to main,
+  publishes and signs the image. `gate` also pages the webhook when main goes red, so
+  there is no separate `notify` job in `ci.yml`. No job waits on another workflow
+  (`QOUVER_CICD_STANDARD` §11.2, W9; private, not in this repository).
+- `.github/workflows/nightly.yml`: only the gates a push cannot afford, one job per
+  gate so a cap on one does not swallow the others: the full mutation manifest
+  (`./task mutation`, while `ci.yml` mutates only the changed prefixes), the parity
+  canary and `./task parity v2 verify` on disposable databases, Nim order dependence
+  (`./task test --order-check`, four shards), a repeated e2e run for flakes
+  (`--repeat-each=3`, visual excluded, two matrix entries), and the advisory scan.
+  `notify` posts when one of them fails or is cancelled. It used to run a second
+  `./task ci` in one job; that command takes 20 to 29 minutes on this runner, so the
+  job was cancelled at the 15-minute cap before producing a verdict in each of the
+  last five runs.
+- `.github/workflows/release.yml`: triggered by a `v*` tag. `tag-integrity` (SSH
+  signature checked against `origin/main`'s `.github/allowed_signers`, the tag
+  contains `main`, `VERSION` matches the tag, and a green `ci.yml` push run exists
+  for the commit) and `static` (the release-only gates) run first; `image` builds,
+  pushes and signs the digest; `publish` attaches the SBOMs and writes the GitHub
+  Release.
+- All jobs in `ci.yml`, `nightly.yml` and `release.yml` use `timeout-minutes: 15`,
+  and none interpolates GitHub context directly into a shell script. Every apt step
+  skips itself when `dpkg -s` says the package is present and otherwise bounds each request
   (`Acquire::http::Timeout=15`, `Retries=3`), because an unbounded fetch inside a
   fifteen minute job is a latent timeout: on 2026-11-10 one coverage shard and one
   e2e job each spent fourteen minutes in apt and were reported as `cancelled`
