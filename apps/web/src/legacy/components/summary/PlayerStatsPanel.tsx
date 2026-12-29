@@ -133,7 +133,7 @@ export default function PlayerStatsPanel({
                   <AnnotatedPlayerName name={name} className="min-w-0 break-words" />
                   {teamTheme && <img src={teamTheme.logo} alt="" style={{ width: teamKey === 'Green Grove' ? 18 : 15, height: teamKey === 'Green Grove' ? 18 : 15, objectFit: 'contain', flexShrink: 0 }} />}
                 </span>
-                {isAbsent && <span className="text-meta font-mono text-fg-dim bg-elevated rounded-lg px-1 py-0.5 shrink-0">{t('session.absent')}</span>}
+                {isAbsent && <span className="text-2xs font-mono text-fg-dim bg-elevated rounded-lg px-1 py-0.5 shrink-0">{t('session.absent')}</span>}
                 <span className={`text-xs font-mono font-semibold shrink-0 tabular-nums ${isAbsent ? 'text-fg-dim' : isSelected && !teamTheme ? 'text-accent' : 'text-fg-dim'}`}
                   style={isSelected && teamTheme ? { color: teamTheme.color } : undefined}>
                   {plays}×

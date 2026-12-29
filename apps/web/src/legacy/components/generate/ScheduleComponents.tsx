@@ -40,7 +40,7 @@ function PlayerLine({
 }) {
   const b2bBadge = backToBackRun ? (
     <span
-      className="shrink-0 rounded px-1 py-0.5 text-meta font-mono font-bold tabular-nums leading-none bg-warning/15 border border-warning/30 text-warning"
+      className="shrink-0 rounded px-1 py-0.5 text-2xs font-mono font-bold tabular-nums leading-none bg-warning/15 border border-warning/30 text-warning"
       title={`Back-to-back (${backToBackRun}×)`}
       aria-label={`Back-to-back ${backToBackRun}×`}
     >

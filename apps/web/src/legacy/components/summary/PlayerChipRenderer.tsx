@@ -212,14 +212,14 @@ export default function PlayerChipRenderer({
               : 'text-fg font-medium'
 
   const skipTag = showSkippedIdle ? (
-    <span className="shrink-0 rounded-lg px-1 py-0.5 text-meta font-mono font-bold bg-warning/15 text-warning leading-none" aria-hidden="true">
+    <span className="shrink-0 rounded-lg px-1 py-0.5 text-2xs font-mono font-bold bg-warning/15 text-warning leading-none" aria-hidden="true">
       ⊘
     </span>
   ) : null
 
   const b2bBadge = backToBackRun && !showSkippedIdle && !isAbsent ? (
     <span
-      className="relative shrink-0 rounded px-1 py-0.5 text-meta font-mono font-bold tabular-nums leading-none bg-warning/15 border border-warning/30 text-warning"
+      className="relative shrink-0 rounded px-1 py-0.5 text-2xs font-mono font-bold tabular-nums leading-none bg-warning/15 border border-warning/30 text-warning"
       title={`Back-to-back (${backToBackRun}×)`}
       aria-label={`Back-to-back ${backToBackRun}×`}
     >
