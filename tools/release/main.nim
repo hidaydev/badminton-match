@@ -159,13 +159,10 @@ proc report(options: Options, current, next: Version, tag: string,
     (if fileExists(options.repo / parityVersionPin): " " & parityVersionPin else: "") &
     (if fileExists(options.repo / parityManifest): " " & parityManifest else: "")
   echo "  git commit -m \"chore(release): v" & $next & "\""
-  # QA-15: `Release: verify tag` wants a completed, successful Coverage run for
-  # the exact tagged commit, and Coverage only runs on main, release/** and pull
-  # requests. Tagging a commit that was never pushed therefore waits five minutes
-  # and fails, so the commit goes to a release branch first and the tag follows a
-  # green run.
+  # CI runs on release/** pushes, so the commit goes to a release branch first
+  # and the tag follows a green CI run. release.yml does not check that run.
   echo "  git push origin HEAD:refs/heads/release/v" & $next &
-    "   # CI + Coverage for this commit; wait for both to go green"
+    "   # CI for this commit; wait for it to go green"
   # SEC-03: release.yml verifies the tag with `git verify-tag` against
   # `.github/allowed_signers` under `gpg.format=ssh`. A bare `git tag -s` follows
   # the committer's default, which is OpenPGP here, and the gate rejects that

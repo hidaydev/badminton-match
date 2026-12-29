@@ -244,10 +244,10 @@ suite "release command line":
       "  git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=.github/allowed_signers \\\n" &
       "    verify-tag v1.5.0")
     check not run.output.contains("  git tag -s -F")
-    # QA-15: Coverage only runs on main, release/** and pull requests, so the
-    # commit is pushed to a release branch before it is tagged.
+    # CI runs on release/** pushes, so the commit is pushed to a release branch
+    # before it is tagged.
     check run.output.contains(
-      "  git push origin HEAD:refs/heads/release/v1.5.0   # CI + Coverage for this commit; wait for both to go green")
+      "  git push origin HEAD:refs/heads/release/v1.5.0   # CI for this commit; wait for it to go green")
     check run.output.contains("  git push origin HEAD:main")
     check run.output.contains("  git push origin refs/tags/v1.5.0")
     check run.output.contains(
