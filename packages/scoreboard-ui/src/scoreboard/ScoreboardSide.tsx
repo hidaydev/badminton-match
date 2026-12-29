@@ -141,7 +141,7 @@ export const ScoreboardSide = memo(function ScoreboardSide({
       >
         <span
           aria-hidden="true"
-          className="text-white font-black font-mono tabular-nums leading-none pointer-events-none tracking-tight"
+          className="text-white font-bold font-mono tabular-nums leading-none pointer-events-none tracking-tight"
           style={{
             fontSize: isPortrait ? 'clamp(5.25rem, 15dvh, 9.5rem)' : 'clamp(6rem, 22vmax, 13rem)',
             transform: isPop ? 'scale(1.06)' : 'scale(1)',
