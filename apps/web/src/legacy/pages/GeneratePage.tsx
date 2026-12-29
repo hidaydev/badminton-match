@@ -210,6 +210,9 @@ export default function GeneratePage() {
     if (err) { setError(err); return }
     setIsGenerating(true)
     try {
+      // Yield one frame and one task so the busy state paints before the
+      // synchronous generator run blocks the main thread.
+      await new Promise<void>(r => requestAnimationFrame(() => setTimeout(r, 0)))
       const offsets = buildOffsets()
       const ctx: GenerateContext = {
         players,
