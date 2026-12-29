@@ -11,7 +11,7 @@ import Icon from './Icon'
  * invalid border and ring already declared on the shared control class.
  */
 const CONTROL =
-  'min-h-11 rounded-xl border border-border bg-elevated px-3 text-sm text-fg focus-ring disabled:cursor-not-allowed disabled-dim-soft read-only:opacity-60 aria-invalid:border-error aria-invalid:ring-1 aria-invalid:ring-error'
+  'min-h-11 rounded-xl border border-fg-dim/70 bg-elevated px-3 text-sm text-fg focus-ring disabled:cursor-not-allowed disabled-dim-soft read-only:opacity-60 aria-invalid:border-error aria-invalid:ring-1 aria-invalid:ring-error'
 
 /**
  * The recipe fills its row unless the caller sizes it. Emitting `w-full` anyway
