@@ -3,6 +3,7 @@
 
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
 import type { Player, MatchConstraint, ScheduleSlot } from '../../types'
+import { PLAYERS_PER_GAME } from '../../types'
 import type { GeneratorResult } from '../../generator'
 import { TIER_LABELS, TIER_COLORS } from '../../config/tiers'
 import { computeBackToBackRunBySlot } from '../../utils/playerStats'
@@ -290,7 +291,7 @@ export function QualityBanner({ result, playerMap, fixMatches, onRetryUntilGood,
   const dot: Record<Level, string> = { ok: 'bg-success', warn: 'bg-warning', bad: 'bg-error' }
   const text: Record<Level, string> = { ok: 'text-success', warn: 'text-warning', bad: 'text-error' }
   const playerCount = playerMap.size
-  const targetPlays = playerCount > 0 ? ((q.totalGames * 4) / playerCount).toFixed(1) : '0.0'
+  const targetPlays = playerCount > 0 ? ((q.totalGames * PLAYERS_PER_GAME) / playerCount).toFixed(1) : '0.0'
 
   return (
     <div className="flex flex-col gap-3">

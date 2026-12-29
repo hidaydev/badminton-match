@@ -362,7 +362,7 @@ export default function SetupPage() {
             <StepperRow
               label="Players"
               value={session.playerCount}
-              min={4}
+              min={PLAYERS_PER_GAME}
               max={60}
               onChange={setPlayerCount}
               disabled={session.locked}

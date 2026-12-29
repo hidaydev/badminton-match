@@ -6,7 +6,7 @@ import { qualityScore as calcQualityScore, isGoodQuality } from '../utils/qualit
 import { MAX_GENERATION_ATTEMPTS, scoringWeightsFrom } from '../config/generator'
 import { generate, type GeneratorResult, type GenerateContext } from '../generator'
 import type { PlayerId } from '../types'
-import { toPlayerId } from '../types'
+import { PLAYERS_PER_GAME, toPlayerId } from '../types'
 import { useSharedView } from '../sharedView'
 import ShareButton from '../components/ShareButton'
 import SummaryModal from '../components/SummaryModal'
@@ -189,9 +189,9 @@ export default function GeneratePage() {
   }
 
   function validatePlayers() {
-    if (players.length < 4) return 'Need at least 4 players.'
-    if (players.length < slotsPerCourt.length * 4)
-      return `Need at least ${slotsPerCourt.length * 4} players for ${slotsPerCourt.length} courts.`
+    if (players.length < PLAYERS_PER_GAME) return `Need at least ${PLAYERS_PER_GAME} players.`
+    if (players.length < slotsPerCourt.length * PLAYERS_PER_GAME)
+      return `Need at least ${slotsPerCourt.length * PLAYERS_PER_GAME} players for ${slotsPerCourt.length} courts.`
     return null
   }
 
@@ -344,7 +344,7 @@ export default function GeneratePage() {
             className="w-full font-bold"
             loading={isGenerating}
             onClick={handleRetryUntilGood}
-            disabled={players.length < 4 || communityConfig.config === null}
+            disabled={players.length < PLAYERS_PER_GAME || communityConfig.config === null}
           >
             {t('wizard.generate.generate')}</Button>
         ) : (

@@ -1,5 +1,6 @@
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
 import type { Player, ScheduleSlot } from '../../types'
+import { PLAYERS_PER_GAME } from '../../types'
 import { computePlayerStats } from '../../utils/playerStats'
 import { HIGHLIGHTED_PLAYERS, TEAM_HIGHLIGHTS, TEAM_HIGHLIGHT_ENABLED } from '../../config/teamHighlights'
 import { Card } from '../../../components/Card'
@@ -18,7 +19,7 @@ export function GeneratedPlayerStats({ schedule, playerMap }: GeneratedPlayerSta
 
   const { playCount, sitCount, partnerWith, facedBy } = computePlayerStats(schedule, players.map(p => p.id))
 
-  const idealPlays = (schedule.length * 4) / players.length
+  const idealPlays = (schedule.length * PLAYERS_PER_GAME) / players.length
 
   return (
     <Card padding="md" radius="xl" className="flex flex-col gap-2.5">
