@@ -620,6 +620,31 @@ suite "deploy-vps.sh":
     check result.stdout.contains("cosign verify failed")
     check not fileExists(sleepLog)
 
+  test "a digest signed by another key fails on the first attempt":
+    # F-048: cosign answers "no matching signatures" for a key that did not sign
+    # the digest. That is not the unsigned race, so waiting cannot fix it.
+    let fixture = newFixture("deploy-sign-foreign-key")
+    defer: removeDir(fixture.root)
+    simFakes(fixture)
+    fixture.installFake("git", gitFake)
+    fixture.installFake("cosign",
+      "#!/bin/sh\necho 'Error: no matching signatures:' >&2\nexit 1\n")
+    let sleepLog = fixture.root / "sleep.log"
+    fixture.installFake("sleep", "#!/bin/sh\necho \"sleep $*\" >>'" & sleepLog & "'\nexit 0\n")
+    createDir(fixture.root / "monorepo")
+    touch(fixture.root / "monorepo" / "VERSION", "2.0.0\n")
+    privateFile(fixture.root / "env" / "majadu-prod.env",
+      "MAJADU_PG_DSN=postgres://bm2_app@127.0.0.1:5432/bm2\n")
+    privateFile(fixture.root / "env" / "majadu-tools.env", toolsEnvBody)
+    privateFile(fixture.root / "env" / "ghcr-token", "fake-token\n")
+    let result = fixture.runShell(fixture.installOpsScript("deploy-vps.sh"),
+      @["badminton-match", "refs/heads/main"], appDir(fixture) & @[
+        ("MAJADU_SKIP_GIT_SYNC", "1"),
+      ])
+    check result.exitCode == 1
+    check result.stdout.contains("cosign verify failed")
+    check not fileExists(sleepLog)
+
   test "a world-readable credential file fails the deploy":
     let fixture = newFixture("deploy-env-mode")
     defer: removeDir(fixture.root)
@@ -1186,6 +1211,13 @@ suite "cutover.sh":
     check result.exitCode == 2
     check result.stderr.contains("has no @share log matcher")
 
+  test "the log-share companion skips invite paths as well as share paths":
+    # F-045: an invite token in the path is a bearer capability, so the matcher
+    # that keeps share codes out of the access log names the invite path too.
+    let body = readFile(repoDir / "ops" / "caddy" / "log-share.caddy")
+    check body.contains("/majadu/invites/*")
+    check body.contains("log_skip @share")
+
   test "--check accepts the installed log-share companion":
     let fixture = newFixture("cutover-matcher-companion")
     defer: removeDir(fixture.root)
@@ -1445,6 +1477,9 @@ suite "systemd units":
       # think the container still carries the policy.
       check not text.contains("DevicePolicy")
       check not text.contains("LogSizeMax")
+      # F-052: the deploy script pulls and signature-checks the image, so the
+      # unit must not opt in to podman auto-update.
+      check not text.contains("AutoUpdate=")
       # The reason phrase is optional in HTTP, so requiring the trailing space
       # after the status code flags a healthy app as unhealthy.
       check text.contains("*\" 200\"*")

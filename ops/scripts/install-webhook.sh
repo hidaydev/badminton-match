@@ -7,15 +7,15 @@
 #
 # The live file is /srv/qouver/config/webhook.json (mode 600). It carries the
 # HMAC secret, which must never enter the repository, so this script replaces
-# only `execute-command` and `command-working-directory`. The repository copy is
-# the template used when the file does not exist yet.
+# only `execute-command` and `command-working-directory`. The repository copy
+# carries a placeholder secret, so the host file is never created from it: both
+# modes refuse while the placeholder is still present.
 #
 # Env: MAJADU_APP_DIR, MAJADU_WEBHOOK_CONFIG.
 set -Eeuo pipefail
 
 APP_DIR="${MAJADU_APP_DIR:-/srv/qouver/apps/majadu}"
 TARGET="${MAJADU_WEBHOOK_CONFIG:-/srv/qouver/config/webhook.json}"
-SOURCE="$APP_DIR/monorepo/ops/webhook/webhook.json"
 DISPATCH="$APP_DIR/scripts/deploy-dispatch.sh"
 EXPECT_DIR="$APP_DIR"
 MODE="install"
@@ -32,17 +32,28 @@ esac
 
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 
+# The template ships a placeholder HMAC secret. A file that still carries it
+# accepts requests signed with a value the repository publishes, so neither a
+# check nor an install may pass while it is there.
+refuse_placeholder() {
+  if grep -Eq '"secret"[[:space:]]*:[[:space:]]*"YOUR_[A-Z0-9_]*"' "$1"; then
+    printf 'install-webhook: %s still carries the placeholder HMAC secret; set the real secret first\n' "$1" >&2
+    exit 1
+  fi
+}
+
 if [ ! -f "$TARGET" ]; then
   if [ "$MODE" = "check" ]; then
     log "webhook: $TARGET is missing"
     exit 1
   fi
-  [ -f "$SOURCE" ] || { printf 'install-webhook: %s is missing\n' "$SOURCE" >&2; exit 1; }
-  mkdir -p "$(dirname "$TARGET")"
-  install -m 600 "$SOURCE" "$TARGET"
-  log "webhook: installed the template at $TARGET; set the HMAC secret before enabling it"
-  exit 0
+  # Installing the template would write the placeholder into place, so the file
+  # has to be created by hand with the real HMAC secret.
+  printf 'install-webhook: %s is missing; create it with the real HMAC secret, the template only has the placeholder\n' "$TARGET" >&2
+  exit 1
 fi
+
+refuse_placeholder "$TARGET"
 
 grep -q '"execute-command"' "$TARGET" ||
   { printf 'install-webhook: %s has no execute-command; refusing to replace it\n' "$TARGET" >&2; exit 1; }

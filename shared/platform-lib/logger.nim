@@ -9,6 +9,9 @@ let
   # The share code also travels as a WebSocket path segment; it is the same
   # capability as the /s/ link, so it must not reach the log either.
   reSharePath = re"""/ws/share/[A-Za-z0-9_-]+"""
+  # The invite token is the path segment after /invites/ (`/invites/{token}/accept`).
+  # It is a bearer capability like a share code, so it is redacted the same way.
+  reInvitePath = re"""/invites/[A-Za-z0-9_-]+"""
   # Anchored at a query separator so a parameter whose name merely ends in
   # "code" (zipcode, encode) keeps its value.
   reQuerySecret = re"""(?i)(?<![A-Za-z0-9_])((?:code|token|key|ticket)=)[^&\s"]+"""
@@ -21,10 +24,12 @@ let
 
 proc redact*(text: string): string =
   ## Removes values that must never reach logs: share codes in paths and query
-  ## strings, ws tickets, auth/cookie header values, emails and IP addresses.
+  ## strings, invite tokens in paths, ws tickets, auth/cookie header values,
+  ## emails and IP addresses.
   result = text
   result = result.replace(reCodePath, "/s/{code}")
   result = result.replace(reSharePath, "/ws/share/{code}")
+  result = result.replace(reInvitePath, "/invites/{token}")
   result = result.replacef(reQuerySecret, "$1REDACTED")
   result = result.replacef(reSecretHeader, "$1$2REDACTED")
   result = result.replace(reEmail, "{email}")
