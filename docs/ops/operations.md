@@ -59,7 +59,7 @@ row still says `not recorded` has no evidence that it was ever rotated, which is
 the finding. Fill both cells in the same edit as the rotation, and set `Next due`
 90 days out.
 
-Rotation dates used to live only in the private incident log; `deploy-vps.sh`
+Rotation dates used to live only in the private incident log (private, not in this repository); `deploy-vps.sh`
 refuses to run when any regular file under `env/` is not mode 600 or 400, so a
 copy made with the wrong umask fails the next deploy instead of sitting there
 readable.
@@ -116,7 +116,7 @@ The owner is told through the alert webhook and, for SEV-1, a phone call to
 self. What stays in the private note is everything the community does not need:
 the trigger, the times, the commands run, what failed, the accounts and hosts
 involved, the image restored by a rollback, and the prevention. Notes are still
-stored in `.local/incidents/`, never in the public repository; a public
+stored in `.local/incidents/` (private, not in this repository), never in the public repository; a public
 changelog line says what changed for users, and it points to no note.
 
 ### First hour
@@ -163,7 +163,7 @@ Filling rules:
   image restored.
 - **Prevention** must have an artifact: a commit, a configuration change, or a
   new test. "I will be more careful" is not prevention.
-- Notes are stored in `.local/incidents/` (not in the public repo) and
+- Notes are stored in `.local/incidents/` (private, not in this repository) and
   summarized in the release changelog if they touch users. At close, the note
   is copied into `MAJADU_BACKUP_DIR/incidents/` on the host, so the learning
   record leaves the laptop with the dumps instead of dying with it.
@@ -437,7 +437,7 @@ four series are the minimum the dashboard needs; nothing else in the registry is
 required to answer "is it slow, is it failing, is it the pool".
 ## 7. CI budget: what a wall-clock number does and does not say
 
-`QOUVER_CICD_STANDARD.md` §11 caps the CI wall, the share one job may own and the
+`QOUVER_CICD_STANDARD.md` (private, not in this repository) §11 caps the CI wall, the share one job may own and the
 distance between the `api-test` shards (W8, 25 %). Three measurement traps cost
 most of a day on 2026-11-18, and each one has a fixed reading.
 

@@ -94,7 +94,7 @@ https://github.com/hidaydev/badminton-match/security/advisories/new
 Do not open a public issue, and do not include email, session cookies, or link
 codes in the report. For an incident that has already happened, record it with
 the five-field format in `docs/ops/operations.md` and store it in
-`.local/incidents/`.
+`.local/incidents/` (private, not in this repository).
 
 ## 6. Changes to this document
 

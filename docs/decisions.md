@@ -231,7 +231,7 @@ guard against a concurrent rebuild); at that point use an explicit
 **Decision:** no payload change. The finding is closed, not worked on.
 
 **Reason:** v1 also sent `breakdown` on every row (`RankPointRow` in
-`.local/old-src/apps/web/src/queries/endpoints.ts`, the endpoint only accepted
+`.local/old-src/apps/web/src/queries/endpoints.ts` (private, not in this repository), the endpoint only accepted
 `limit` and `min_sessions`). So v2 adds nothing that did not already exist; this
 is a payload optimisation that nobody has asked for, not a parity defect. The
 "regression" claim in the audit is unproven.

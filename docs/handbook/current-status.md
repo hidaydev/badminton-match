@@ -143,7 +143,7 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
   `e2e` run, and `image` waits for `gate`, which collects their results. `mutation`
   runs on pull requests only, and not for Dependabot. `gate` pages the webhook
   itself when main goes red, so there is no separate `notify` job in `ci.yml`. No
-  job waits on another workflow (QOUVER_CICD_STANDARD §11.2, W9).
+  job waits on another workflow (`QOUVER_CICD_STANDARD` §11.2, W9; private, not in this repository).
 - No coverage workflow: the instrumented graph was removed on 2026-11-20, since
   no other repository carries one. `./task coverage` stays for a local run and
   `./task check` keeps the per-file floor through `coverage-debt.sh`.
@@ -170,7 +170,7 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
   `preflight` job runs this file, so "green on my machine" and "green in CI" are one
   claim. `./task gate-full` adds the whole `./task ci` suite and needs a database.
 - `ops/scripts/contract-check.sh`: the static half of `QOUVER_CICD_STANDARD`
-  v2.1 §11. It fails on W9 (a job polling another workflow), W10 (a Dependabot
+  v2.1 §11 (private, not in this repository). It fails on W9 (a job polling another workflow), W10 (a Dependabot
   guard that is not limited to pull requests), W11 (the same gate command in two
   jobs) and W19 (an action not pinned to a full SHA), plus the universal contract:
   timeout, a secret scan, Dependabot coverage and the deploy invariants. It is a
