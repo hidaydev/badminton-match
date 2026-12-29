@@ -135,9 +135,6 @@ jobs:
           psql "$MAJADU_PG_ADMIN_DSN" -v ON_ERROR_STOP=1 \
             -c "CREATE DATABASE bm2_parity_verify_test OWNER bm2_owner"
           ./task parity v2 verify
-      - name: "Nightly: report the slowest suites"
-        if: always()
-        run: ./task flakereport
 
   # QA-20 / REL-QA-08: a test that passes once proves it passes in the order the
   # runner happened to choose. The e2e repeat covers the browser suites; this job
