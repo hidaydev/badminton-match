@@ -31,7 +31,6 @@ PublishPort=127.0.0.1:8080:8080
 # Read it with `podman exec` (see ADR-007).
 Pull=never
 EnvironmentFile=/srv/qouver/apps/majadu/env/majadu-prod.env
-AutoUpdate=local
 UserNS=keep-id:uid=10001
 NoNewPrivileges=true
 DropCapability=ALL

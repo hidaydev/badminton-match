@@ -1477,6 +1477,9 @@ suite "systemd units":
       # think the container still carries the policy.
       check not text.contains("DevicePolicy")
       check not text.contains("LogSizeMax")
+      # F-052: the deploy script pulls and signature-checks the image, so the
+      # unit must not opt in to podman auto-update.
+      check not text.contains("AutoUpdate=")
       # The reason phrase is optional in HTTP, so requiring the trailing space
       # after the status code flags a healthy app as unhealthy.
       check text.contains("*\" 200\"*")
