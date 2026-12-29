@@ -204,12 +204,16 @@ proc latestEventDate*(db: Db, communityId: string): string =
   ## must not slide the window forward and silently drop old entries. The anchor
   ## never passes today either, because one event dated in the future would move
   ## the window with it and empty the board until that date arrives. Empty means
-  ## the community has nothing rated yet.
+  ## the community has nothing rated yet. "Today" is the community's own day, not
+  ## the database session's: east of UTC an event dated today is still in the
+  ## future for the server's date.
   let row = db.queryOne(
-    """select least(current_date, max(local_date))::text as day
-       from rating.events
-       where community_id = $1::uuid
-       having max(local_date) is not null""",
+    """select least((now() at time zone c.timezone)::date, max(e.local_date))::text as day
+       from rating.events e
+       join platform.community c on c.id = e.community_id
+       where e.community_id = $1::uuid
+       group by c.timezone
+       having max(e.local_date) is not null""",
     @[textParam(communityId)])
   if row.isSome: row.get.getOpt("day").get("") else: ""
 
