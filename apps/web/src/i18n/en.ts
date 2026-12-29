@@ -538,7 +538,6 @@ export const en = {
   'wizard.players.counter': '{count}/{required}',
   'wizard.players.bulk': 'Bulk',
   'wizard.players.bulkTitle': 'Paste player list',
-  'wizard.players.bulkPlaceholder': '1. Rakha\n2. Vina\n3. Fakhri',
   'wizard.players.detectedOne': '1 player detected:',
   'wizard.players.detected': '{count} players detected:',
   'wizard.players.skipped': '{count} skipped — limit reached',
