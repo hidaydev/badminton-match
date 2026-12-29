@@ -19,7 +19,7 @@ Pin the same versions the project uses. They are recorded in `deps.lock`,
 | Nim | 2.4.0 | `deps.lock`, `.github/workflows/ci.yml` |
 | PostgreSQL | 18.x | CI uses `postgres:18.6` |
 | Node.js | 26 | `.github/workflows/ci.yml` |
-| pnpm | 12.17.0 | `packageManager` in `package.json` |
+| pnpm | 12.31.0 | `packageManager` in `package.json` |
 
 You also need a Postgres client: the host `psql` or, on a machine that runs Postgres in a
 container, `docker exec` into it (`MAJADU_DB_CLIENT=host|docker`, default detected). Nim packages

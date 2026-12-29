@@ -2,7 +2,7 @@
   "name": "majadu-monorepo",
   "private": true,
   "version": "1.0.0",
-  "packageManager": "pnpm@12.17.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "pnpm --filter majadu-web dev",
     "build:web": "pnpm --filter majadu-web build",
