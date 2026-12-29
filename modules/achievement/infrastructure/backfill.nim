@@ -3,6 +3,7 @@ import db/db
 import clock
 import platform/config/store
 import rating/domain/rating
+import rating/infrastructure/ledger
 import rating/infrastructure/params
 import rating/read
 import session/lifecycle
@@ -444,11 +445,14 @@ proc backfill*(db: Db, communityId, asOf: string,
   ## that already exists keeps its original `earned_at`, and only the players
   ## whose facts moved gain or lose rows. `asOf` and `params` are the board
   ## read's inputs, so `rank:N` is measured on the best-N window the members
-  ## see; the board is read before the transaction because the pool hands this
-  ## process a single connection.
+  ## see. The community lock comes first, so an ingest or a rebuild cannot change
+  ## the facts between the board read and the awards decided from it. The board
+  ## is read on the transaction's own connection: a second checkout from this
+  ## pool would wait on the connection this call already holds.
   var outcome: BackfillResult
-  let ranks = loadRanks(db, communityId, asOf, params)
   db.tx(proc(conn: DbConn) =
+    lockCommunity(conn, communityId)
+    let ranks = loadRanks(db.boundTo(conn), communityId, asOf, params)
     let facts = loadFacts(conn, communityId, ranks)
     let keys = catalogKeys()
     let earnedAt = utcNow().format("yyyy-MM-dd'T'HH:mm:ss'Z'")

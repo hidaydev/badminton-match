@@ -616,3 +616,16 @@ suite "achievement backfill":
     discard database.execUpdate(
       "delete from achievement.definitions where key = $1",
       @[textParam(eventKey)])
+
+  test "a backfill queues behind the community lock before it reads the facts":
+    # Another connection holds the community lock, as an ingest does. The
+    # backfill must wait for it; with a short lock timeout it fails instead of
+    # reading facts the ingest is still changing.
+    let holder = openDb(dsn(), 1)
+    let waiter = openDb(dsn(), 1, lockTimeoutMs = 200)
+    holder.tx(proc(conn: DbConn) =
+      lockCommunity(conn, communityId)
+      expect DbError:
+        discard backfill(waiter, communityId, asOf, params()))
+    holder.close()
+    waiter.close()
