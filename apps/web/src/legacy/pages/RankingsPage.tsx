@@ -252,7 +252,8 @@ export default function RankingsPage() {
         )}
 
         {!isError && isLoading && (
-          <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden animate-pulse">
+          <div role="status" className="bg-surface border border-border-subtle rounded-xl overflow-hidden animate-pulse">
+            <span className="sr-only">{t('common.loading')}</span>
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-0">
                 <div className="w-5 h-3 bg-elevated rounded-lg" />

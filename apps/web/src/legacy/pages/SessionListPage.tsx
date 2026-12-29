@@ -312,7 +312,8 @@ export default function SessionListPage() {
       )}
 
       {!isError && isLoading && (
-        <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle animate-pulse">
+        <div role="status" className="bg-surface border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle animate-pulse">
+          <span className="sr-only">{t('common.loading')}</span>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex items-center gap-3.5 px-4 py-3">
               <div className="w-11 h-11 bg-elevated rounded-lg shrink-0" />

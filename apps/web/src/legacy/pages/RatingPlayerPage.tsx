@@ -64,7 +64,8 @@ export default function RatingPlayerPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-4 animate-pulse">
+      <div role="status" className="flex flex-col gap-4 animate-pulse">
+        <span className="sr-only">{t('common.loading')}</span>
         <div className="h-32 bg-surface border border-border-subtle rounded-xl" />
         <div className="h-48 bg-surface border border-border-subtle rounded-xl" />
         <div className="h-48 bg-surface border border-border-subtle rounded-xl" />

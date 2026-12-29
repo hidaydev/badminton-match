@@ -30,7 +30,8 @@ type Tab = 'groups' | 'bracket' | 'standings'
 
 function GroupLoadingSkeleton() {
   return (
-    <div className="space-y-4 animate-pulse">
+    <div role="status" className="space-y-4 animate-pulse">
+      <span className="sr-only">{t('common.loading')}</span>
       <div className="flex justify-end">
         <div className="h-4 w-20 bg-elevated rounded" />
       </div>
