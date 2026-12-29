@@ -102,3 +102,5 @@ nimbledeps
 mcp-results/
 # Routine audit working notes (findings, waves, progress). Kept out of the repo.
 /docs/internal/
+# Local agent worktrees and per-user Claude settings, never committed
+/.claude/
