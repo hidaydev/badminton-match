@@ -115,8 +115,8 @@ match the last tag.
    git push origin HEAD:main
    ```
 
-   The tag triggers `release.yml` (tag integrity, static and test → image →
-   publish). `main` triggers the deploy webhook, which waits for the `sha-<7>`
+   The tag triggers `release.yml` (`tag-integrity` and `static`, then `image`,
+   then `publish`). `main` triggers the deploy webhook, which waits for the `sha-<7>`
    image of that commit. The reverse order is still wrong: the deploy would wait
    out its pull attempts and fail at the `pull` step instead of deploying.
 7. Wait for `release.yml` to go green and record the digest from the GitHub
@@ -129,14 +129,16 @@ match the last tag.
 
 ### What the tag refuses
 
-`Release: tag integrity` runs three checks before any build. Each one fails closed,
-and each one is reproducible on a laptop:
+`Release: tag integrity` runs four steps, and the image job does not start until
+they pass. Each check fails closed, and each one is reproducible on a laptop:
 
 | Check | Refuses | Reproduce locally |
 |---|---|---|
-| `.github/allowed_signers` exists and has a key line | a tag whose signature has no committed trust anchor | `./task ci-guards --release` |
-| `git verify-tag` against that file | a tag signed by a key this repository did not review | `git verify-tag -v v<version>` |
+| `.github/allowed_signers` on `origin/main` exists and has a key line (the anchor is read from `origin/main`, never from the tag) | a tag whose signature has no committed trust anchor | `./task ci-guards --release` |
+| `git verify-tag` against that file | a tag signed by a key this repository did not review | the `verify-tag` line in step 5 |
 | `git merge-base --is-ancestor origin/main HEAD` | a tag on a tree the gate never ran on | `git merge-base --is-ancestor origin/main HEAD` |
+| `VERSION` at the tagged commit equals the tag without `v` | a tag that names a version the tree does not carry | `git show v<version>:VERSION` |
+| a green push run of `ci.yml` for the tagged commit | a tag on a commit that no green CI run covers | `gh api "repos/<owner>/<repo>/actions/workflows/ci.yml/runs?event=push&head_sha=<sha>&status=success&per_page=1" --jq .total_count` (must print at least 1) |
 
 The release body's `## Verification` section names the tagged commit and states
 that the tag contains main. `cutover.sh` still scrapes the digest from that body,
