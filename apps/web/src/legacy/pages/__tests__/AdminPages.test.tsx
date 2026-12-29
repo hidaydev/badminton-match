@@ -114,10 +114,13 @@ describe('AdminRatingsPage rebuild message', () => {
     // The request reads the community slug from the address bar.
     window.history.replaceState({}, '', '/c/acme/admin')
     mockFetch({ 'POST /api/c/acme/ratings/rebuild': () => ({ body: {} }) })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.useFakeTimers({ shouldAdvanceTime: true })
     renderAdmin(<AdminRatingsPage />)
-    const rebuild = screen.getByRole('button', { name: t('admin.rebuild') })
+    // Each rebuild takes two taps: the first arms the button, the second runs it.
+    const rebuild = () => {
+      fireEvent.click(screen.getByRole('button', { name: t('admin.rebuild') }))
+      fireEvent.click(screen.getByRole('button', { name: t('admin.confirmRebuild') }))
+    }
     const message = () => screen.queryByText(t('admin.rebuildDone'))
     // Each step lets React flush the effect that arms the dismiss timer first.
     const advance = async (ms: number) => {
@@ -126,11 +129,11 @@ describe('AdminRatingsPage rebuild message', () => {
       })
     }
 
-    fireEvent.click(rebuild)
+    rebuild()
     await vi.waitFor(() => expect(message()).toBeInTheDocument())
     await advance(4000)
 
-    fireEvent.click(rebuild)
+    rebuild()
     await vi.waitFor(() => expect(message()).toBeInTheDocument())
 
     // The first message would have expired at 5 s; the second must still be shown.
@@ -139,6 +142,35 @@ describe('AdminRatingsPage rebuild message', () => {
 
     await advance(3600)
     expect(message()).not.toBeInTheDocument()
+  })
+})
+
+describe('AdminRatingsPage source delete', () => {
+  it('deletes a rating source only on the second tap', async () => {
+    // The request reads the community slug from the address bar.
+    window.history.replaceState({}, '', '/c/acme/admin')
+    state.ratingSources = [
+      {
+        source_id: 'tn1',
+        source_name: 'Piala Kota',
+        hasTitle: true,
+        source_kind: 'tournament',
+        source_date: '2026-10-12',
+        finalized: false,
+        ingested_at: '2026-10-12T12:00:00Z',
+        event_count: 2,
+        event_id: 'e2',
+      },
+    ]
+    const fetchMock = mockFetch({ 'DELETE /api/c/acme/rating-sources/e2': () => ({ body: {} }) })
+    const deletes = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')
+    renderAdmin(<AdminRatingsPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: t('admin.deleteSource') }))
+    expect(deletes()).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: t('admin.deleteConfirm') }))
+    await vi.waitFor(() => expect(deletes()).toHaveLength(1))
   })
 })
 

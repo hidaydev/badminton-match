@@ -12,6 +12,7 @@ import ActionButton from '../../components/admin/ActionButton'
 import AdminRow from '../../components/admin/AdminRow'
 import Pager, { ADMIN_PAGE_SIZE } from '../../components/admin/Pager'
 import { Button } from '../../../components/Button'
+import { ConfirmButton } from '../../../components/ConfirmButton'
 import { EmptyState } from '../../../components/EmptyState'
 import { ErrorText } from '../../../components/ErrorText'
 import { LoadingState } from '../../../components/LoadingState'
@@ -41,7 +42,6 @@ export default function AdminRatingsPage() {
 
   const runRebuild = async () => {
     if (rebuilding) return
-    if (!window.confirm(t('admin.rebuildConfirm'))) return
     setRebuilding(true)
     setRebuildMsg(null)
     try {
@@ -105,6 +105,8 @@ export default function AdminRatingsPage() {
                         reason = t('admin.revertUnlockFirst')
                       }
                       const reasonId = `admin-source-reason-${src.source_id}`
+                      const revertWarningId = `admin-source-revert-warning-${src.source_id}`
+                      const deleteWarningId = `admin-source-delete-warning-${src.source_id}`
                       return (
                         <AdminRow
                           key={src.source_id}
@@ -165,41 +167,70 @@ export default function AdminRatingsPage() {
                               {/* Revert is refused for a signed-off source, and a row
                                   with no event has nothing to revert. A session is only
                                   revertible after it is unlocked, which the API also
-                                  enforces. Manual sources are not revertible via session revert. */}
+                                  enforces, so a session row only shows its unavailable
+                                  button and the reason. Manual sources are not revertible
+                                  via session revert. */}
                               {!isManual && (isT ? !src.finalized && eventId !== null : true) && (
-                                <ActionButton tone="red" disabled={busy || rebuilding}
-                                  unavailableId={isT ? undefined : reasonId}
-                                  onClick={() => {
-                                    if (window.confirm(t('admin.revertConfirm', { name: src.source_name, kind: t(isT ? 'admin.revertKind.tournament' : 'admin.revertKind.session') }))) {
-                                      void run(
-                                        () => adminRequest('POST', isT ? '/ratings/revert-tournament' : '/ratings/revert-session',
-                                          isT ? { tournamentId: src.source_id } : { sessionId: src.source_id }),
+                                isT ? (
+                                  <div className="flex max-w-56 flex-col items-end gap-1">
+                                    <p id={revertWarningId} className="whitespace-pre-line text-right text-2xs text-fg-dim">
+                                      {t('admin.revertConfirm', { name: src.source_name, kind: t('admin.revertKind.tournament') })}
+                                    </p>
+                                    <ConfirmButton
+                                      variant="danger"
+                                      disabled={busy || rebuilding}
+                                      aria-describedby={revertWarningId}
+                                      confirmLabel={t('admin.confirmRevert')}
+                                      onConfirm={() => void run(
+                                        () => adminRequest('POST', '/ratings/revert-tournament', { tournamentId: src.source_id }),
                                         t('admin.revertDone'),
                                         refreshRatingData,
-                                      )
-                                    }
-                                  }}>
-                                  {t('admin.revert')}
-                                </ActionButton>
+                                      )}
+                                    >
+                                      {t('admin.revert')}
+                                    </ConfirmButton>
+                                  </div>
+                                ) : (
+                                  <ActionButton tone="red" disabled={busy || rebuilding}
+                                    unavailableId={reasonId}
+                                    onClick={() => undefined}>
+                                    {t('admin.revert')}
+                                  </ActionButton>
+                                )
                               )}
                               {/* A session event only exists while the session is
                                   approved, and the API refuses that state; unlocking
                                   removes the row, so there is nothing to delete. */}
-                              {isT && <ActionButton tone="red"
-                                disabled={busy || rebuilding}
-                                unavailableId={reason === null ? undefined : reasonId}
-                                onClick={() => {
-                                  if (eventId === null) return
-                                  if (window.confirm(t('admin.deleteSourceConfirm', { name: src.source_name }))) {
-                                    void run(
-                                      () => adminRequest('DELETE', `/rating-sources/${encodeURIComponent(eventId)}`),
-                                      t('admin.deleteSourceDone'),
-                                      refreshRatingData,
-                                    )
-                                  }
-                                }}>
-                                {t('admin.deleteSource')}
-                              </ActionButton>}
+                              {isT && (reason === null ? (
+                                <div className="flex max-w-56 flex-col items-end gap-1">
+                                  <p id={deleteWarningId} className="whitespace-pre-line text-right text-2xs text-fg-dim">
+                                    {t('admin.deleteSourceConfirm', { name: src.source_name })}
+                                  </p>
+                                  <ConfirmButton
+                                    variant="danger"
+                                    disabled={busy || rebuilding}
+                                    aria-describedby={deleteWarningId}
+                                    confirmLabel={t('admin.deleteConfirm')}
+                                    onConfirm={() => {
+                                      if (eventId === null) return
+                                      void run(
+                                        () => adminRequest('DELETE', `/rating-sources/${encodeURIComponent(eventId)}`),
+                                        t('admin.deleteSourceDone'),
+                                        refreshRatingData,
+                                      )
+                                    }}
+                                  >
+                                    {t('admin.deleteSource')}
+                                  </ConfirmButton>
+                                </div>
+                              ) : (
+                                <ActionButton tone="red"
+                                  disabled={busy || rebuilding}
+                                  unavailableId={reasonId}
+                                  onClick={() => undefined}>
+                                  {t('admin.deleteSource')}
+                                </ActionButton>
+                              ))}
                             </>
                           }
                         />
@@ -221,11 +252,16 @@ export default function AdminRatingsPage() {
             </div>
             <Card padding="md" radius="xl" className="flex flex-col gap-3">
               <p className="text-xs leading-relaxed text-fg-dim">{t('admin.rebuildHelp')}</p>
-              <button
-                type="button"
-                onClick={() => runRebuild()}
+              <p id="admin-rebuild-consequence" className="whitespace-pre-line text-xs leading-relaxed text-fg-dim">
+                {t('admin.rebuildConfirm')}
+              </p>
+              <ConfirmButton
+                variant="secondary"
+                className="inline-flex items-center gap-1.5 self-start"
                 disabled={rebuilding || busy}
-                className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg border border-border bg-elevated px-3 text-xs font-semibold text-fg hover:border-accent/60 hover:text-accent disabled-dim-faint transition-colors cursor-pointer focus-ring"
+                aria-describedby="admin-rebuild-consequence"
+                confirmLabel={t('admin.confirmRebuild')}
+                onConfirm={() => void runRebuild()}
               >
                 {rebuilding ? (
                   <Spinner size={13} className="text-accent" />
@@ -233,7 +269,7 @@ export default function AdminRatingsPage() {
                   <Icon name="sync" size={13} className="text-accent" />
                 )}
                 <span>{rebuilding ? t('admin.rebuilding') : t('admin.rebuild')}</span>
-              </button>
+              </ConfirmButton>
               {rebuildMsg && (
                 <p
                   role={rebuildMsg.kind === 'ok' ? 'status' : 'alert'}
