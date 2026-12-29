@@ -122,20 +122,12 @@ environment. Nothing in this repository carries a real credential.
 
 ## Quality gates
 
-All validation runs through the single `./task` dispatcher.
-
-| Command | Guards |
-|---|---|
-| `./task check` | `nim check`, architectural boundary check (`archcheck`), and the database-free unit suites |
-| `./task test` | integration tests against isolated PostgreSQL databases (`--timing`, `WORKERS=N` to shard) |
-| `./task ci` | composite gate: linting, contract parity, builds and integration tests |
-| `./task coverage` | per-module line coverage, ratcheted against the committed baseline JSON |
-| `./task docs-check` | documentation counts (68 migrations, 76 operations), link and path integrity, release order, pinned tool versions, design-system review age |
-| `./task parity v2 verify` | golden contract replay: 144 fixtures against the frozen and live corpora |
-| `./task e2e` | multi-browser end-to-end (iPhone 17 WebKit, POCO F5 Chromium, desktop, WebSocket) |
-| `pnpm check:web` | TypeScript, ESLint, Tailwind token validation, Vitest coverage |
-
-CI runs the same targets; `docs-check` is part of the CI chain, so a stale count fails the build.
+All validation runs through the single `./task` dispatcher. Start with `./task check`
+(no database) and `./task test` (needs `MAJADU_PG_DSN`; `WORKERS=N` shards it).
+`./task ci` is the composite gate. The gates, what each one guards and what CI runs
+are listed once, in [current-status §5](docs/handbook/current-status.md#5-gates) and
+[§6](docs/handbook/current-status.md#6-ci). `docs-check` is part of `./task ci`, so a
+stale count fails the build.
 
 ## Deployment
 

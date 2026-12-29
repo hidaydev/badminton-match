@@ -290,21 +290,9 @@ v1 leftover.
 
 ## 13. Testing & gates
 
-| Gate | Contents | Needs DB |
-|---|---|---|
-| `./task check` | `nim check`, unit tests, archcheck | no |
-| `./task test` | unit + integration (`INTEGRATION=1`) | yes (`MAJADU_PG_DSN`) |
-| `./task verify <module\|api>` | test one module | when integration is present |
-| `./task contract-check` | fingerprint + generated output + access-table keys | no |
-| `./task coverage` | lines per module, ratchet baseline | yes (integration) |
-| `./task parity verify` | frozen v1 corpus + v2 | no / v2: yes |
-| `pnpm check:web` | TypeScript, ESLint, Tailwind, Vitest | no |
-| `./task e2e` | Playwright: a11y, visual, compatibility | yes (DB `bm2_e2e`) |
-
-CI runs the jobs `api-check` (which also lints both parity corpora), `api-test`
-(Postgres 18.6 service), `web`, `e2e`, `image`, then `gate`, which requires every
-job to succeed
-(`.github/workflows/ci.yml`). The instrumented coverage graph was removed on
+The gate table is in [current-status §5](current-status.md#5-gates) and the CI job
+list is in [§6](current-status.md#6-ci). `task.d/README.md` lists every `./task`
+target and whether it needs a database. The instrumented coverage graph was removed on
 2026-11-20: no other repository carries one, and the per-file floor is the debt
 check `./task check` runs on every push. E2E uses two real devices: `iphone-17`
 (WebKit, 402×874, DPR 3) and `poco-f5` (Chromium, 393×873, DPR 2.75)

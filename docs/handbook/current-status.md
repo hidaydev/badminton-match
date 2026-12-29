@@ -111,15 +111,18 @@ communities) is still used; v2 pages that were never mounted in the router
 
 | Suite | Command | Note |
 |---|---|---|
-| `nim check`, archcheck, unit suites | `./task check` | no database; 76 unit suites (`./task check` prints the counts it will run) |
-| Unit + integration | `./task test` | needs `MAJADU_PG_DSN`; 148 suites (76 unit, 72 integration; 2026-11-16), each suite on its own database; `--timing` and `--shard I/N` feed the three CI shards, which took 439 s and 575 s at two shards on `3afaa78e` and plan at 350 s each from the cost table |
+| `nim check` on the API entrypoint, deadcode, proc length, archcheck, unit suites, flakeregister, coverage-debt, and the web gate (`task.d/typescript.sh`) | `./task check` | no database; prints the number of suites it runs |
+| `build`, `test --timing`, `contract-check`, `docs-check` after `check` | `./task ci` (`task.d/ci.sh`) | the composite gate; needs `MAJADU_PG_DSN` through `test` |
+| Golden CI/CD contract, shell syntax, secret scan, static checks (`task.d/gate.local.sh`) | `./task gate` | no database; the CI `preflight` job runs it |
+| Counts, release push order, `requirements.md` paths, CONTRIBUTING tool versions, design-system version and review age | `./task docs-check` | no database |
+| Unit + integration | `./task test` | needs `MAJADU_PG_DSN`; `WORKERS=N` sets one database per slot; 148 suites (76 unit, 72 integration; 2026-11-16), each suite on its own database; `--timing` and `--shard I/N` feed the four CI shards, which took 439 s and 575 s at two shards on `3afaa78e` and plan at 350 s each from the cost table |
 | One module | `./task verify <module\|api>` | integration when the DB is present |
 | Contract | `./task contract-check` | fingerprint + generated output |
 | Parity | `./task parity verify` / `./task parity v2 verify` | frozen v1 71 cases/48 routes; v2 144 cases |
 | Tournament ladder | `./task levels` | read/write `rating.levels`; no row = per-game formula |
 | Coverage | `./task coverage` | per file, module and total ratchet against `coverage-baseline-<platform>.json` (89.14% of 21,295 executable lines, Linux baseline measured 2026-11-11, integration; one fresh database per suite, gcov captured per suite, ~10 minutes). The Nim number is **line coverage only**: gcov branch counts are printed next to it but are not part of the ratchet, so it must not be read as branch coverage. The gate also prints how many files sit below the 50% per-file floor and fails when that count grows (documents with an owner and an expiry live in `docs/handbook/coverage-debt.json`). The gate's 0.1 pp tolerance is published with the number: 89.14% means a lower bound of 89.04%, and a run between them is inside the noise band, not a regression. Every file also records its branch counters; they are reported, not ratcheted |
 | Security | part of `./task test` | IDOR, escalation, CSRF, OIDC replay, rate limit, claims |
-| Web | `pnpm check:web` | TypeScript, ESLint, Tailwind guard, Vitest |
+| Web | `pnpm check:web` | the `check` scripts of `apps/web` (types, ESLint, Tailwind guard, touch targets, doc paths, Vitest) and `apps/scoreboard` |
 | E2E | `./task e2e` | Playwright: a11y, visual, navigation, writes, OCC, offline, compatibility, role boundary; 170 runs across two devices and no skip, 65 of them drive a flow or the API socket (56 phone flows plus 9 API runs); snapshots per platform in `e2e/__screenshots__/{platform}/` |
 
 There are two per-file coverage floors, and each number names its gate. `./task coverage`
@@ -133,12 +136,13 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
 
 ## 6. CI
 
-- `.github/workflows/ci.yml`: 9 jobs defined, 8 of them run on a push:
-  `api-check` (which now also lints both parity corpora), `api-test` in three
-  shards (Postgres 18.6), `web`, `e2e`, `image`, `supply-chain`, then `gate`;
-  `mutation` runs on pull requests only. `gate` pages the webhook itself when
-  main goes red, so there is no separate `notify` job. No job waits on another
-  workflow (QOUVER_CICD_STANDARD §11.2, W9).
+- `.github/workflows/ci.yml`: 10 jobs defined, 9 of them run on a push. `preflight`
+  runs `./task gate` first. Then `api-check` (which also lints both parity corpora),
+  `api-test` in four shards (Postgres 18.6), `policy`, `supply-chain`, `web` and
+  `e2e` run, and `image` waits for `gate`, which collects their results. `mutation`
+  runs on pull requests only, and not for Dependabot. `gate` pages the webhook
+  itself when main goes red, so there is no separate `notify` job in `ci.yml`. No
+  job waits on another workflow (QOUVER_CICD_STANDARD §11.2, W9).
 - No coverage workflow: the instrumented graph was removed on 2026-11-20, since
   no other repository carries one. `./task coverage` stays for a local run and
   `./task check` keeps the per-file floor through `coverage-debt.sh`.

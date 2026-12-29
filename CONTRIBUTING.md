@@ -92,17 +92,10 @@ These are enforced rules, not suggestions.
 
 ## Gates a pull request must pass
 
-| Gate | Command |
-|---|---|
-| Fast check | `./task check` |
-| Tests | `./task test` |
-| Release build | `./task build` |
-| Contract | `./task contract-check` |
-| Web | `cd apps/web && pnpm check` |
-
-CI runs `./task check`, `./task test`, and `./task contract-check`, plus the web
-checks and build, and an image build. A pull request that fails a gate is not
-merged.
+Every gate, and what CI runs for it, is listed once in
+[`docs/handbook/current-status.md`](docs/handbook/current-status.md) sections 5 and 6.
+The core commands are `./task check`, `./task test`, `./task contract-check` and
+`cd apps/web && pnpm check`. A pull request that fails a gate is not merged.
 
 ## Where to start
 
