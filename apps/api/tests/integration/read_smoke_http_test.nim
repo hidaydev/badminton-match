@@ -328,6 +328,12 @@ suite "authenticated read smoke":
     let stale = call(baseUrl, HttpGet, path, memberCookie,
       extra = [("If-None-Match", "\"0\"")])
     expectRead(stale, "getSession stale", 200)
+    # The version probe runs before the 304, so an unknown id is still a 404
+    # even for the wildcard that matches any ETag.
+    let missing = call(baseUrl, HttpGet,
+      "/c/" & slug & "/sessions/00000000-0000-0000-0000-000000000000",
+      memberCookie, extra = [("If-None-Match", "*")])
+    expectRead(missing, "getSession unknown", 404)
 
   test "getSessionGame returns the game the fixture scored":
     let response = call(baseUrl, HttpGet,

@@ -2763,16 +2763,23 @@ proc getSessionDetail(request: Request, ctx: CommunityContext,
   ## The whole session in one read: header, who is playing and the games. The
   ## schedule has a write endpoint but no read of its own, and a page cannot
   ## render games it has no keys for.
-  let loaded = sessionDetail.load(database(), ctx.communityId, sessionId)
+  let db = database()
+  # The version is one statement. A poll that already holds it costs a 304
+  # instead of the full read; zero means the id names no session here.
+  let version = sessionDetail.versionOf(db, ctx.communityId, sessionId)
+  if version == 0:
+    problem(request, 404, "NOT_FOUND", "session not found")
+    return
+  let held = "\"" & $version & "\""
+  if ifNoneMatchHits(request, held):
+    send(request, 304, @[("ETag", held), ("Cache-Control", "no-store")], "")
+    return
+  let loaded = sessionDetail.load(db, ctx.communityId, sessionId)
   if loaded.isNone:
     problem(request, 404, "NOT_FOUND", "session not found")
     return
   let session = loaded.get
   let etag = "\"" & $session.version & "\""
-  # A poll that already has this version costs a 304 instead of the full read.
-  if ifNoneMatchHits(request, etag):
-    send(request, 304, @[("ETag", etag), ("Cache-Control", "no-store")], "")
-    return
   var participants = newJArray()
   for entry in session.participants:
     participants.add(%*{"playerId": entry.playerId, "name": entry.name,
