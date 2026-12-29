@@ -142,10 +142,10 @@ test('QAE-02: the boundary is the configured limit, one byte either side', async
 test('QAE-02: a body past the transport ceiling leaves the API serving', async () => {
   const api = await request.newContext({ baseURL: apiURL })
 
-  // mummy closes the socket before any handler runs once a body passes its own
-  // `maxBodyLen` (16 MiB, the registry ceiling). No answer is possible there,
-  // so the outcome is either the 413 the guard sends or no HTTP response at
-  // all; what must never happen is a 5xx or a dead process.
+  // qummy answers a body past its own `maxBodyLen` (16 MiB, the registry
+  // ceiling) with a bare 413 before any handler runs. The outcome is a 413,
+  // bare or the guard's, or no HTTP response at all; what must never happen
+  // is a 5xx or a dead process.
   let answered: number | null = null
   try {
     const response = await api.post('/c/qae-probe/join-requests', {
@@ -262,9 +262,10 @@ test('QAE-06: no line the API writes is plain text', async () => {
 })
 
 test('QAE-06: the transport drop is a JSON line, not a bare sentence', async () => {
-  // Past the 16 MiB transport ceiling mummy closes the socket itself. No route
-  // or status exists for that request, which is the half of the finding still
-  // open, but the line it writes must still be the same JSON object.
+  // Past the 16 MiB transport ceiling qummy rejects the body itself. No route
+  // or problem document exists for that request, which is the half of the
+  // finding still open, but the line it writes must still be the same JSON
+  // object.
   const api = await request.newContext({ baseURL: apiURL })
   const before = apiLogLines().filter((line) => line.includes('body too long'))
     .length
