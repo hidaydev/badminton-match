@@ -223,9 +223,9 @@ export function useDebouncedPublish(
   // Flush pending publish on unmount
   useEffect(() => {
     return () => {
-      // Flush juga saat ada perubahan tertunda yang belum terjadwal (edit terakhir
-      // terjadi ketika request lain in-flight → hanya pendingDirtyRef yang set,
-      // publishTimerRef kosong). Tanpa ini, edit terakhir hilang saat unmount.
+      // Also flush when a change is pending but not yet scheduled (the last edit
+      // happened while another request was in flight, so only pendingDirtyRef is set
+      // and publishTimerRef is empty). Without this, the last edit is lost on unmount.
       if (publishTimerRef.current || pendingDirtyRef.current) {
         if (publishTimerRef.current) clearTimeout(publishTimerRef.current)
         publishTimerRef.current = null

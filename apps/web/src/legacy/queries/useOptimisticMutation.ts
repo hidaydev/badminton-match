@@ -10,38 +10,38 @@ import type { TeamTournamentSnapshot } from '../utils/teamTournament'
 import { isVersionMismatch, isLockedError, isContentionError } from './errors'
 import { communityQueryKey } from './keys'
 
-/** Snapshot yang di-publish — session atau tournament (classic & team). */
+/** Snapshot that gets published: session or tournament (classic & team). */
 type Snapshot = CloudSnapshot | TournamentSnapshot | TeamTournamentSnapshot
 
 interface OptimisticMutationOptions<TData extends Snapshot, TVars> {
-  /** Query key snapshot (`communityQueryKey('session', id)` atau `('tournament', id)`). */
+  /** Snapshot query key (`communityQueryKey('session', id)` or `('tournament', id)`). */
   queryKey: readonly unknown[]
   /**
-   * Ambil snapshot terbaru dari server.
-   * Dipakai untuk onSuccess refetch & version-mismatch refetch.
+   * Fetches the latest snapshot from the server.
+   * Used for the onSuccess refetch and the version-mismatch refetch.
    */
   fetchSnapshot: (id: string) => Promise<TData | null>
-  /** Publish snapshot ke server. */
+  /** Publishes the snapshot to the server. */
   publish: (id: string, snap: TData) => Promise<TData>
   /**
-   * Optimistic update — terima snapshot cache + vars, kembalikan versi optimis.
-   * Bisa juga MEMBANGUN snapshot baru dari vars (mode "build") — dalam hal ini
-   * snapshot cache dipakai hanya untuk ambil version.
+   * Optimistic update: takes the cached snapshot and vars, returns the optimistic version.
+   * It may also BUILD a new snapshot from vars ("build" mode); in that case the
+   * cached snapshot is only used to read the version.
    *
-   * Set `applyOptimistic` ke false untuk mutasi non-deterministik (mis. random
-   * shuffle) — onMutate hanya cancel query, tanpa setQueryData; throw di sini
-   * hanya terjadi di mutationFn (bersih).
+   * Set `applyOptimistic` to false for non-deterministic mutations (e.g. random
+   * shuffle): onMutate then only cancels the query, without setQueryData. A throw
+   * here can only happen in mutationFn (clean).
    */
   optimisticUpdate: (old: TData | null, vars: TVars) => TData | null
-  /** Default true. false = tanpa optimistic set (hanya cancel + publish). */
+  /** Default true. false = no optimistic set (cancel + publish only). */
   applyOptimistic?: boolean
-  /** Optional callback setelah publish sukses (mis. invalidasi extra). */
+  /** Optional callback after a successful publish (e.g. an extra invalidation). */
   onSuccessCallback?: () => Promise<void>
   /**
-   * Refetch snapshot setelah error apa pun (bukan hanya OCC/lock). Dipakai
-   * pemanggil yang butuh editor selalu selaras server saat save gagal
-   * (perilaku lama TeamTournamentPage). Default false agar mutation lain
-   * tetap hanya refetch pada konflik versi/lock.
+   * Refetches the snapshot after any error (not only OCC/lock). Used by callers
+   * whose editor must always match the server when a save fails (the old
+   * TeamTournamentPage behaviour). Default false, so other mutations still refetch
+   * only on a version or lock conflict.
    */
   refetchOnAnyError?: boolean
 }
@@ -49,15 +49,15 @@ interface OptimisticMutationOptions<TData extends Snapshot, TVars> {
 /**
  * Generic optimistic mutation factory.
  *
- * Alur:
- *  1. onMutate: cancel query → simpan previous → set optimistic update
- *  2. mutationFn: publish snapshot dari cache (membawa version → race-safe)
- *  3. onError: rollback → kalau version mismatch, refetch dari server
- *  4. onSuccess: refetch dari server (bukan setQueryData — hindari race)
+ * Flow:
+ *  1. onMutate: cancel query → save previous → set optimistic update
+ *  2. mutationFn: publish the snapshot from the cache (carries version → race-safe)
+ *  3. onError: rollback → on version mismatch, refetch from the server
+ *  4. onSuccess: refetch from the server (not setQueryData, to avoid races)
  *
- * Catatan TOCTOU: semua publish memakai snapshot dari CACHE yang membawa
- * `version` fetch terakhir — dicek server (40001). Jangan pernah publish
- * hasil fresh-get terpisah (open race window).
+ * TOCTOU note: every publish uses the snapshot from the CACHE, which carries the
+ * `version` of the last fetch; the server checks it (40001). Never publish a
+ * separate fresh-get result (open race window).
  */
 export function useOptimisticMutation<TData extends Snapshot, TVars = unknown>(
   id: string,
@@ -75,10 +75,10 @@ export function useOptimisticMutation<TData extends Snapshot, TVars = unknown>(
       try {
         return await publish(id, current)
       } catch (error) {
-        // Version mismatch / contention → rebase intent user ke snapshot server
-        // TERBARU lalu retry (versi benar, perubahan penulis lain tetap utuh).
-        // JANGAN retry dari cache optimis: cache itu dibangun dari state stale,
-        // jadi retry akan menimpa tulisan penulis lain (lost update, audit 2026-09-12).
+        // Version mismatch / contention → rebase the user's intent onto the LATEST
+        // server snapshot, then retry (the version is correct and other writers' changes stay intact).
+        // Do NOT retry from the optimistic cache: that cache was built from stale state,
+        // so a retry would overwrite other writers' changes (lost update, audit 2026-09-12).
         //
         // The retry lives here, not in onError: a publish that succeeds on the
         // second try must leave the mutation in `success`, otherwise the caller
@@ -168,7 +168,7 @@ export function useOptimisticTournamentMutation<TVars = unknown>(
     tournamentId,
     {
       queryKey: communityQueryKey('tournament', tournamentId),
-      // Narrow ke classic — format team memakai mutation terpisah (Fase 5).
+      // Narrow to classic: the team format uses a separate mutation (Phase 5).
       fetchSnapshot: async (id) => {
         const s = await getTournament(id)
         return s && s.format !== 'team' ? s : null

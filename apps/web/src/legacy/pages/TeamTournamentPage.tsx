@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '../router'
 import { useGetTournament, usePublishTeamTournament, normalizeTeamMatches, getSaveErrorMessage } from '../queries'
 import {
@@ -33,20 +33,20 @@ import { useImageUploadMap } from '../hooks/useImageUploadMap'
 import { useAutoDismiss } from '../hooks/useAutoDismiss'
 import { drawPositionPost, loadImage } from '../utils/canvasPost'
 import { canvasToBlob, shareOrDownload } from '../utils/share'
-import { loadOverlayImages } from '../utils/overlays'
+import { loadOverlayImages, OVERLAY_PATHS } from '../utils/overlays'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 
 type Tab = 'klasemen' | 'jadwal' | 'final' | 'squads'
 
-/** Index named team (0..5) dari nama kanonik; fallback ke index slot. */
+/** Index of the named team (0..5) from its canonical name; falls back to the slot index. */
 const namedIdx = (name: string, fallback: number): number => {
   const k = (TEAM_NAMES as readonly string[]).indexOf(name)
   return k === -1 ? fallback : k
 }
 
-/** Halaman tournament format TIM: klasemen, undian, jadwal skor partai, final. */
+/** Team-format tournament page: standings, draw, partai score schedule, final. */
 export default function TeamTournamentPage() {
   const { id = '' } = useParams()
   // The server only accepts tournament writes from a host or admin, so a member
@@ -61,38 +61,26 @@ export default function TeamTournamentPage() {
   const [prevSnap, setPrevSnap] = useState<TeamTournamentSnapshot | null>(null)
   const [publishError, setPublishError] = useState<string | null>(null)
   const [overlayError, setOverlayError] = useState<string | null>(null)
-  // Undian hari-H: index = slot, value = index named team (0..5). null = belum diedit.
+  // Match-day draw: index = slot, value = index of the named team (0..5). null = not edited yet.
   const [slotToNamed, setSlotToNamed] = useState<number[] | null>(null)
   const { images: finalPhotos, fileInputRef: finalFileInputRef, openUpload: openFinalUpload, onFileChange: onFinalFileChange } = useImageUploadMap()
   const [finalPostMode, setFinalPostMode] = useState(false)
-  const [overlays, setOverlays] = useState<Record<string, HTMLImageElement | undefined>>({})
+  const overlaysPromise = useRef<Promise<Record<string, HTMLImageElement | undefined>> | null>(null)
+
+  // Export-only artwork loads on the first export, not when the page opens.
+  const ensureOverlays = () => {
+    overlaysPromise.current ??= loadOverlayImages(OVERLAY_PATHS.team).catch(() => {
+      // Missing artwork must not stop the page; it only costs the post its
+      // logo, so surface that instead of leaving an unhandled rejection.
+      setOverlayError(t('tournament.error.overlays'))
+      return {}
+    })
+    return overlaysPromise.current
+  }
 
   // Schedule-tab photo state — lifted here so photos survive tab switches
   const [schedulePartaiPhotos, setSchedulePartaiPhotos] = useState<Record<string, HTMLImageElement>>({})
   const [schedulePostModeMatches, setSchedulePostModeMatches] = useState<Record<string, boolean>>({})
-
-  useEffect(() => {
-    let active = true
-    loadOverlayImages({
-      logo: '/majadu-logo.png',
-      badge: '/tournament-badge.png',
-      chevrons: '/chevrons.png',
-      sponsor: '/team-sponsor-logo.png',
-      summaryBg: '/summary-bg.jpg',
-      cardLogo: '/anniversary-card-logo.png',
-    })
-      .then((loaded) => {
-        if (active) setOverlays(loaded)
-      })
-      .catch(() => {
-        // Missing artwork must not stop the page; it only costs the post its
-        // logo, so surface that instead of leaving an unhandled rejection.
-        if (active) setOverlayError(t('tournament.error.overlays'))
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   const publish = usePublishTeamTournament(id)
 
@@ -123,7 +111,7 @@ export default function TeamTournamentPage() {
   const standings = useMemo(() => computeTeamStandings(teams, matches), [teams, matches])
   const groupMatches = useMemo(() => matches.filter((m) => m.phase === 'group'), [matches])
   const finalMatch = useMemo(() => matches.find((m) => m.phase === 'final'), [matches])
-  // dirty = match lokal beda dari snapshot server (skor atau court).
+  // dirty = the local match differs from the server snapshot (score or court).
   const dirtyByMatchId = useMemo(() => {
     const serverById = new Map((snap?.matches ?? []).map((m) => [m.id, m]))
     const out: Record<string, boolean> = {}
@@ -233,6 +221,7 @@ export default function TeamTournamentPage() {
   const handleFinalDownload = async () => {
     if (!finalMatch) return
 
+    const overlays = await ensureOverlays()
     const { files } = await buildTeamMatchFiles({
       teams,
       match: finalMatch,
@@ -283,7 +272,7 @@ export default function TeamTournamentPage() {
 
   const updateCourt = (matchIdx: number, name: string) => {
     if (!localMatches) return
-    // Satu court per team-match → semua partai memakai court yang sama.
+    // One court per team match: every partai uses the same court.
     setLocalMatches(localMatches.map((m, i) =>
       i === matchIdx ? { ...m, courts: [name, name, name] as [string, string, string] } : m))
   }
@@ -342,7 +331,7 @@ export default function TeamTournamentPage() {
                 rows={standings.map((r, i) => ({
                   key: r.teamId,
                   rank: i + 1,
-                  // Nama tim fixed & terkunci (dipilih saat registrasi) — tidak bisa diedit di sini.
+                  // Team name is fixed and locked (chosen at registration), so it cannot be edited here.
                   name: r.teamName,
                   points: r.points,
                   wins: r.teamWins,
@@ -403,7 +392,7 @@ export default function TeamTournamentPage() {
             matches={matches}
             canEdit={canEdit}
             saving={publish.isPending}
-            overlays={overlays}
+            loadOverlays={ensureOverlays}
             partaiPhotos={schedulePartaiPhotos}
             postModeMatches={schedulePostModeMatches}
             onChangePartai={(matchIdx, pi, patch) => updatePartai(matchIdx, pi, patch)}

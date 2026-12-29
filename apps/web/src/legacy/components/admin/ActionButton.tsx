@@ -19,7 +19,7 @@ interface ActionButtonProps {
 const tones = {
   neutral: 'border-border-subtle bg-elevated/40 text-fg-dim hover:text-fg hover:border-border',
   amber: 'border-accent/30 bg-accent/10 text-accent hover:bg-accent/20',
-  red: 'border-error/30 bg-error/10 text-error hover:bg-error/20',
+  red: 'border-error/30 bg-error/10 text-error hover:bg-elevated',
   green: 'border-success/30 bg-success/10 text-success hover:bg-success/20',
 }
 

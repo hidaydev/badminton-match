@@ -18,8 +18,8 @@ export function applySlotSwap(
 }
 
 /**
- * Migrate object keys saat dua slot ditukar: nilai pada k1 pindah ke k2 dan
- * sebaliknya. Dipakai untuk gameScores (key = "slot-court").
+ * Migrates object keys when two slots are swapped: the value at k1 moves to k2 and
+ * the reverse. Used for gameScores (key = "slot-court").
  */
 export function swapKeys<T>(
   obj: Record<string, T>,
@@ -38,8 +38,8 @@ export function swapKeys<T>(
 }
 
 /**
- * Migrate array items saat dua slot ditukar (key = "slot-court").
- * Dipakai untuk playedGames.
+ * Migrates array items when two slots are swapped (key = "slot-court").
+ * Used for playedGames.
  */
 export function swapKeyInList(items: string[], g1: SlotSwapTarget, g2: SlotSwapTarget): string[] {
   const k1 = `${g1.slot}-${g1.court}`

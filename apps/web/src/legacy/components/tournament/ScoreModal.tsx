@@ -55,7 +55,8 @@ export default function ScoreModal({ match, pairAName, pairBName, onConfirm, onC
     return (
       <Overlay onClose={onClose} title={null} labelledBy={loadingHeadingId}>
         <h2 id={loadingHeadingId} className="sr-only">{t('tournament.enterScore')}</h2>
-        <div className="animate-pulse">
+        <div role="status" className="animate-pulse">
+          <span className="sr-only">{t('common.loading')}</span>
           <div className="h-5 bg-elevated rounded w-1/3 mx-auto mb-1" />
           <div className="h-4 bg-elevated rounded w-1/2 mx-auto mb-4" />
           <div className="flex items-center gap-3 mb-5">

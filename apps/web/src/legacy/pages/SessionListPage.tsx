@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import Icon from '../../components/Icon'
 import { Button, ButtonLink } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { PAGE_TITLE } from '../../components/PageHeader'
 import { Chip } from '../../components/Chip'
 import { ErrorText } from '../../components/ErrorText'
 import { Input, SearchInput } from '../../components/Field'
@@ -167,7 +168,7 @@ export default function SessionListPage() {
       {/* Header Title */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2 min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('sessions.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('sessions.title')}</h1>
           <span className="text-xs font-mono text-fg-dim font-medium tabular-nums">
             {hasFilter ? `${filtered.length} / ${total}` : total} {t('common.total')}
           </span>
@@ -312,7 +313,8 @@ export default function SessionListPage() {
       )}
 
       {!isError && isLoading && (
-        <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle animate-pulse">
+        <div role="status" className="bg-surface border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle animate-pulse">
+          <span className="sr-only">{t('common.loading')}</span>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex items-center gap-3.5 px-4 py-3">
               <div className="w-11 h-11 bg-elevated rounded-lg shrink-0" />

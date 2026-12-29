@@ -6,9 +6,9 @@ import { t } from '../../i18n'
 
 interface Props {
   children: ReactNode
-  /** Fallback UI override — default: error card dengan tombol reload. */
+  /** Fallback UI override. Default: an error card with a reload button. */
   fallback?: ReactNode
-  /** Diisi bila boundary hanya mengcover satu route — dipakai untuk label di log. */
+  /** Set when the boundary covers a single route; used as the label in logs. */
   routeName?: string
 }
 
@@ -19,8 +19,8 @@ interface State {
 }
 
 /**
- * ErrorBoundary — catch React render errors agar satu component yang crash
- * tidak membunuh seluruh app. Class component karena hooks belum support
+ * ErrorBoundary: catches React render errors so one crashing component does
+ * not take down the whole app. A class component, because hooks do not support
  * getDerivedStateFromError / componentDidCatch.
  *
  * Penggunaan:

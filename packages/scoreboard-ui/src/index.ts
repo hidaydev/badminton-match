@@ -11,6 +11,8 @@ export type {
   SideLabels,
 } from './scoreboard/types'
 
+export { SCORE_CEILING } from './scoreboard/limits'
+
 export { useEscapeKey } from './hooks/useEscapeKey'
 export { useFocusTrap } from './hooks/useFocusTrap'
 export { usePwaInstall, resetInstallPromptQueue, isIosDevice } from './hooks/usePwaInstall'

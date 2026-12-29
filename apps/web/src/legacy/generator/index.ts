@@ -1,5 +1,5 @@
 import type { Player, MatchConstraint, MatchConstraintPinned, ScheduleSlot, PlayerId } from '../types'
-import { toPlayerId } from '../types'
+import { PLAYERS_PER_GAME, toPlayerId } from '../types'
 import { bumpCoOccurrence } from '../utils/counter'
 import { shuffle, combinations } from '../utils/array'
 import { DEFAULT_TIER, GROUPING_TRIES, FILL_CANDIDATES, type ScoringWeights } from '../config/generator'
@@ -141,7 +141,7 @@ function bestGrouping(players: string[], courts: number, state: GeneratorState, 
   let bestScore = Infinity
   for (let t = 0; t < tries; t++) {
     const shuffled = shuffle(players)
-    const groups = Array.from({ length: courts }, (_, i) => shuffled.slice(i * 4, (i + 1) * 4))
+    const groups = Array.from({ length: courts }, (_, i) => shuffled.slice(i * PLAYERS_PER_GAME, (i + 1) * PLAYERS_PER_GAME))
     const score = groups.reduce((sum, g) => {
       const [a1, a2, b1, b2] = bestPairing(g as [string, string, string, string], state, tierMap, scoring)
       return sum + scoreScheduledGame({ teamA: [a1, a2], teamB: [b1, b2], state, tierMap, scoring })

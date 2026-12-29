@@ -77,7 +77,7 @@ export default function SessionLayout() {
                     resetSession()
                     void navigate('/')
                   }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-error/40 bg-error/10 px-2.5 py-1 text-xs font-medium text-error hover:bg-error/20 transition-colors focus-ring"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-error/40 bg-error/10 px-2.5 py-1 text-xs font-medium text-error hover:bg-elevated transition-colors focus-ring"
                 >
                   {t('wizard.resetConfirmYes')}
                 </button>
@@ -112,7 +112,7 @@ export default function SessionLayout() {
                     }`}
                   />
                   <span
-                    className={`text-2xs truncate ${
+                    className={`text-2xs break-words line-clamp-2 ${
                       active ? 'font-semibold text-fg' : done ? 'font-medium text-fg-dim' : 'text-fg-dim'
                     }`}
                   >

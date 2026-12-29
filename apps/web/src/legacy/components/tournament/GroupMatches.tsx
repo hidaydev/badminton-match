@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useRef, useState } from 'react'
 import { Card } from '../../../components/Card'
 import { Chip } from '../../../components/Chip'
 import { computeGroupStandings, GROUP_IDS } from '../../utils/tournament'
@@ -9,10 +9,12 @@ import Icon from '../../../components/Icon'
 import ScoreModal from './ScoreModal'
 import { drawMatchPost, drawGroupSummary } from '../../utils/canvasPost'
 import { canvasToBlob, shareOrDownload } from '../../utils/share'
-import { loadOverlayImages } from '../../utils/overlays'
+import { loadOverlayImages, OVERLAY_PATHS } from '../../utils/overlays'
 import { t } from '../../../i18n'
 import { StandingsTable } from '../../../components/StandingsTable'
 import { FileInput } from '../../../components/Field'
+
+type Overlays = Awaited<ReturnType<typeof loadOverlayImages>>
 
 interface GroupMatchesProps {
   pairs: TournamentPair[]
@@ -32,31 +34,19 @@ export default function GroupMatches({ pairs, groups, matches, canEdit, onSetMat
   const [exporting, setExporting] = useState(false)
   const { images: matchPhotos, fileInputRef: matchFileInputRef, openUpload: openMatchUpload, onFileChange: onMatchFileChange } = useImageUploadMap()
 
-  const [overlays, setOverlays] = useState<{ logo?: HTMLImageElement; badge?: HTMLImageElement; storyBg?: HTMLImageElement; summaryBg?: HTMLImageElement; chevrons?: HTMLImageElement; sponsor?: HTMLImageElement }>({})
   const [overlayError, setOverlayError] = useState(false)
 
-  useEffect(() => {
-    let active = true
-    loadOverlayImages({
-      logo: '/instagram-logo.png',
-      badge: '/tournament-badge.png',
-      storyBg: '/story-bg.png',
-      summaryBg: '/summary-bg.png',
-      chevrons: '/chevrons.png',
-      sponsor: '/sponsor-logo.png',
+  // Export-only artwork (about 1.7 MB) loads on the first export, not when the tab opens.
+  const overlaysPromise = useRef<Promise<Overlays> | null>(null)
+  const ensureOverlays = () => {
+    overlaysPromise.current ??= loadOverlayImages(OVERLAY_PATHS.classic).catch((): Overlays => {
+      // A missing file leaves the overlays empty: the post still exports,
+      // without its artwork. Say so instead of losing it silently.
+      setOverlayError(true)
+      return {}
     })
-      .then((loaded) => {
-        if (active) setOverlays(loaded)
-      })
-      .catch(() => {
-        // A missing file leaves the overlays empty: the post still exports,
-        // without its artwork. Say so instead of losing it silently.
-        if (active) setOverlayError(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+    return overlaysPromise.current
+  }
 
   const getPairName = (id: string | null) =>
     id ? (pairs.find((p) => p.id === id)?.name ?? id) : 'TBD'
@@ -70,6 +60,7 @@ export default function GroupMatches({ pairs, groups, matches, canEdit, onSetMat
     if (exporting) return
     setExporting(true)
     try {
+      const overlays = await ensureOverlays()
       const groupSlug = `group-${g.toLowerCase()}`
 
       const files: File[] = []

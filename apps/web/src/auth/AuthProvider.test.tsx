@@ -336,20 +336,27 @@ describe('AuthProvider bootstrap failures', () => {
   it('goes to sign-in on a 401 instead of retrying', async () => {
     // The definitive answer stays first: no cookie means sign-in, and retrying
     // it would only delay the one screen that can fix it.
-    let meCalls = 0
-    mockFetch({
-      'GET /api/auth/me': () => {
-        meCalls += 1
-        return { status: 401, body: { code: 'UNAUTHENTICATED' } }
-      },
-    })
+    vi.useFakeTimers()
+    try {
+      let meCalls = 0
+      mockFetch({
+        'GET /api/auth/me': () => {
+          meCalls += 1
+          return { status: 401, body: { code: 'UNAUTHENTICATED' } }
+        },
+      })
 
-    renderAuth(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+      renderAuth(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
 
-    expect(await screen.findByText('signed out')).toBeInTheDocument()
-    // One attempt: a 401 on the first call is the answer, not a transient. The
-    // first rung of the ladder is 1s, so waiting past it would show a retry.
-    await new Promise((resolve) => setTimeout(resolve, 1_500))
-    expect(meCalls).toBe(1)
+      await vi.waitFor(() => expect(screen.getByText('signed out')).toBeInTheDocument())
+      // One attempt: a 401 on the first call is the answer, not a transient. The
+      // first rung of the ladder is 1s, so waiting past it would show a retry.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_500)
+      })
+      expect(meCalls).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

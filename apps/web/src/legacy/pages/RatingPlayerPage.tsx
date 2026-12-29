@@ -64,7 +64,8 @@ export default function RatingPlayerPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-4 animate-pulse">
+      <div role="status" className="flex flex-col gap-4 animate-pulse">
+        <span className="sr-only">{t('common.loading')}</span>
         <div className="h-32 bg-surface border border-border-subtle rounded-xl" />
         <div className="h-48 bg-surface border border-border-subtle rounded-xl" />
         <div className="h-48 bg-surface border border-border-subtle rounded-xl" />
@@ -335,7 +336,7 @@ export default function RatingPlayerPage() {
             <CareerStats key={playerId} stats={stats} />
           ) : (
             <Card radius="xl">
-              <EmptyState title={t('player.noCareer')} />
+              <EmptyState title={t('player.noCareer')} description={t('player.noCareer.description')} />
             </Card>
           )}
         </section>
@@ -409,7 +410,7 @@ export default function RatingPlayerPage() {
 
           {safeHistory.length === 0 ? (
             <Card radius="xl">
-              <EmptyState title={t('player.noMatches')} />
+              <EmptyState title={t('player.noMatches')} description={t('player.noMatches.description')} />
             </Card>
           ) : (
             <>

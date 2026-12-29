@@ -20,7 +20,7 @@ const BASE =
 const VARIANT = {
   primary: 'bg-accent font-semibold text-ground hover:brightness-105',
   secondary: 'border border-border bg-elevated text-fg font-medium hover:bg-border/60',
-  danger: 'border border-error/40 bg-error/10 text-error font-medium hover:bg-error/20',
+  danger: 'border border-error/40 bg-error/10 text-error font-medium hover:bg-elevated',
   ghost: 'text-fg-dim font-medium hover:text-fg hover:underline underline-offset-2',
   dashed: 'border border-dashed border-border text-fg-dim font-medium hover:border-accent hover:text-accent',
 } satisfies Record<Variant, string>
@@ -32,6 +32,23 @@ const SIZE = {
 
 function join(...parts: (string | undefined)[]): string {
   return parts.filter((part) => part !== undefined && part !== '').join(' ')
+}
+
+/**
+ * A busy button stays enabled so it keeps its look and focus. It swallows the
+ * click instead, which also stops a form submit.
+ */
+function guardBusyClick<E extends { preventDefault(): void }>(
+  busy: boolean,
+  onClick: ((event: E) => void) | undefined,
+) {
+  return (event: E) => {
+    if (busy) {
+      event.preventDefault()
+      return
+    }
+    onClick?.(event)
+  }
 }
 
 type ButtonProps = ComponentPropsWithoutRef<'button'> & {
@@ -47,6 +64,7 @@ export function Button({
   type = 'button',
   disabled,
   loading = false,
+  onClick,
   className,
   children,
   ...rest
@@ -55,8 +73,9 @@ export function Button({
     <button
       {...rest}
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
       aria-busy={loading ? true : undefined}
+      onClick={guardBusyClick(loading, onClick)}
       className={join(BASE, VARIANT[variant], SIZE[size], 'hit44', className)}
     >
       {loading && <Spinner size={14} className="mr-2" />}
@@ -116,6 +135,7 @@ export function IconButton({
   type = 'button',
   disabled,
   loading = false,
+  onClick,
   className,
   children,
   ...rest
@@ -125,8 +145,9 @@ export function IconButton({
       {...rest}
       type={type}
       aria-label={label}
-      disabled={disabled || loading}
+      disabled={disabled}
       aria-busy={loading ? true : undefined}
+      onClick={guardBusyClick(loading, onClick)}
       className={join(
         BASE,
         VARIANT[variant],

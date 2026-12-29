@@ -27,8 +27,8 @@ const emptyPair = () => ({ a: '', b: '' })
 
 /**
  * Wizard tournament — bercabang per format:
- * - classic (default): 16 pairs → 4 grup → create
- * - team: 6 tim × 6 kelas → create (undian menyusul hari-H)
+ * - classic (default): 16 pairs → 4 groups → create
+ * - team: 6 teams × 6 classes → create (the draw follows on match day)
  */
 export default function NewTournamentWizard() {
   const { format = '' } = useParams()
@@ -42,8 +42,8 @@ export default function NewTournamentWizard() {
 // ── Team wizard: identity → roster (nama + tier + named-team) → create ───────
 
 const TEAM_IDS = ['t1', 't2', 't3', 't4', 't5', 't6'] as const
-// Di wizard, index t1..t6 = index NAMED TEAM (urutan TEAM_NAMES). Slot final
-// (Tim 1..6) ditentukan manual saat undian hari-H di halaman turnamen.
+// In the wizard, index t1..t6 = index of the NAMED TEAM (TEAM_NAMES order). Final slots
+// (Team 1..6) are set by hand during the match-day draw on the tournament page.
 const TEAM_COUNT = 6
 
 type TeamId = typeof TEAM_IDS[number]
@@ -72,11 +72,11 @@ function TeamWizard() {
   const [teams, setTeams] = useState<{ id: string; name: string; players: { name: string; cls: TeamClass }[] }[]>([])
   const [createError, setCreateError] = useState<string | null>(null)
 
-  // enforce: semua nama terisi & 6 per kelas & 1 per tim per kelas
+  // enforce: all names filled, 6 per class, and 1 per team per class
   const namesComplete = players.every((p) => p.name.trim() !== '')
   const classCount = TEAM_CLASSES.map((c) => players.filter((p) => p.cls === c).length)
   const classesBalanced = classCount.every((n) => n === TEAM_COUNT)
-  // cek setiap kombinasi tim×kelas = tepat 1 pemain
+  // check that every team×class combination has exactly 1 player
   const teamClassMatrix = TEAM_IDS.map((t) =>
     TEAM_CLASSES.map((c) => players.filter((p) => p.team === t && p.cls === c).length)
   )
@@ -87,11 +87,11 @@ function TeamWizard() {
   }
 
   const formTeams = () => {
-    //Susun tim dari data manual (bukan random)
+    // Build the teams from the manual data (not random)
     const next = Array.from({ length: TEAM_COUNT }, (_, i) => ({
       id: TEAM_IDS[i],
-      // Nama tim default (kanonik, urut slot). Penentuan nama→slot final
-      // dilakukan manual di hari-H pada halaman turnamen (bukan di wizard).
+      // Default team name (canonical, in slot order). Mapping names to final slots
+      // is done by hand on match day on the tournament page (not in the wizard).
       name: TEAM_NAMES[i],
       players: [] as { name: string; cls: TeamClass }[],
     }))
@@ -118,7 +118,7 @@ function TeamWizard() {
         name: name.trim(),
         date,
         teams: teams.map((t) => ({ id: t.id, name: t.name, players: t.players })),
-        matches: [], // undian menyusul (hari-H)
+        matches: [], // the draw follows on match day
       },
       {
         onSuccess: ({ id }) => void navigate(`/tournaments/${id}`),

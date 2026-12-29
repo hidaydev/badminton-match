@@ -5,6 +5,7 @@ import { ErrorText } from '@/components/ErrorText'
 import { Input } from '@/components/Field'
 import Icon from '@/components/Icon'
 import { Overlay } from '@/components/Overlay'
+import { SCORE_CEILING } from '@majadu/scoreboard-ui'
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
 import { HIGHLIGHTED_PLAYERS, TEAM_HIGHLIGHT_ENABLED } from '../../config/teamHighlights'
 import { DndContext } from '@dnd-kit/core'
@@ -442,7 +443,7 @@ export default function ScheduleGrid({
                               type="button"
                               onClick={() => onScoreChange({ kind: 'retry', key })}
                               disabled={saving}
-                              className="min-h-11 rounded-lg border border-error/60 px-2.5 text-xs font-semibold text-error transition-colors hover:bg-error/20 disabled-dim"
+                              className="min-h-11 rounded-lg border border-error/60 px-2.5 text-xs font-semibold text-error transition-colors hover:bg-elevated disabled-dim"
                             >
                               {t('session.action.retry')}
                             </button>
@@ -585,7 +586,7 @@ export default function ScheduleGrid({
                           type="number"
                           inputMode="numeric"
                           min={0}
-                          max={99}
+                          max={SCORE_CEILING}
                           value={row.a}
                           onChange={(e) => onScoreChange({ kind: 'set', key, index, side: 'a', value: e.target.value })}
                           className={`w-16 px-2 text-lg font-mono font-bold text-center tabular-nums bg-ground ${aWins ? 'border-accent/60 text-accent' : ''}`}
@@ -596,7 +597,7 @@ export default function ScheduleGrid({
                           type="number"
                           inputMode="numeric"
                           min={0}
-                          max={99}
+                          max={SCORE_CEILING}
                           value={row.b}
                           onChange={(e) => onScoreChange({ kind: 'set', key, index, side: 'b', value: e.target.value })}
                           className={`w-16 px-2 text-lg font-mono font-bold text-center tabular-nums bg-ground ${bWins ? 'border-accent/60 text-accent' : ''}`}

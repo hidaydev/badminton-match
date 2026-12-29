@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -32,6 +31,7 @@ export function LegacySlugProvider({ slug, children }: { slug: string; children:
   return <LegacySlugContext.Provider value={slug}>{children}</LegacySlugContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useLegacySlug(): string {
   return useContext(LegacySlugContext)
 }
@@ -52,6 +52,7 @@ export function Navigate({ to, ...props }: NavigateProps) {
   return <RouterNavigate {...props} to={prefixTo(slug, to)} />
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useNavigate(): NavigateFunction {
   const navigate = useRouterNavigate()
   const slug = useLegacySlug()
@@ -67,6 +68,7 @@ export function useNavigate(): NavigateFunction {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useLocation(): Location {
   const location = useRouterLocation()
   const slug = useLegacySlug()
@@ -84,5 +86,7 @@ export function useLocation(): Location {
 }
 
 export { RouterOutlet as Outlet }
+// eslint-disable-next-line react-refresh/only-export-components
 export { useRouterParams as useParams }
+// eslint-disable-next-line react-refresh/only-export-components
 export { useRouterSearchParams as useSearchParams }

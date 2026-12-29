@@ -20,6 +20,8 @@ const COPY_ATTRIBUTE = new RegExp(
 const TEXT_NODE = /^[A-Za-z0-9 ,.'’!?&()+-]+$/
 const CODE_CHARACTERS = /[<>={};:[\]()`|]/
 const IMPORT_FROM = /\bfrom\s+['"]/
+/** Copy handed straight to a setter, e.g. setError('Failed to save'). */
+const SETTER_COPY = /\bset[A-Z]\w*\(\s*(['"`])[A-Z][^'"`]* [^'"`]*\1\)/
 
 export type Finding = { file: string; line: number; text: string }
 
@@ -40,6 +42,8 @@ export function findHardcodedStrings(source: string, file: string): Finding[] {
         text.startsWith('/*')) {
       return
     }
+    const setter = SETTER_COPY.exec(line)
+    if (setter) findings.push({ file, line: index + 1, text: setter[0] })
     for (const match of line.matchAll(COPY_ATTRIBUTE)) {
       if (/[a-z]/.test(match[2])) {
         findings.push({ file, line: index + 1, text: `${match[1]}="${match[2]}"` })
@@ -61,7 +65,7 @@ function legacySources(root: string): string[] {
       files.push(...legacySources(path))
       continue
     }
-    if (!entry.name.endsWith('.tsx') || entry.name.includes('.test.')) continue
+    if (!/\.tsx?$/.test(entry.name) || entry.name.includes('.test.')) continue
     files.push(path)
   }
   return files
@@ -96,6 +100,18 @@ describe('legacy copy', () => {
       'fixture.tsx',
     )
     expect(findings.map((finding) => finding.text)).toEqual(['Retry'])
+  })
+
+  it('flags copy passed to a setter, not storage keys', () => {
+    const findings = findHardcodedStrings(
+      [
+        "setError('Failed to save changes')",
+        "localStorage.setItem('majadu_last_session', id)",
+        "setError(t('common.retry'))",
+      ].join('\n'),
+      'fixture.ts',
+    )
+    expect(findings.map((finding) => finding.text)).toEqual(["setError('Failed to save changes')"])
   })
 
   it('ignores imports, comments and code', () => {

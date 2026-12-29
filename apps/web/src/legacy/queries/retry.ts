@@ -15,16 +15,16 @@ import { ApiError } from '../../api/errors'
 // caller imports it from the retry module.
 export { ApiError } from '../../api/errors'
 
-/** HTTP status yang dianggap transient dan boleh di-retry (level transport). */
+/** HTTP statuses treated as transient and safe to retry (transport level). */
 const RETRYABLE_HTTP_STATUS = new Set([429, 500, 503])
 
-/** HTTP method yang aman untuk diulang (idempotent read). */
+/** HTTP methods that are safe to repeat (idempotent reads). */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
-/** Maksimum nilai Retry-After (detik) yang dihormati — cegah menunggu terlalu lama. */
+/** Maximum Retry-After value (seconds) honoured, so the wait cannot grow too long. */
 export const MAX_RETRY_AFTER_SECONDS = 10
 
-/** Apakah error retryable pada level transport (belum mempertimbangkan method). */
+/** Whether the error is retryable at transport level (the method is not considered here). */
 export function isRetryableError(error: unknown): boolean {
   if (error instanceof ApiError) {
     return error.status !== null && RETRYABLE_HTTP_STATUS.has(error.status)
@@ -32,7 +32,7 @@ export function isRetryableError(error: unknown): boolean {
   // AbortError/timeout: the server may already have processed the request, so
   // do not retry.
   if (error instanceof DOMException && error.name === 'AbortError') return false
-  // TypeError berisi 'fetch': koneksi gagal sebelum request terkirim — aman retry.
+  // A TypeError mentioning 'fetch': the connection failed before the request was sent, so a retry is safe.
   if (error instanceof TypeError && error.message.includes('fetch')) return true
   return false
 }
@@ -40,10 +40,10 @@ export function isRetryableError(error: unknown): boolean {
 /**
  * Kebijakan retry method-aware.
  * - read: retry 429/503/500 + network failure (TypeError fetch).
- * - mutation: retry hanya 429 dan network failure; 5xx tidak di-retry karena
- *   server mungkin sudah menerapkan write.
- * - `attempt` adalah indeks percobaan (0-based); >= `maxRetries` berarti tidak
- *   ada kesempatan retry lagi.
+ * - mutation: retry only 429 and network failure; 5xx is not retried because
+ *   the server may already have applied the write.
+ * - `attempt` is the try index (0-based); >= `maxRetries` means no retry
+ *   chance is left.
  */
 export function shouldRetry(method: string, error: unknown, attempt: number, maxRetries: number): boolean {
   if (attempt >= maxRetries) return false
@@ -57,9 +57,9 @@ export function shouldRetry(method: string, error: unknown, attempt: number, max
 }
 
 /**
- * Parse header `Retry-After` (RFC 9110): delta detik numerik atau HTTP-date.
- * Return jumlah detik yang harus ditunggu (dikap ke MAX_RETRY_AFTER_SECONDS),
- * atau null kalau header tidak ada / tidak bisa di-parse.
+ * Parses the `Retry-After` header (RFC 9110): a numeric delta in seconds or an HTTP-date.
+ * Returns the number of seconds to wait (capped at MAX_RETRY_AFTER_SECONDS),
+ * or null when the header is missing or cannot be parsed.
  */
 export function parseRetryAfter(value: string | null | undefined): number | null {
   if (value == null) return null

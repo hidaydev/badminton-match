@@ -12,6 +12,7 @@ import { AmbiguousNamesProvider } from '../context/AmbiguousNamesContext'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { PAGE_TITLE } from '../../components/PageHeader'
 import { Chip } from '../../components/Chip'
 import { CollapsiblePanel } from '../../components/CollapsiblePanel'
 import { EmptyState } from '../../components/EmptyState'
@@ -172,7 +173,7 @@ export default function RankingsPage() {
       <div className="flex flex-col gap-4">
         {/* Header Title */}
         <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('rankings.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('rankings.title')}</h1>
           {data?.as_of && (
             <span className="text-2xs font-mono text-fg-dim tabular-nums">
               {t('rankings.asOf', { date: data.as_of.split('-').reverse().join('-') })}
@@ -252,7 +253,8 @@ export default function RankingsPage() {
         )}
 
         {!isError && isLoading && (
-          <div className="bg-surface border border-border-subtle rounded-xl overflow-hidden animate-pulse">
+          <div role="status" className="bg-surface border border-border-subtle rounded-xl overflow-hidden animate-pulse">
+            <span className="sr-only">{t('common.loading')}</span>
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-0">
                 <div className="w-5 h-3 bg-elevated rounded-lg" />

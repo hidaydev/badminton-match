@@ -15,9 +15,9 @@ const BASE =
 /** `outline` is the default bordered chip; `pill` is the fully rounded filled chip. */
 const VARIANT: Record<Variant, string> = {
   outline:
-    'rounded-lg border border-border-subtle bg-surface font-medium text-fg-dim hover:border-border hover:bg-elevated aria-pressed:border-accent/40 aria-pressed:bg-accent/10 aria-pressed:text-accent aria-pressed:font-semibold',
+    'rounded-lg border border-border-subtle bg-surface font-medium text-fg-dim hover:border-border hover:bg-elevated aria-pressed:border-accent/40 aria-pressed:bg-accent/10 aria-pressed:text-accent',
   pill:
-    'rounded-full border border-border-subtle bg-surface font-medium text-fg-dim hover:text-fg hover:border-border aria-pressed:border-accent/40 aria-pressed:bg-accent/12 aria-pressed:text-accent aria-pressed:font-semibold',
+    'rounded-full border border-border-subtle bg-surface font-medium text-fg-dim hover:text-fg hover:border-border aria-pressed:border-accent/40 aria-pressed:bg-accent/12 aria-pressed:text-accent',
 }
 
 const SIZE = {

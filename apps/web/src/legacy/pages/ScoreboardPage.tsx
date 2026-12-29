@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from '../router'
-import { ScoreboardSide, ScoreboardDivider, ScoreboardFooter } from '../components/scoreboard'
+import { ScoreboardSide, ScoreboardDivider, ScoreboardFooter, SCORE_CEILING } from '../components/scoreboard'
 import type { ScoreboardSideProps } from '../components/scoreboard'
 import { validateScore } from '../utils/scoreValidation'
 import { scoreboardLabels } from '../scoreboardLabels'
@@ -36,7 +36,7 @@ function readLS(key: string) {
 }
 
 async function enterFullscreenLandscape(): Promise<string | null> {
-  if (!document.fullscreenEnabled) return 'Fullscreen not supported on this browser'
+  if (!document.fullscreenEnabled) return t('scoreboard.fullscreenUnsupported')
   try {
     await document.documentElement.requestFullscreen()
   } catch (e) {
@@ -132,23 +132,22 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
     }
   }, [])
 
-  // triggerPop is stable (useCallback with [] deps), safe to use without dep
-  const addRed = useCallback(() => { if (isSaving) return; setRed(r => Math.min(99, r + 1)); setServingSide('red'); triggerPop('red') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
-  const addBlue = useCallback(() => { if (isSaving) return; setBlue(b => Math.min(99, b + 1)); setServingSide('blue'); triggerPop('blue') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  const addRed = useCallback(() => { if (isSaving) return; setRed(r => Math.min(SCORE_CEILING, r + 1)); setServingSide('red'); triggerPop('red') }, [isSaving, triggerPop])
+  const addBlue = useCallback(() => { if (isSaving) return; setBlue(b => Math.min(SCORE_CEILING, b + 1)); setServingSide('blue'); triggerPop('blue') }, [isSaving, triggerPop])
 
   const minusRed = useCallback((e: React.MouseEvent) => {
     e.stopPropagation()
     if (isSaving) return
     setRed(r => Math.max(0, r - 1))
     triggerPop('red')
-  }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSaving, triggerPop])
 
   const minusBlue = useCallback((e: React.MouseEvent) => {
     e.stopPropagation()
     if (isSaving) return
     setBlue(b => Math.max(0, b - 1))
     triggerPop('blue')
-  }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSaving, triggerPop])
 
   const reset = useCallback(() => {
     if (isSaving) return
@@ -194,7 +193,7 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
       overlay.onClose()
     } catch (err) {
       console.error('Save failed', err)
-      setSaveError(`Save failed: ${err instanceof Error ? err.message : String(err)}`)
+      setSaveError(t('scoreboard.saveFailed', { message: err instanceof Error ? err.message : String(err) }))
     } finally {
       setIsSaving(false)
     }

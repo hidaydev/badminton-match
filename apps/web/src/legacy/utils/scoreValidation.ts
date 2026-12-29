@@ -5,9 +5,12 @@
 // This file mirrors only the two rules the v1 editor can break on its own; the
 // table both sides must agree on is `./__tests__/scoreValidation.test.ts`
 // against `modules/session/tests/scoring_test.nim`.
+import { SCORE_CEILING } from '@majadu/scoreboard-ui'
+import { t } from '../../i18n'
+
 export function validateScore(a: number, b: number): string | null {
-  if (a === b) return 'Scores cannot be equal'
-  if (a < 0 || b < 0) return 'Scores cannot be negative'
-  if (a > 99 || b > 99) return 'Scores must be between 0 and 99'
+  if (a === b) return t('legacy.score.equal')
+  if (a < 0 || b < 0) return t('legacy.score.negative')
+  if (a > SCORE_CEILING || b > SCORE_CEILING) return t('legacy.score.range', { max: SCORE_CEILING })
   return null
 }

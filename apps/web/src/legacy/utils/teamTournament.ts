@@ -1,6 +1,6 @@
 // src/utils/teamTournament.ts
-// Format tournament TIM: 6 tim × 6 pemain (6 kelas), 3 partai ganda per
-// team-match, rally 30 (grup) / 42 (final), top-2 → final.
+// Team-format tournament: 6 teams × 6 players (6 classes), 3 partai doubles per
+// team match, rally 30 (group) / 42 (final), top-2 → final.
 // Mirror kontrak backend (apps/api/internal/domain/team_tournament.go).
 
 import type { TournamentSnapshot } from './tournament'
@@ -32,7 +32,7 @@ export interface TeamMatch {
   teamA: string
   teamB: string
   partai: TeamPartai[]
-  courts: [string, string, string] // satu entry per partai (boleh sama; default UI 12/13/14)
+  courts: [string, string, string] // one entry per partai (may repeat; UI defaults 12/13/14)
 }
 
 export interface TeamTournamentSnapshot {
@@ -44,38 +44,38 @@ export interface TeamTournamentSnapshot {
   matches: TeamMatch[]
 }
 
-/** Union snapshot — discriminated oleh `format`. */
+/** Snapshot union, discriminated by `format`. */
 export type AnyTournamentSnapshot = TournamentSnapshot | TeamTournamentSnapshot
 
-/** 6 kelas valid. */
+/** 6 valid classes. */
 export const TEAM_CLASSES: TeamClass[] = ['A+', 'A', 'B+', 'B', 'C+', 'C']
 
-/** Kelas pair per partai (urutan tetap): 0=C+ C · 1=A+ A · 2=B+ B. */
+/** Pair class per partai (fixed order): 0=C+ C · 1=A+ A · 2=B+ B. */
 export const PARTAI_CLASSES: [TeamClass, TeamClass][] = [
   ['C+', 'C'],
   ['A+', 'A'],
   ['B+', 'B'],
 ]
 
-/** Partai ke-i team A → id pemain kelas C+ (A+ / B+). */
+/** i-th partai: team A → player id in class C+ (A+ / B+). */
 export function partaiClassA(i: number): TeamClass {
   return PARTAI_CLASSES[i][0]
 }
 
-/** Partai ke-i team A → id pemain kelas C (A / B). */
+/** i-th partai: team A → player id in class C (A / B). */
 export function partaiClassB(i: number): TeamClass {
   return PARTAI_CLASSES[i][1]
 }
 
-/** Skor target: grup 30, final 42. */
+/** Target score: group 30, final 42. */
 export function teamTarget(phase: TeamPhase): number {
   return phase === 'final' ? 42 : 30
 }
 
-/** Fallback array court (3 slot per team-match) selaras UI. 1 input = 3 slot sama. */
+/** Fallback court array (3 slots per team match) matching the UI. 1 input = 3 identical slots. */
 export const DEFAULT_TEAM_COURTS: [string, string, string] = ['Court 12', 'Court 13', 'Court 14']
 
-/** true bila match lokal berbeda dari snapshot server (skor atau court). */
+/** true when the local match differs from the server snapshot (score or court). */
 export function teamMatchDirty(local: TeamMatch, server: TeamMatch | undefined): boolean {
   if (!server) return true
   const lc = local.courts ?? DEFAULT_TEAM_COURTS
@@ -98,13 +98,13 @@ export interface TeamOutcome {
   complete: boolean
 }
 
-/** Hitung partai yang dimenangkan tiap sisi. complete = semua 3 partai ada skor. */
+/** Counts the partai won by each side. complete = all 3 partai have a score. */
 export function teamMatchOutcome(match: TeamMatch): TeamOutcome {
   let aWins = 0
   let bWins = 0
   let complete = true
   for (const pt of match.partai) {
-    // == null: null ATAU undefined (partai kosong) dianggap belum dimainkan
+    // == null: null or undefined (an empty partai) counts as not yet played
     if (pt.scoreA == null || pt.scoreB == null) {
       complete = false
       continue
@@ -126,7 +126,7 @@ export interface TeamStandingRow {
   pointsAgainst: number
 }
 
-/** Poin: menang 3-0 = 3 · 2-1 = 2 · kalah 1-2 = 1 · 0-3 = 0. */
+/** Points: win 3-0 = 3 · 2-1 = 2 · lose 1-2 = 1 · 0-3 = 0. */
 export function teamMatchPoints(wins: number, losses: number): number {
   if (wins === 3) return 3
   if (wins === 2) return 2
@@ -135,15 +135,16 @@ export function teamMatchPoints(wins: number, losses: number): number {
 }
 
 /**
- * Klasemen grup:
- * 1. poin tertinggi
- * 2. selisih menang-kalah (teamWins - teamLosses) tertinggi
- * 3. selisih poin agregat (pointsFor - pointsAgainst) tertinggi
+ * Group standings:
+ * 1. highest points
+ * 2. highest wins minus losses (teamWins - teamLosses)
+ * 3. highest aggregate point difference (pointsFor - pointsAgainst)
  *
- * Otoritas klien (by design): backend hanya menyimpan skor mentah + guard
- * struktural; poin/tiebreak & seeding final top-2 dihitung di sini. Jangan
- * diasumsikan divalidasi server. Aturan kelas/target dipin oleh golden fixture
- * (scripts/tests/fixtures/team-tournament.golden.json, dicek juga oleh test Go).
+ * Client authority (by design): the backend only stores the raw score plus
+ * structural guards; points, tiebreaks and the final top-2 seeding are computed
+ * here. Do not assume the server validates them. The class and target rules are
+ * pinned by the golden fixture
+ * (scripts/tests/fixtures/team-tournament.golden.json, also checked by a Go test).
  */
 export function computeTeamStandings(teams: TeamInfo[], matches: TeamMatch[]): TeamStandingRow[] {
   const rows: Record<string, TeamStandingRow> = {}
@@ -185,30 +186,30 @@ export function computeTeamStandings(teams: TeamInfo[], matches: TeamMatch[]): T
   })
 }
 
-// ── undian/jadwal grup ───────────────────────────────────────────────────────
+// ── group draw/schedule ───────────────────────────────────────────────────────
 
 export type TeamDrawItem = [string, string, string] // [teamA, teamB, courtName]
 
 /**
- * Jadwal 9 team-match fixed: 3 sesi × 3 lapangan (Court 12, 13, 14).
- * Tiap tim bertanding tepat 3× tanpa ulangan lawan.
- * Ids = [t1..t6] (Tim 1 s/d Tim 6).
+ * Fixed schedule of 9 team matches: 3 sessions × 3 courts (Court 12, 13, 14).
+ * Each team plays exactly 3 times with no repeated opponent.
+ * Ids = [t1..t6] (Team 1 to Team 6).
  */
 export function generateTeamDraw(teamIds: string[]): TeamDrawItem[] {
   if (teamIds.length !== 6) throw new Error('generateTeamDraw membutuhkan tepat 6 tim')
   const schedule: [number, number, string][] = [
     // Sesi 1
-    [0, 1, 'Court 12'], // Tim 1 vs Tim 2
-    [2, 3, 'Court 13'], // Tim 3 vs Tim 4
-    [4, 5, 'Court 14'], // Tim 5 vs Tim 6
+    [0, 1, 'Court 12'], // Team 1 vs Team 2
+    [2, 3, 'Court 13'], // Team 3 vs Team 4
+    [4, 5, 'Court 14'], // Team 5 vs Team 6
     // Sesi 2
-    [3, 5, 'Court 12'], // Tim 4 vs Tim 6
-    [0, 2, 'Court 13'], // Tim 1 vs Tim 3
-    [1, 4, 'Court 14'], // Tim 2 vs Tim 5
+    [3, 5, 'Court 12'], // Team 4 vs Team 6
+    [0, 2, 'Court 13'], // Team 1 vs Team 3
+    [1, 4, 'Court 14'], // Team 2 vs Team 5
     // Sesi 3
-    [2, 4, 'Court 12'], // Tim 3 vs Tim 5
-    [1, 5, 'Court 13'], // Tim 2 vs Tim 6
-    [0, 3, 'Court 14'], // Tim 1 vs Tim 4
+    [2, 4, 'Court 12'], // Team 3 vs Team 5
+    [1, 5, 'Court 13'], // Team 2 vs Team 6
+    [0, 3, 'Court 14'], // Team 1 vs Team 4
   ]
   return schedule.map(([a, b, court]) => [teamIds[a], teamIds[b], court])
 }
@@ -218,9 +219,9 @@ export function teamName(teams: { id: string; name: string }[], id: string | und
 }
 
 /**
- * Susun entri tim sesuai undian hari-H. `slotToNamed[slot] = index named team`
- * (0..5 di TEAM_NAMES). Entri penuh dipindah (id slot + nama + roster), jadi
- * roster selalu ikut nama ke mana pun tim ditempatkan.
+ * Arranges the team entries according to the match-day draw. `slotToNamed[slot] = index of the named team`
+ * (0..5 in TEAM_NAMES). A whole entry moves (slot id + name + roster), so
+ * the roster always follows the name wherever the team is placed.
  */
 export function buildTeamsByDraw(teams: TeamInfo[], slotToNamed: number[]): TeamInfo[] {
   const rosterByName = new Map(teams.map((t) => [t.name, t.players]))
@@ -233,7 +234,7 @@ export function buildTeamsByDraw(teams: TeamInfo[], slotToNamed: number[]): Team
   return out
 }
 
-/** 6 nama tim kanonik (fixed) — kunci mapping logo. Wajib tepat sekali per turnamen. */
+/** 6 canonical team names (fixed): the keys of the logo mapping. Each must appear exactly once per tournament. */
 export const TEAM_NAMES = [
   'RED RAPTORS',
   'WHITE FURY',
@@ -287,7 +288,7 @@ export function teamColor(name: string): string {
 
 // ── export pipeline ──────────────────────────────────────────────────────────
 
-/** Nama pasangan partai dari kelas dua pemain, mis. "Budi/Sari". */
+/** Partai pair name built from the two players' classes, e.g. "Budi/Sari". */
 export function getPairName(teams: TeamInfo[], teamId: string, clsA: string, clsB: string): string {
   const team = teams.find((t) => t.id === teamId)
   const p1 = team?.players.find((p) => p.cls === clsA)?.name ?? '—'
@@ -299,20 +300,20 @@ export interface BuildTeamMatchFilesOptions {
   teams: TeamInfo[]
   match: TeamMatch
   partaiPhotos: Record<string, HTMLImageElement>
-  /** Key foto per index partai di `partaiPhotos`. */
+  /** Photo key per partai index in `partaiPhotos`. */
   photoKey: (partaiIdx: number) => string
   overlays: Record<string, HTMLImageElement | undefined>
-  /** Subtitle post per partai; dilanjutkan ` · <kelas>`. */
+  /** Subtitle of each partai post; continued with ` · <class>`. */
   matchSubtitle: string
   summarySubtitle: string
-  /** Prefix nama file, mis. `tim-a-vs-tim-b` atau `final`. */
+  /** File name prefix, e.g. `tim-a-vs-tim-b` or `final`. */
   filePrefix: string
 }
 
 /**
- * Rantai export team-match: logo tim + placeholder, post per partai (hanya
- * yang punya foto & skor), lalu summary card. Caller menentukan prefix nama
- * file dan menambahkan post posisi (champion/runner-up) bila perlu.
+ * Team-match export chain: team logo + placeholder, one post per partai (only
+ * those with a photo and a score), then the summary card. The caller sets the file
+ * name prefix and adds position posts (champion/runner-up) when needed.
  */
 export async function buildTeamMatchFiles({
   teams, match, partaiPhotos, photoKey, overlays, matchSubtitle, summarySubtitle, filePrefix,

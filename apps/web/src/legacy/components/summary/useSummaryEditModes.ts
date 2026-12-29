@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { DragEndEvent } from '@dnd-kit/core'
 import type { Player, ScheduleSlot } from '../../types'
 import { toPlayerId } from '../../types'
+import { t } from '@/i18n'
 import type { SwapTarget, TeamSwapTarget } from '../../utils/swap'
 import { detectTeamSwapConflict } from '../../utils/swap'
 import type { SlotSwapTarget } from '../../utils/slotSwap'
@@ -17,7 +18,7 @@ interface Params {
   playerMap: Map<string, Player>
   absentPlayers: string[]
   skippedPlayers: Record<string, string[]>
-  /** Dipanggil saat keluar dari mode (mis. reset draft skor). */
+  /** Called when leaving the mode (e.g. resets the score draft). */
   onExitExtra: () => void
   onSwapPlayers?: (t1: SwapTarget, t2: SwapTarget) => void
   onSetAbsent?: (next: string[]) => void
@@ -172,7 +173,7 @@ export function useSummaryEditModes({
     const g2 = parseId(over.id)
     const conflictId = detectSlotSwapConflict(schedule, g1, g2)
     if (conflictId) {
-      setSlotSwapError(`Can't switch — ${playerMap.get(conflictId)?.name ?? conflictId} already plays in that slot`)
+      setSlotSwapError(t('summary.swap.slotConflict', { name: playerMap.get(conflictId)?.name ?? conflictId }))
       return
     }
     setSlotSwapError(null)
@@ -198,7 +199,7 @@ export function useSummaryEditModes({
     }
     const conflictId = detectTeamSwapConflict(schedule, teamSwapSelected, target)
     if (conflictId) {
-      setTeamSwapError(`Can't swap — ${playerMap.get(conflictId)?.name ?? conflictId} already plays in that game`)
+      setTeamSwapError(t('summary.swap.gameConflict', { name: playerMap.get(conflictId)?.name ?? conflictId }))
       setTeamSwapSelected(null)
       return
     }
@@ -226,7 +227,7 @@ export function useSummaryEditModes({
     }
     // Same player → error
     if (swapSelected.playerId === target.playerId) {
-      setSwapError('Cannot swap a player with themselves')
+      setSwapError(t('summary.swap.self'))
       setSwapSelected(null)
       return
     }
@@ -238,7 +239,7 @@ export function useSummaryEditModes({
       const targetGamePlayers = targetGame ? [...targetGame.teamA, ...targetGame.teamB] : []
       const selectedGamePlayers = selectedGame ? [...selectedGame.teamA, ...selectedGame.teamB] : []
       if (targetGamePlayers.includes(toPlayerId(swapSelected.playerId)) || selectedGamePlayers.includes(toPlayerId(target.playerId))) {
-        setSwapError('One player already plays in the other\'s game')
+        setSwapError(t('summary.swap.otherGame'))
         setSwapSelected(null)
         return
       }

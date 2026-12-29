@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { Button, IconButton } from './Button'
 
 describe('Button', () => {
@@ -22,15 +22,27 @@ describe('Button', () => {
     expect(button.getAttribute('title')).toBe('Save')
   })
 
-  it('marks a loading button busy and blocks a second press', () => {
+  it('marks a loading button busy and swallows the press without dimming it', () => {
+    const onClick = vi.fn()
     render(
-      <Button loading onClick={() => undefined}>
+      <Button loading onClick={onClick}>
         Save
       </Button>,
     )
     const button = screen.getByRole('button', { name: 'Save' })
     expect(button.getAttribute('aria-busy')).toBe('true')
-    expect(button).toBeDisabled()
+    expect(button).toBeEnabled()
+
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('calls the click handler when the button is not loading', () => {
+    const onClick = vi.fn()
+    render(<Button onClick={onClick}>Save</Button>)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the label while the spinner is showing', () => {
@@ -102,16 +114,20 @@ describe('IconButton', () => {
     expect(button.className).toContain('w-9')
   })
 
-  it('marks a loading icon button busy and blocks a second press', () => {
+  it('marks a loading icon button busy and swallows the press without dimming it', () => {
+    const onClick = vi.fn()
     render(
-      <IconButton label="Save" loading onClick={() => undefined}>
+      <IconButton label="Save" loading onClick={onClick}>
         ✓
       </IconButton>,
     )
     const button = screen.getByRole('button', { name: 'Save' })
 
     expect(button.getAttribute('aria-busy')).toBe('true')
-    expect(button).toBeDisabled()
+    expect(button).toBeEnabled()
+
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
   })
 
   it('respects a disabled caller and a caller class', () => {

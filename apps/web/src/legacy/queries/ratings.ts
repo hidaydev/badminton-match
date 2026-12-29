@@ -15,7 +15,7 @@ export function useRankings(limit = 200, minSessions?: number) {
   })
 }
 
-// usePlayerRankPoints — poin ranking satu pemain (halaman detail publik).
+// usePlayerRankPoints: one player's ranking points (public detail page).
 export function usePlayerRankPoints(playerId: string | undefined) {
   // `enabled` keeps the query from running without an id; the empty string is
   // the inert value here so the reader does not have to trust an assertion.

@@ -1,5 +1,6 @@
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
 import type { Player, ScheduleSlot } from '../../types'
+import { PLAYERS_PER_GAME } from '../../types'
 import { computePlayerStats } from '../../utils/playerStats'
 import { HIGHLIGHTED_PLAYERS, TEAM_HIGHLIGHTS, TEAM_HIGHLIGHT_ENABLED } from '../../config/teamHighlights'
 import { Card } from '../../../components/Card'
@@ -18,7 +19,7 @@ export function GeneratedPlayerStats({ schedule, playerMap }: GeneratedPlayerSta
 
   const { playCount, sitCount, partnerWith, facedBy } = computePlayerStats(schedule, players.map(p => p.id))
 
-  const idealPlays = (schedule.length * 4) / players.length
+  const idealPlays = (schedule.length * PLAYERS_PER_GAME) / players.length
 
   return (
     <Card padding="md" radius="xl" className="flex flex-col gap-2.5">
@@ -132,7 +133,7 @@ export default function PlayerStatsPanel({
                   <AnnotatedPlayerName name={name} className="min-w-0 break-words" />
                   {teamTheme && <img src={teamTheme.logo} alt="" style={{ width: teamKey === 'Green Grove' ? 18 : 15, height: teamKey === 'Green Grove' ? 18 : 15, objectFit: 'contain', flexShrink: 0 }} />}
                 </span>
-                {isAbsent && <span className="text-meta font-mono text-fg-dim bg-elevated rounded-lg px-1 py-0.5 shrink-0">{t('session.absent')}</span>}
+                {isAbsent && <span className="text-2xs font-mono text-fg-dim bg-elevated rounded-lg px-1 py-0.5 shrink-0">{t('session.absent')}</span>}
                 <span className={`text-xs font-mono font-semibold shrink-0 tabular-nums ${isAbsent ? 'text-fg-dim' : isSelected && !teamTheme ? 'text-accent' : 'text-fg-dim'}`}
                   style={isSelected && teamTheme ? { color: teamTheme.color } : undefined}>
                   {plays}×

@@ -37,11 +37,11 @@ function clearRetryGuard() {
 }
 
 /**
- * safeLazy — Wrapper untuk React.lazy yang otomatis men-trigger window.location.reload()
- * saat terjadi error chunk loading (misal: akibat deployment baru di Vercel yang mengubah hash bundle JS).
+ * safeLazy: a wrapper for React.lazy that automatically triggers window.location.reload()
+ * when a chunk fails to load (for example after a new Vercel deployment changes the JS bundle hash).
  *
- * Menggunakan sessionStorage guard ('majadu_chunk_reload_retry') agar tidak infinite loop
- * jika koneksi user memang benar-benar offline/terputus.
+ * Uses a sessionStorage guard ('majadu_chunk_reload_retry') so it does not loop forever
+ * when the user is really offline or disconnected.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function safeLazy<T extends ComponentType<any>>(

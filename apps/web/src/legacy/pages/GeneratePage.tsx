@@ -6,7 +6,7 @@ import { qualityScore as calcQualityScore, isGoodQuality } from '../utils/qualit
 import { MAX_GENERATION_ATTEMPTS, scoringWeightsFrom } from '../config/generator'
 import { generate, type GeneratorResult, type GenerateContext } from '../generator'
 import type { PlayerId } from '../types'
-import { toPlayerId } from '../types'
+import { PLAYERS_PER_GAME, toPlayerId } from '../types'
 import { useSharedView } from '../sharedView'
 import ShareButton from '../components/ShareButton'
 import SummaryModal from '../components/SummaryModal'
@@ -79,7 +79,7 @@ export default function GeneratePage() {
   // The publish and score errors below are not success acknowledgements, so
   // they stay on screen until the user retries or dismisses them.
 
-  // Derivasi stabil: map pemain & layout court dihitung ulang hanya saat input berubah.
+  // Stable derivation: the player map and court layout are recomputed only when the input changes.
   const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
   // Ambiguous base names (appearing more than once), so only those show the (i)
   // badge. Unioned with the global (population) set: a name that is ambiguous in
@@ -189,9 +189,9 @@ export default function GeneratePage() {
   }
 
   function validatePlayers() {
-    if (players.length < 4) return 'Need at least 4 players.'
-    if (players.length < slotsPerCourt.length * 4)
-      return `Need at least ${slotsPerCourt.length * 4} players for ${slotsPerCourt.length} courts.`
+    if (players.length < PLAYERS_PER_GAME) return `Need at least ${PLAYERS_PER_GAME} players.`
+    if (players.length < slotsPerCourt.length * PLAYERS_PER_GAME)
+      return `Need at least ${slotsPerCourt.length * PLAYERS_PER_GAME} players for ${slotsPerCourt.length} courts.`
     return null
   }
 
@@ -210,6 +210,9 @@ export default function GeneratePage() {
     if (err) { setError(err); return }
     setIsGenerating(true)
     try {
+      // Yield one frame and one task so the busy state paints before the
+      // synchronous generator run blocks the main thread.
+      await new Promise<void>(r => requestAnimationFrame(() => setTimeout(r, 0)))
       const offsets = buildOffsets()
       const ctx: GenerateContext = {
         players,
@@ -231,7 +234,8 @@ export default function GeneratePage() {
       setStoreResult(best)
       setRetryInfo({ attempts, perfect: isGood(best) })
     } catch (e) {
-      setError(String(e))
+      console.error('Schedule generation failed', e)
+      setError(t('wizard.generate.error'))
     } finally {
       setIsGenerating(false)
     }
@@ -344,7 +348,7 @@ export default function GeneratePage() {
             className="w-full font-bold"
             loading={isGenerating}
             onClick={handleRetryUntilGood}
-            disabled={players.length < 4 || communityConfig.config === null}
+            disabled={players.length < PLAYERS_PER_GAME || communityConfig.config === null}
           >
             {t('wizard.generate.generate')}</Button>
         ) : (

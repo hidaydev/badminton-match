@@ -1,10 +1,10 @@
 import type { ScheduleSlot, GameKey, GameScore } from '../types'
 
 /**
- * Field turunan generator yang harus di-reset setiap kali input generator
- * berubah. Dipakai lewat spread supaya literal yang sama tidak disalin di
- * banyak situs. Field situs-spesifik (mis. absentPlayers, fixMatches,
- * cloudSessionId) tetap ditambahkan manual di masing-masing situs.
+ * Derived generator fields that must reset whenever the generator input
+ * changes. Spread this in so the same literal is not copied into several
+ * places. Site-specific fields (e.g. absentPlayers, fixMatches,
+ * cloudSessionId) are still added by hand at each site.
  */
 export const RESET_GENERATED = {
   schedule: [] as ScheduleSlot[],
