@@ -34,6 +34,23 @@ function join(...parts: (string | undefined)[]): string {
   return parts.filter((part) => part !== undefined && part !== '').join(' ')
 }
 
+/**
+ * A busy button stays enabled so it keeps its look and focus. It swallows the
+ * click instead, which also stops a form submit.
+ */
+function guardBusyClick<E extends { preventDefault(): void }>(
+  busy: boolean,
+  onClick: ((event: E) => void) | undefined,
+) {
+  return (event: E) => {
+    if (busy) {
+      event.preventDefault()
+      return
+    }
+    onClick?.(event)
+  }
+}
+
 type ButtonProps = ComponentPropsWithoutRef<'button'> & {
   variant?: Variant
   size?: Size
@@ -47,6 +64,7 @@ export function Button({
   type = 'button',
   disabled,
   loading = false,
+  onClick,
   className,
   children,
   ...rest
@@ -55,8 +73,9 @@ export function Button({
     <button
       {...rest}
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
       aria-busy={loading ? true : undefined}
+      onClick={guardBusyClick(loading, onClick)}
       className={join(BASE, VARIANT[variant], SIZE[size], 'hit44', className)}
     >
       {loading && <Spinner size={14} className="mr-2" />}
@@ -116,6 +135,7 @@ export function IconButton({
   type = 'button',
   disabled,
   loading = false,
+  onClick,
   className,
   children,
   ...rest
@@ -125,8 +145,9 @@ export function IconButton({
       {...rest}
       type={type}
       aria-label={label}
-      disabled={disabled || loading}
+      disabled={disabled}
       aria-busy={loading ? true : undefined}
+      onClick={guardBusyClick(loading, onClick)}
       className={join(
         BASE,
         VARIANT[variant],
