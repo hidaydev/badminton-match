@@ -3007,17 +3007,13 @@ proc rankingPlayer(request: Request, communityId, timezone, playerId: string,
   let query = ratingRead.BoardQuery(communityId: communityId,
     asOf: asOf, params: params, limit: limit, tier: "",
     minSessions: minSessions, playerIds: playerIds)
-  let rows = ratingRead.board(database(), query)
-  var found = false
-  var item: JsonNode
-  for row in rows:
-    if row.playerId == playerId:
-      item = boardRowJson(row.rank, row)
-      found = true
-      break
-  if not found:
+  # One row of the board: the same projection and cut as the list, without
+  # building the whole board for a single player.
+  let entry = ratingRead.boardEntry(database(), query, playerId)
+  if entry.isNone:
     problem(request, 404, "NOT_FOUND", "player is not on the board")
     return
+  var item = boardRowJson(entry.get.rank, entry.get)
   # The v1 detail view explained why a player could be missing, so it got the
   # same window numbers as the board.
   item["windowWeeks"] = %params.windowWeeks

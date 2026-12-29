@@ -260,6 +260,37 @@ proc boardEntry*(db: Db, query: BoardQuery,
   let rank = projectedRank(projections, query, playerId)
   if rank == 0:
     return none(BoardRow)
+  # The list orders players on the same points by evidence and then by name, and
+  # keeps `limit` of them, so a tie that the cut splits is decided by name. A
+  # player it drops has a shared rank inside the cap but no row on the list.
+  if query.limit > 0:
+    let target = projections[playerId]
+    var before = 0
+    var tied: seq[string] = @[]
+    for id, projected in projections:
+      if not onBoard(query, id, projected):
+        continue
+      if projected.points > target.points or
+          (projected.points == target.points and
+           projected.available > target.available):
+        inc before
+      elif projected.points == target.points and
+          projected.available == target.available:
+        tied.add(id)
+    if before + tied.len > query.limit:
+      var group = query
+      group.limit = 0
+      group.candidates = none(int)
+      group.playerIds = tied
+      var index = 0
+      var seen = false
+      for row in boardRows(db, group, projections):
+        if row.playerId == playerId:
+          seen = true
+          break
+        inc index
+      if not seen or before + index + 1 > query.limit:
+        return none(BoardRow)
   var scoped = query
   scoped.playerIds = @[playerId]
   scoped.candidates = some(1)
