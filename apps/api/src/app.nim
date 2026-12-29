@@ -59,14 +59,14 @@ import account/domain/roles
 import account/infrastructure/audit_store
 import account/infrastructure/oidc
 import account/infrastructure/ops_token as opsToken
+import account/infrastructure/session_store
+import platform/config/store
 
 # The running build reports its version from the repository VERSION file, so a
 # release and `GET /version` cannot drift. A build may override both values.
 const
   appVersion* {.strdefine.} = staticRead("../../../VERSION").strip()
   appCommit* {.strdefine.} = "none"
-import account/infrastructure/session_store
-import platform/config/store
 
 type
   IdentityEntry = object
@@ -102,6 +102,11 @@ type
     displayName*: string
     isOwner*: bool
     token*: string
+
+  WriteRefusal* = object of CatchableError
+    ## Raised inside `auditedWrite` when the write must not land but the route
+    ## still has a normal 4xx answer. The transaction rolls back and the caller
+    ## turns the refusal into the response.
 
 var application: App
 
@@ -185,11 +190,6 @@ proc authRejected(action, reason: string, userId = "") =
     actorId = userId, actorRole = "anonymous", outcome = arDeny,
     targetKind = (if userId.len > 0: "user" else: ""), targetId = userId,
     reason = reason, requestId = currentRequestId()))
-
-type WriteRefusal* = object of CatchableError
-  ## Raised inside `auditedWrite` when the write must not land but the route
-  ## still has a normal 4xx answer. The transaction rolls back and the caller
-  ## turns the refusal into the response.
 
 proc auditedWrite(body: proc(tx: Db, conn: DbConn)) =
   ## One transaction for a privileged write and its evidence. The store helper
