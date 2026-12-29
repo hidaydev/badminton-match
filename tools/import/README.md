@@ -2,25 +2,11 @@
 
 One-shot ETL from the v1 database (`bm_staging`) to v2. T-064.
 
-## Status
+## Reading the output
 
-| Domain | v1 source | v2 target | State |
-|---|---|---|---|
-| Players | `bm.players` | `player.players` | done |
-| Aliases | `bm.player_aliases` | `player.aliases` | done |
-| Sessions + courts | `bm.sessions`, `bm.session_courts` | `session.sessions`, `session.courts` | done |
-| Participants | `bm.session_players` | `session.participants` | done |
-| Schedule + scores | `bm.scheduled_games`, `bm.scheduled_game_players` | `session.games` | done |
-| Skips per player | `bm.scheduled_games.skipped_player_refs` | `session.game_skips` | done |
-| Rating | `bm.rating_sources` | `rating.sources` + recompute from sessions/tournaments | done (recompute numbers) |
-| Classic tournaments | `bm.tournaments`, `bm.tournament_pairs`, `bm.tournament_groups`, `bm.tournament_matches` | `tournament.*` | done |
-| Team tournaments | `bm.tournament_teams`, `bm.tournament_team_players`, `bm.tournament_team_matches`, `bm.tournament_team_match_games` | `tournament.*` | done |
-| Badges | `bm.player_achievements` | `achievement.earned` + backfill | done |
-| Snapshots | `bm.rank_snapshots` | `rating.snapshots` (v1 points) | done, for the movement arrows |
-
-The `etl` command prints `skippedDomains` (now empty) and `verify` prints
-`checkedDomains`. Do not read a "problems: 0" output as "the whole database
-matches" while there are still domains that are not checked.
+The `etl` command prints `skippedDomains` and `verify` prints `checkedDomains`.
+Do not read a "problems: 0" output as "the whole database matches" while there
+are still domains that are not checked.
 
 ## Run
 
@@ -58,7 +44,7 @@ nim c -d:release -o:.cache/bin/majadu-import tools/import/main.nim
    community; v1 does not. Two v1 rows with the same name become one player, and
    `collapsed` counts them, so they are not treated as a discrepancy.
 4. **No memberships or links are created.** Import moves data, not access
-   rights; users and share links are not carried over (T-064).
+   rights; users and share links are not carried over.
 5. **Dates stay community dates.** `session_date` and `local_date` are copied as
    dates, not computed from UTC; `calendarDate` is used when an instant has to be
    translated, and the WIB day boundary is tested.
