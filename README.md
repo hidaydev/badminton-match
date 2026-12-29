@@ -55,7 +55,7 @@ Majadu follows clean architecture with strict boundary enforcement.
 | API | Nim (qummy) | 2.4 |
 | Web and scoreboard | React + TypeScript | React 19, Vite, Tailwind 4 |
 | Database | PostgreSQL | 18 |
-| Migrations | SQL | 56, append-only |
+| Migrations | SQL | append-only (count in [current-status §2](docs/handbook/current-status.md#2-contract--database)) |
 
 ## Repository layout
 
@@ -68,7 +68,7 @@ modules/                   Domain logic: account, community, player, session,
 shared/platform-lib/       Core primitives: db, clock, log, metrics, uuidv7
 packages/contracts/openapi/  OpenAPI definitions (core.yaml + community.yaml)
 packages/web-client/       Generated TypeScript API client
-db/                        68 append-only migrations, seeds, platform config
+db/                        append-only migrations, seeds, platform config
 ops/                       Podman quadlet, Caddy, backup, restore
 tools/                     dbtools, contract-gen, archcheck, parity, release
 e2e/                       Playwright suites (a11y, visual, multi-browser)
@@ -155,7 +155,7 @@ order of the tag and `main` pushes and why it matters, is [`docs/ops/release.md`
 - [`docs/handbook/current-status.md`](docs/handbook/current-status.md): operational stack, contracts, gates, infrastructure.
 - [`docs/handbook/architecture.md`](docs/handbook/architecture.md): layers, execution pipeline, module boundaries.
 - [`docs/handbook/data-model.md`](docs/handbook/data-model.md): schemas, multi-tenancy, platform config registry.
-- [`docs/handbook/features-and-routes.md`](docs/handbook/features-and-routes.md): frontend routes and the 76 API operations.
+- [`docs/handbook/features-and-routes.md`](docs/handbook/features-and-routes.md): frontend routes and the API operations.
 - [`docs/ops/operations.md`](docs/ops/operations.md): production operations, log rotation, access, incident SOPs.
 - [`docs/ops/release.md`](docs/ops/release.md): release runbook, gate criteria, rollback.
 - [`docs/decisions.md`](docs/decisions.md): architecture decision records.

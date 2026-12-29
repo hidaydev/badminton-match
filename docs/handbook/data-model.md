@@ -4,8 +4,9 @@ This document is the source of truth for the **v2 database** (`bm2`) and the dat
 used by the API. Everything below comes from the migration files in the repo; there are no
 claims from a VPS dump or the v1 schema.
 
-- Migrations: `db/migrations/0001_core.sql` … `0060_drop_removed_config_keys.sql` (60 files;
-  `0036` records the share key that encrypted each OIDC flow,
+- Migrations: `db/migrations/0001_core.sql` onward, one file per change (the count is in
+  [current-status §2](current-status.md#2-contract--database)). The list below is the
+  notable ones; `0036` records the share key that encrypted each OIDC flow,
   `0035` adds the `account.audit` occurred_at index, `0034` grants the ETL role,
   `0033` adds `session.links.legacy_id_ok`, `0032` adds default privileges
   for the application role, and `0030` grants access to `session.game_sets` and the
@@ -220,7 +221,7 @@ are written, so an unknown zone is rejected as `400`, not stored.
 | Group | Key (seed default) |
 |---|---|
 | Community | `community.join_requests_enabled` (`false`), `community.invite_ttl_days` (`7`), `community.directory_enabled` (`false`), `community.default_timezone` (`Asia/Jakarta`) |
-| Pagination | `api.page_size_default` (`100`), `api.page_size_max` (`500`), `api.page_offset_max` (`1000000`), `rank.board_limit` (`200`), `rank.min_sessions` (`0`) |
+| Pagination | `api.page_size_default` (`100`), `api.page_size_max` (`500`), `api.page_offset_max` (`1000000`), `rank.board_limit` (`200`), `rank.min_sessions` (`0`), `rank.streak_top_n` (`3`, best rank a date may hold and still extend a rank streak) |
 | Points | `rating.session_base` (`250`), `rating.score_target` (`30`, fallback for sessions without a format snapshot), `rating.opponent_clamp` (`[0.5,1.5]`), `rating.window_weeks` (`12`), `rating.best_n` (`10`), `rating.thin_evidence_n` (`3`), `rating.top_band_width` (`100`, strength assumed above the floor of the open-ended top band), `rating.tier_bands` (8 class bands: D 1000–1199 … A+ 2100–open) |
 | Schedule generator | `session.generator_partner_penalty` (`3`), `session.generator_opponent_penalty` (`1`), `session.generator_tier_diff_weight` (`2`), `session.generator_carry_bonus` (`4`), `session.generator_same_tier_bonus` (`2`), `session.generator_over_carry_penalty` (`0`, off). Community-scoped; the browser reads them from `GET /c/{slug}/config` |
 | Personal recap | `recap.year` (`2026`), `recap.open_until` (`2026-12-31`, community-local, inclusive). Served inside `GET /c/{slug}/players/{id}/stats` as `recap`, only to the account that owns the player and only while the community's today is on or before `recap.open_until` |
@@ -232,7 +233,7 @@ are written, so an unknown zone is rejected as `400`, not stored.
 | Public links | `share.link_ttl_days` (`30`, but a link minted while the session is still a draft is capped at 48 hours) |
 | Retention | `janitor.retention_days` (`30`), `audit.retention_days` (`365`) |
 
-The table lists all 36 keys in `allKeys`; `session.scoring_presets` holds the selectable
+The table lists every key in `allKeys` (the count is in [current-status §2](current-status.md#2-contract--database)); `session.scoring_presets` holds the selectable
 match formats (platform scope), and `session.default_scoring_preset` is the community-scoped
 initial choice in the wizard:
 
@@ -288,7 +289,7 @@ Do not carry names from the v1 document into this one:
 
 | v1 | v2 |
 |---|---|
-| schema `bm`, migrations `000001`–`000023` | database `bm2`, migrations `0001`–`0060` |
+| schema `bm`, migrations `000001`–`000023` | database `bm2`, migrations `0001` onward |
 | `scheduled_games`, `scheduled_game_players` | `session.games` + `session.participants` |
 | `rating_events`, `rating_deltas`, `rating_players` | `rating.events`, `rating.player_state` (the delta ledger has no counterpart) |
 | `player_achievements` | `achievement.earned` + `achievement.definitions` |

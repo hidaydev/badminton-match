@@ -9,8 +9,8 @@ Status as of **2026-11-26** (Release 2.4.0). The change history is in git histor
   `apps/api/src/main.nim`.
 - **76-operation contract**: `core.yaml` + `community.yaml` → `api.yaml`,
   `routes_gen.nim`, TS client, fingerprint (`packages/contracts/openapi`).
-- **v2 schema**: 61 migrations (`0001`–`0061`), 36 config keys, config and
-  achievement seeds.
+- **v2 schema**: migrations in `db/migrations/` and the config and achievement
+  seeds (the counts are in [current-status §2](current-status.md#2-contract--database)).
 - **Auth & communities**: OIDC + session cookie, `member`/`host`/`admin` membership,
   invite, join request, settings, append-only audit, platform owner.
 - **Sessions**: complete read/write API (schedule, scores, skip, absent, swap, lock/unlock,

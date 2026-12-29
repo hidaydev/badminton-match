@@ -85,8 +85,9 @@ fails if one is missing.
 ./task parity verify    # frozen v1 corpus (71 cases, 48 routes)
 ```
 
-Migrations: 60 files (`db/migrations/0001`–`0060`). Business config: 36 keys in
-`modules/platform/config/registry.nim`.
+Migrations live in `db/migrations/`; business config keys are registered in
+`modules/platform/config/registry.nim`. The current counts are in
+[current-status §2](../../docs/handbook/current-status.md#2-contract--database).
 
 ## v1 has been removed
 
