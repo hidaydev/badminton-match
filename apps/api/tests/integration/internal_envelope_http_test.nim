@@ -17,17 +17,6 @@ let
   port = testPort()
   baseUrl = "http://127.0.0.1:" & $uint16(port)
 
-type
-  ServeArgs = object
-    server: Server
-    port: Port
-
-proc serveThread(args: ServeArgs) {.thread.} =
-  try:
-    args.server.serve(args.port, "127.0.0.1")
-  except QummyError:
-    discard
-
 proc defectHandler(): RequestHandler =
   ## The route chain minus the routing: the same `guarded` the real `route`
   ## wraps around `dispatch`, with the handler raising what a bad slice raises.
@@ -45,8 +34,7 @@ proc bootstrap() =
   install(newTestApp(database))
   let server = newServer(defectHandler(), logHandler = structuredLogHandler,
     config = apiServerConfig(2))
-  var thread: Thread[ServeArgs]
-  createThread(thread, serveThread, ServeArgs(server: server, port: port))
+  serveInBackground(server, port)
   # SQ-26: a bounded poll, not a fixed number of sleeps. The defect handler
   # answers 500 on purpose, so that is the readiness condition here.
   waitForHttp(baseUrl & "/healthz", status = 500)

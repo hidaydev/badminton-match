@@ -127,21 +127,6 @@ proc oidcHandle(request: Request) {.gcsafe.} =
     request.respond(404, @[("Content-Type", "application/json")],
       """{"error":"not_found"}""")
 
-type
-  OidcArgs = object
-    server: Server
-    port: Port
-
-  ApiArgs = object
-    server: Server
-    port: Port
-
-proc apiServe(args: ApiArgs) {.thread.} =
-  try:
-    args.server.serve(args.port, "127.0.0.1")
-  except QummyError:
-    discard
-
 proc startApiWithHeadroom(app: App, transportCap: int) =
   ## qummy answers a body past its own `maxBodyLen` with a bare 413 before any
   ## handler runs, so the transport cap is lifted past the configured limit and
@@ -150,21 +135,13 @@ proc startApiWithHeadroom(app: App, transportCap: int) =
   var settings = apiServerConfig(4)
   settings.maxBodyLen = transportCap
   let server = newServer(handler(), config = settings)
-  var thread: Thread[ApiArgs]
-  createThread(thread, apiServe, ApiArgs(server: server, port: Port(port)))
+  serveInBackground(server, Port(port))
   # SQ-26: a bounded poll, not a fixed number of sleeps.
   waitForHttp(baseUrl & "/healthz")
 
-proc oidcServe(args: OidcArgs) {.thread.} =
-  try:
-    args.server.serve(args.port, "127.0.0.1")
-  except QummyError:
-    discard
-
 proc startOidc() =
   let server = newServer(oidcHandle, config = apiServerConfig(2))
-  var thread: Thread[OidcArgs]
-  createThread(thread, oidcServe, OidcArgs(server: server, port: Port(oidcPort)))
+  serveInBackground(server, Port(oidcPort))
   # SQ-26: bounded poll on the stub's JWKS endpoint instead of a sleep count.
   waitForHttp(oidcBase & "/jwks")
 

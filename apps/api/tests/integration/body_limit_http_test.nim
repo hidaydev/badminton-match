@@ -35,17 +35,6 @@ let
   underLimitBody = 1_572_864
   overLimitBody = 3 * 1024 * 1024
 
-type
-  ServeArgs = object
-    server: Server
-    port: Port
-
-proc serveThread(args: ServeArgs) {.thread.} =
-  try:
-    args.server.serve(args.port, "127.0.0.1")
-  except QummyError:
-    discard
-
 proc startServer(app: App, port: Port, baseUrl: string, socketBytes: int) =
   ## `socketBytes` is the boot value: `bodyLimits` over the same snapshot, the
   ## registry ceiling for the body key, so the guard, not the transport, answers
@@ -54,8 +43,7 @@ proc startServer(app: App, port: Port, baseUrl: string, socketBytes: int) =
   install(app)
   let booted = BootedApi(handler: handler(), socketBytes: socketBytes)
   let server = newApiServer(booted, 4)
-  var thread: Thread[ServeArgs]
-  createThread(thread, serveThread, ServeArgs(server: server, port: port))
+  serveInBackground(server, port)
   # SQ-26: a bounded poll, not a fixed number of sleeps.
   waitForHttp(baseUrl & "/healthz")
 

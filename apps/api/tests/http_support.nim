@@ -1,4 +1,4 @@
-import std/[httpclient, json, net, os, strutils, unittest, uri]
+import std/[atomics, httpclient, json, net, os, strutils, times, unittest, uri]
 import qummy
 import db/db
 import waiters
@@ -34,20 +34,45 @@ proc testPort*(): Port =
   socket.getLocalAddr()[1]
 
 type
-  ServeArgs = object
+  ServeHandle = object
+    ## The record a serve thread starts from. Nim reads the thread's argument
+    ## out of this record when the thread starts, not when `createThread`
+    ## returns, so it lives on the heap and is never freed.
     server: Server
     port: Port
+    started: Atomic[bool]
+    thread: Thread[ptr ServeHandle]
 
   HttpResult* = object
     status*: int
     body*: string
     headers*: seq[(string, string)]
 
-proc serveThread(args: ServeArgs) {.thread.} =
+proc serveThread(handle: ptr ServeHandle) {.thread.} =
+  let server = handle.server
+  let port = handle.port
+  handle.started.store(true)
   try:
-    args.server.serve(args.port, "127.0.0.1")
+    server.serve(port, "127.0.0.1")
   except QummyError:
     discard
+
+proc serveInBackground*(server: Server, port: Port) =
+  ## Serves `server` from a thread of its own and returns once that thread has
+  ## copied its arguments. `startServer` used to return as soon as `waitForHttp`
+  ## passed, and a port that already answers through an earlier suite server
+  ## passes it at once. A thread that had not started yet then read its
+  ## arguments from a stack frame the caller had released, and the suite died
+  ## with a SIGSEGV in `db.tx`: 7 of 10 runs before this change, 0 of 12 after.
+  let handle = create(ServeHandle)
+  handle.server = server
+  handle.port = port
+  createThread(handle.thread, serveThread, handle)
+  let deadline = epochTime() + 10.0
+  while not handle.started.load:
+    doAssert epochTime() < deadline,
+      "serve thread did not start on port " & $port.int
+    sleep(1)
 
 proc dsn*(): string = getEnv("MAJADU_PG_DSN")
 
@@ -134,8 +159,7 @@ proc startServer*(app: App, port: Port, baseUrl: string,
   let server =
     if websocket: newServer(handler(), websocketHandler(), config = settings)
     else: newServer(handler(), config = settings)
-  var thread: Thread[ServeArgs]
-  createThread(thread, serveThread, ServeArgs(server: server, port: port))
+  serveInBackground(server, port)
   # SQ-26: a bounded poll on the condition, not a fixed number of sleeps. A
   # server that never comes up fails here naming the URL it waited on.
   waitForHttp(baseUrl & "/healthz", timeoutMs = 10000)
