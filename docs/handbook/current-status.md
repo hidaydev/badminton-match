@@ -28,7 +28,7 @@ Postgres 19.0 (production; CI and local dev still 18.6) · schema per domain
   return path is the `:prev` rotation from a normal deploy (ADR-024). The frozen
   v1 contract is in `testdata/parity/v1/`.
 - **Scoreboard** (`apps/scoreboard`) is a separate PWA for recording scores on
-  court; it shares no code with `apps/web` other than the score validation rules.
+  court; it shares `@majadu/scoreboard-ui` with `apps/web` (both depend on it as a workspace package).
 
 ## 2. Contract & database
 
