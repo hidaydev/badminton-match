@@ -68,7 +68,7 @@ match the last tag.
 1. `./task release`: dry run. It prints the bump, the changelog section, and the
    following commands; it writes or tags nothing. Two refusals come first.
 
-   **The tree must contain `main` (or `origin/main`)**, which is QA-04:
+   **The tree must contain `main` (or `origin/main`).** Without it the tool stops with:
 
    ```text
    release: HEAD does not contain origin/main; merge origin/main, run the full gate on the merge and tag that commit (QA-04)
@@ -134,9 +134,9 @@ and each one is reproducible on a laptop:
 
 | Check | Refuses | Reproduce locally |
 |---|---|---|
-| `.github/allowed_signers` exists and has a key line | a tag whose signature has no committed trust anchor (SEC-03) | `./task ci-guards --release` |
+| `.github/allowed_signers` exists and has a key line | a tag whose signature has no committed trust anchor | `./task ci-guards --release` |
 | `git verify-tag` against that file | a tag signed by a key this repository did not review | `git verify-tag -v v<version>` |
-| `git merge-base --is-ancestor origin/main HEAD` | a tag on a tree the gate never ran on (QA-04) | `git merge-base --is-ancestor origin/main HEAD` |
+| `git merge-base --is-ancestor origin/main HEAD` | a tag on a tree the gate never ran on | `git merge-base --is-ancestor origin/main HEAD` |
 
 The release body's `## Verification` section names the tagged commit and states
 that the tag contains main. `cutover.sh` still scrapes the digest from that body,
@@ -241,7 +241,7 @@ A release is not done until all eight are true:
    loadtest --local` against the release candidate, with its p50/p95/p99,
    failure count and RSS peak archived in the release evidence. It runs against
    a database the harness creates and drops, so it needs no host window, and it
-   is a regression baseline, not a capacity measurement: the host soak (T-074)
+   is a regression baseline, not a capacity measurement: the host soak
    is dropped by owner decision 2026-11-26 (ADR-023), so the 512 MB ceiling and
    the watcher fan-out stay unmeasured.
 8. **The two-community isolation matrix is green.** Multi-community in one
