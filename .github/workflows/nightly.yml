@@ -396,8 +396,8 @@ jobs:
       # scheme) and `./task deps-check` fails when the two disagree.
       - name: "Supply chain: install the pinned OSV scanner"
         env:
-          OSV_URL: https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_linux_amd64
-          OSV_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
+          OSV_URL: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+          OSV_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
         run: |
           curl -fsSL -o "$RUNNER_TEMP/osv-scanner" "$OSV_URL"
           printf '%s  %s\n' "$OSV_SHA256" "$RUNNER_TEMP/osv-scanner" | sha256sum -c -
