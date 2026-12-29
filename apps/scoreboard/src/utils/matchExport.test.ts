@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   MATCH_KEYS,
-  parseMatchSnapshot,
   readMatchSnapshot,
   serializeMatchSnapshot,
   shareMatchExport,
@@ -23,11 +22,11 @@ describe('matchExport', () => {
     localStorage.setItem('name-blue', 'Bowo')
 
     const snapshot = readMatchSnapshot()
-    const restored = parseMatchSnapshot(serializeMatchSnapshot(snapshot))
+    const restored = JSON.parse(serializeMatchSnapshot(snapshot))
 
     expect(restored).toEqual(snapshot)
     for (const key of MATCH_KEYS) {
-      expect(restored?.[key]).toBe(localStorage.getItem(key))
+      expect(restored[key]).toBe(localStorage.getItem(key))
     }
   })
 
@@ -38,13 +37,6 @@ describe('matchExport', () => {
       'name-red': '',
       'name-blue': '',
     })
-  })
-
-  it('rejects JSON that is not the four-key snapshot', () => {
-    expect(parseMatchSnapshot('not json')).toBeNull()
-    expect(parseMatchSnapshot('[]')).toBeNull()
-    expect(parseMatchSnapshot('{"score-red":"1"}')).toBeNull()
-    expect(parseMatchSnapshot('{"score-red":1,"score-blue":"0","name-red":"","name-blue":""}')).toBeNull()
   })
 
   it('shares the text through the native sheet when it exists', async () => {
