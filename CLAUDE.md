@@ -52,7 +52,7 @@ is a separate courtside PWA.
 - Do not add a dependency without pinning it in `deps.lock` (`./task deps-check`).
 - Do not call `db.query`/`db.queryExec` on the same `Db` inside its own `tx`; use
   the closure `conn` (one connection per worker thread).
-- Do not invent config defaults in code; register the key and seed it instead.
+- Do not invent config defaults in code; register the key and seed it instead. Exception: process deadlines read from `MAJADU_HTTP_*` and `MAJADU_DB_*` env vars may carry code defaults in `apps/api/src` (approved; see `ops/env/prod.env.example`).
 
 ## Feature map
 
