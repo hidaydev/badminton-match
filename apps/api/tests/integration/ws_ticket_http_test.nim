@@ -372,3 +372,33 @@ suite "ws ticket HTTP":
     let rejected = call(baseUrl, HttpGet, sessionWsPath(pending), origin = allowedOrigin)
     expectProblem(rejected, 401)
     closeWs(socket)
+
+  test "a failed ticket revoke still closes the socket and logout answers 204":
+    ## The ticket delete raises, as a database outage would. The socket is closed
+    ## before that delete, and the logout answers 204 instead of a server error.
+    let session = cookieFor(database, userId)
+    let ticket = sessionTicketFor(sessionId, session)
+    let socket = connectWs("127.0.0.1", int(port), sessionWsPath(ticket))
+    check socket.receiveText() == readyFrame
+    discard database.execUpdate(
+      """create or replace function ws_revoke_fault() returns trigger
+         language plpgsql as $$ begin raise exception 'injected ticket fault'; end $$""")
+    discard database.execUpdate(
+      """create trigger ws_revoke_fault before delete on platform.ws_ticket
+         for each row execute function ws_revoke_fault()""")
+    let status = call(baseUrl, HttpPost, "/auth/logout", session)
+    discard database.execUpdate(
+      "drop trigger if exists ws_revoke_fault on platform.ws_ticket")
+    discard database.execUpdate("drop function if exists ws_revoke_fault()")
+    expectStatus(status, 204)
+    check socket.receiveText() == revokedFrame
+    closeWs(socket)
+
+  test "issuing a new share link revokes the watchers of the one it replaces":
+    let watcher = openWs("127.0.0.1", int(port),
+      shareWsPath(liveShareCode, shareTicketFor(liveShareCode)))
+    let rotated = call(baseUrl, HttpPost,
+      "/c/ws-http/sessions/" & liveSessionId & "/share", hostCookie)
+    expectStatus(rotated, 201)
+    check watcher.receiveText() == revokedFrame
+    closeWs(watcher)

@@ -38,8 +38,8 @@ Postgres 19.0 (production; CI and local dev still 18.6) · schema per domain
   `routes_gen.nim`, `packages/web-client/src/api.ts`.
 - Every operation has a handler (compilation fails otherwise) and an authorization row in
   `testdata/authz/matrix.yaml`; `./task contract-check` guards the fingerprint.
-- **63 migrations** in `db/migrations/` (`0001`–`0063`, the last one
-  `0063_recap_config.sql`); seeds: `db/seeds/platform_config.sql`,
+- **64 migrations** in `db/migrations/` (`0001`–`0064`, the last one
+  `0064_csrf_origins_empty.sql`); seeds: `db/seeds/platform_config.sql`,
   `db/seeds/achievement_definitions.sql`.
 - **44 config keys** in `modules/platform/config/registry.nim`, initial values in the seed;
   per-community overrides in `community.settings` may only narrow the platform.

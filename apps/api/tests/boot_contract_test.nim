@@ -64,6 +64,16 @@ suite "loadOidcConfig":
       check config.clientSecret == ""
       check config.redirectUri == "https://majadu.test/api/auth/callback")
 
+  test "a plain http provider url is refused when the redirect is https":
+    withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
+      putEnv("OIDC_TOKEN_URL", "http://id.test/token")
+      check "must be https" in messageOf(proc() = discard loadOidcConfig()))
+
+  test "plain http provider urls stay allowed for a local http redirect":
+    withOidcEnv("client-1", "http://127.0.0.1:5173/api/auth/callback", proc() =
+      putEnv("OIDC_TOKEN_URL", "http://127.0.0.1:9090/token")
+      check loadOidcConfig().tokenUrl == "http://127.0.0.1:9090/token")
+
   test "configured urls win over the defaults":
     withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
       putEnv("OIDC_AUTHORIZE_URL", "https://id.test/authorize")
@@ -118,6 +128,13 @@ suite "secureCookies":
       check message.contains("MAJADU_COOKIE_SECURE=0")
     finally:
       delEnv("MAJADU_COOKIE_SECURE")
+
+suite "clearCookie":
+  test "a cookie clear carries Secure exactly when the cookie was set with it":
+    check clearCookie("majadu_session", true) ==
+      "majadu_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure"
+    check clearCookie("majadu_session", false) ==
+      "majadu_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
 
 suite "buildInfoJson":
   test "the startup log and the version route name the same fields":

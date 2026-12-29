@@ -14,13 +14,16 @@ var
 proc dsn(): string = getEnv("MAJADU_PG_DSN")
 
 proc cleanup() =
+  # The skip trigger of the refusal test must not outlive a failed run.
+  discard database.execUpdate("drop trigger if exists lc_skip_delete on community.membership")
+  discard database.execUpdate("drop function if exists lc_skip_delete()")
   for slug in ["lifeclub", "lifeclub-only"]:
     purgeCommunity(database, slug)
   deleteAudit(database,
     """delete from account.audit where actor_id in
-         (select id from platform.user where google_sub in ('lc-actor', 'lc-user'))""")
+         (select id from platform.user where google_sub in ('lc-actor', 'lc-user', 'lc-stuck'))""")
   discard database.execUpdate(
-    "delete from platform.user where google_sub in ('lc-actor', 'lc-user')")
+    "delete from platform.user where google_sub in ('lc-actor', 'lc-user', 'lc-stuck')")
   # A previous run may have rewritten the subject to its hash.
   discard database.execUpdate(
     "delete from platform.user where google_sub = $1",
@@ -105,3 +108,22 @@ suite "account lifecycle":
   test "an unknown account is a clean miss":
     check anonymize(database, "00000000-0000-0000-0000-000000000000", actorId,
       "account_anonymized") == lrNotFound
+
+  test "a membership delete that removes nothing rolls the anonymise back":
+    let stuckId = newUser(database, "lc-stuck", "lc-stuck@example.com", "Stuck User")
+    newMember(database, communityId, stuckId, "member")
+    discard database.execUpdate(
+      """create or replace function lc_skip_delete() returns trigger
+         language plpgsql as $$ begin return null; end $$""")
+    discard database.execUpdate(
+      """create trigger lc_skip_delete before delete on community.membership
+         for each row execute function lc_skip_delete()""")
+    try:
+      expect DbError:
+        discard anonymize(database, stuckId, actorId, "account_anonymized")
+      # The identity rewrite sits in the same transaction, so it is undone too.
+      check count("""select count(*)::int as n from platform.user
+                     where id = '""" & stuckId & """' and google_sub = 'lc-stuck'""") == 1
+    finally:
+      discard database.execUpdate("drop trigger if exists lc_skip_delete on community.membership")
+      discard database.execUpdate("drop function if exists lc_skip_delete()")

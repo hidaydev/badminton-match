@@ -541,6 +541,9 @@ proc poolOf(db: Db): Db =
   if db.root != nil: db.root else: db
 
 proc close*(db: Db) =
+  ## Closes the idle connections and tears the pool's lock down. A connection
+  ## that is checked out stays open and is not closed on release, so call this
+  ## only once no caller holds one.
   let pool = poolOf(db)
   acquire(pool.lock)
   for conn in pool.available:

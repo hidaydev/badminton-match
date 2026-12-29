@@ -298,6 +298,8 @@ proc ingestTournamentGames(conn: DbConn, communityId, tournamentId,
                            params: RatingParams,
                            preserved: Table[string, string]): TournamentIngestResult =
   let games = gamesFor(conn, communityId, tournamentId, format)
+  if games.len == 0:
+    return
   let event = insertEvent(conn, communityId, "tournament", tournamentId,
     tournamentDate, preserved)
   if event.isNone:

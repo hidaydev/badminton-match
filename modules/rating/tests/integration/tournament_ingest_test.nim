@@ -200,6 +200,15 @@ suite "tournament ingest":
     check second.events == 0
     check pointEntriesFor(tournamentId) == 4
 
+  test "a finalized tournament with no games writes no rating event":
+    let tournamentId = newTournament("classic", "completed")
+    check setFinalized(database, communityId, tournamentId, true).isSome
+    let outcome = ingestTournament(database, communityId, tournamentId, params())
+    check outcome.status == tisOk
+    check outcome.events == 0
+    check outcome.deltas == 0
+    check eventsFor(tournamentId) == 0
+
   test "a source that is not signed off is refused":
     let tournamentId = newTournament("classic", "draft")
     let pairA = newPair(tournamentId, "A", players[0], players[1])

@@ -336,7 +336,13 @@ proc swapMembers*(db: Db, communityId, sessionId: string, expectedVersion: int,
                             sessionStatus: guard.sessionStatus))
   except DbError as error:
     if isConstraintError(error):
-      return SwapOutcome(status: swInvalid,
-        detail: "swap would put one player twice in a game")
+      # Only games_distinct_sides means a player would stand twice in a game.
+      # Any other NOT NULL or CHECK failure gets the generic text.
+      let detail =
+        if error.constraint == "games_distinct_sides":
+          "swap would put one player twice in a game"
+        else:
+          "swap would leave a game invalid"
+      return SwapOutcome(status: swInvalid, detail: detail)
     raise
   outcome

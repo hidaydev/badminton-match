@@ -88,10 +88,19 @@ proc anonymize*(db: Db, userId, actorId, reason: string): LifecycleResult =
       # Membership is a link between the account and the community, not match
       # history. Leaving it behind kept an anonymized account as admin, which
       # also made `soleAdmin` refuse every demotion in that community.
-      discard scoped.execUpdate(
+      let members = scoped.queryOne(
+        """select count(*)::int as n from community.membership
+           where community_id = $1::uuid and user_id = $2::uuid""",
+        @[textParam(communityId), textParam(userId)]).get.getInt("n")
+      let removed = scoped.execUpdate(
         """delete from community.membership
            where community_id = $1::uuid and user_id = $2::uuid""",
         @[textParam(communityId), textParam(userId)])
+      # A delete that removes fewer rows than the account holds is a refused
+      # write, not a success. Raising rolls the whole anonymise back.
+      if removed != members:
+        raise newException(DbError, "membership delete removed " & $removed &
+          " of " & $members & " rows; anonymise rolled back")
     discard pinned.execUpdate(
       """delete from account.sessions where user_id = $1::uuid""",
       @[textParam(userId)])

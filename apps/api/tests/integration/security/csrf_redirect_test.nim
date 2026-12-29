@@ -80,6 +80,12 @@ suite "security: CSRF / origin":
     # keep working, exactly as `csrfCheck` documents.
     expectStatus(call(baseUrl, HttpPost, "/auth/logout", origin = ""), 204)
 
+  test "the migrated origin list is empty: no localhost origin is seeded":
+    let value = database.queryOne(
+      """select value::text as value from platform.config
+         where key = 'security.allowed_origins'""").get.get("value")
+    check value == "[]"
+
 suite "security: open redirect":
   test "v1-red/v2-green: return_to keeps only a same-origin path":
     for target in ["//evil", "/\\evil", "%2F%2Evil", "https://evil",

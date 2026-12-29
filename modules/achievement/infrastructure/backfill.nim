@@ -3,6 +3,7 @@ import db/db
 import clock
 import platform/config/store
 import rating/domain/rating
+import rating/infrastructure/ledger
 import rating/infrastructure/params
 import rating/read
 import session/lifecycle
@@ -343,14 +344,6 @@ proc catalogKeys(): seq[string] =
   for badge in catalog():
     result.add(badge.key)
 
-proc quotedKeys(keys: seq[string]): string =
-  ## The list comes from `catalog()`, a code constant of key strings, so a
-  ## quoted literal is fine here and avoids array-parameter plumbing.
-  var quoted: seq[string] = @[]
-  for key in keys:
-    quoted.add("'" & key & "'")
-  quoted.join(", ")
-
 proc loadEarned(conn: DbConn, communityId: string,
                 keys: seq[string]): Table[string, seq[string]] =
   ## One read of the rows actually on the shelf, so the reconciliation can tell
@@ -362,9 +355,9 @@ proc loadEarned(conn: DbConn, communityId: string,
     """select player_id::text as player_id, achievement_key as key
        from achievement.earned
        where community_id = $1::uuid
-         and (achievement_key in (""" & quotedKeys(keys) & """)
+         and (achievement_key = any($2::text[])
               or left(achievement_key, 12) = 'rank_streak:')""",
-    @[textParam(communityId)]):
+    @[textParam(communityId), textParam(textArray(keys))]):
     result.mgetOrPut(row.getUuid("player_id"), @[]).add(row.get("key"))
 
 proc loadImported(conn: DbConn, communityId: string): HashSet[string] =
@@ -444,11 +437,14 @@ proc backfill*(db: Db, communityId, asOf: string,
   ## that already exists keeps its original `earned_at`, and only the players
   ## whose facts moved gain or lose rows. `asOf` and `params` are the board
   ## read's inputs, so `rank:N` is measured on the best-N window the members
-  ## see; the board is read before the transaction because the pool hands this
-  ## process a single connection.
+  ## see. The community lock comes first, so an ingest or a rebuild cannot change
+  ## the facts between the board read and the awards decided from it. The board
+  ## is read on the transaction's own connection: a second checkout from this
+  ## pool would wait on the connection this call already holds.
   var outcome: BackfillResult
-  let ranks = loadRanks(db, communityId, asOf, params)
   db.tx(proc(conn: DbConn) =
+    lockCommunity(conn, communityId)
+    let ranks = loadRanks(db.boundTo(conn), communityId, asOf, params)
     let facts = loadFacts(conn, communityId, ranks)
     let keys = catalogKeys()
     let earnedAt = utcNow().format("yyyy-MM-dd'T'HH:mm:ss'Z'")

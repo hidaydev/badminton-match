@@ -1,6 +1,7 @@
 import std/[json, locks, sets, tables]
 import qummy
 import db/db
+import logger
 import platform/ws_ticket
 
 type
@@ -249,8 +250,13 @@ proc revokePrincipal*(hub: LiveHub, userId: string) =
   ## the same helper instead of building a channel-specific variant.
   if userId.len == 0:
     return
-  discard ws_ticket.revokePrincipal(hub.db, userId)
+  # The sockets close first: a ticket delete that fails must not leave a
+  # logged-out user's socket open. The failure is logged, not raised.
   hub.closeUser(userId, revokedFrame)
+  try:
+    discard ws_ticket.revokePrincipal(hub.db, userId)
+  except DbError as error:
+    logError("ws ticket revoke failed", [("error", error.msg)])
 
 proc revokeShare*(hub: LiveHub, linkId: string) =
   ## A rotated or deleted link closes its watchers and drops their tickets.

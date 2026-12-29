@@ -42,6 +42,7 @@ import player/claim as playerClaim
 import player/merge as playerMerge
 import rating/domain/rating as ratingDomain
 import rating/infrastructure/ingest as ratingIngest
+import rating/infrastructure/ledger as ratingLedger
 import rating/infrastructure/jobs as ratingJobs
 import rating/infrastructure/tournament as ratingTournament
 import rating/infrastructure/params as ratingParams
@@ -563,6 +564,13 @@ proc sessionCookie(token: string, snapshot: Snapshot): string =
   if application.cookieSecure:
     result.add("; Secure")
 
+proc clearCookie*(name: string, secure: bool): string =
+  ## Expires a cookie with the attributes it was set with, Secure included: a
+  ## clear without the flag does not name the cookie the browser holds.
+  result = name & "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+  if secure:
+    result.add("; Secure")
+
 proc authFlowCookie(state: string): string =
   ## Binds an OIDC flow to the browser that started it. Without it an attacker
   ## can start the flow themselves and hand the callback URL to a victim, who
@@ -762,6 +770,14 @@ proc finishAuth(request: Request, snapshot: Snapshot) =
       [("error", error.msg), ("path", request.path)])
     problem(request, 401, "INVALID_ID_TOKEN", "id token is invalid")
     return
+  # A provider that omits a claim the flow reads is refused with the same 401 as
+  # a bad token. Without this check the read below is a KeyError, which the
+  # handler reports as a 500.
+  for claim in ["sub", "nonce", "email"]:
+    if not claims.hasKey(claim):
+      authRejected("auth.login.rejected", "id token has no " & claim)
+      problem(request, 401, "INVALID_ID_TOKEN", "id token is invalid")
+      return
   if sha256Hex(claims["nonce"].getStr()) != flow.get("nonce_hash"):
     authRejected("auth.login.rejected", "nonce mismatch")
     problem(request, 401, "NONCE_MISMATCH", "nonce mismatch")
@@ -824,7 +840,7 @@ proc finishAuth(request: Request, snapshot: Snapshot) =
     @[("Location", safeReturnPath(flow.get("return_to"))),
       ("Set-Cookie", sessionCookie(token, snapshot)),
       ("Set-Cookie",
-        "majadu_auth_flow=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")], "")
+        clearCookie("majadu_auth_flow", application.cookieSecure))], "")
 
 proc listAuthSessions(request: Request, snapshot: Snapshot) =
   let user = requireUser(request, snapshot)
@@ -880,7 +896,7 @@ proc logout(request: Request, snapshot: Snapshot) =
   if user.isSome:
     application.hub.revokePrincipal(user.get.id)
   send(request, 204, @[("Set-Cookie",
-    "majadu_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")], "")
+    clearCookie("majadu_session", application.cookieSecure))], "")
 
 proc ownerOnly(request: Request, snapshot: Snapshot): Option[AuthUser] =
   ## Platform-owner management routes: 401 before 403, never a community check.
@@ -1241,10 +1257,13 @@ proc createShare(request: Request, ctx: CommunityContext, user: AuthUser,
   let configuredTtl = snapshot.intValue(%*{}, keyShareLinkTtlDays)
   let ttlDays = shareStore.linkTtlDays(status.get, configuredTtl)
   # Issuing a link revokes the previous one in the same transaction, so its
-  # watchers and their tickets go too.
-  let previous = shareStore.unrevokedLinks(database(), ctx.communityId, sessionId)
+  # watchers and their tickets go too. The ids come from the revoke that runs
+  # inside the write, so a link another request issued a moment earlier is
+  # never missed.
   var code = ""
+  var previous: seq[string] = @[]
   auditedWrite(proc(tx: Db, conn: DbConn) =
+    previous = shareStore.revokeLive(tx, ctx.communityId, sessionId)
     code = shareStore.issue(tx, application.keyring,
       ctx.communityId, sessionId, user.id, ttlDays)
     auditConn(conn, "share.issue", ctx, user, "session", sessionId,
@@ -1481,26 +1500,35 @@ proc setSessionLock(request: Request, ctx: CommunityContext, user: AuthUser,
   if version.isNone: return
   # A sign-off freezes the source: unlocking withdraws its event, and re-locking
   # used to rewrite `approved_at`/`approved_by`, so a host could re-stamp a
-  # result an admin had approved. Both directions refuse now.
-  if ratingIngest.sourceFinalized(database(), ctx.communityId, sessionId):
-    problem(request, 403, "FORBIDDEN", "rating source is finalized")
-    return
+  # result an admin had approved. Both directions refuse now. The sign-off is
+  # read on the write's own connection, so a finalize cannot slip in between
+  # the check and the revert it guards.
   var outcome: sessionWrite.WriteResult
   var removed = 0
+  var finalized = false
   var params: ratingDomain.RatingParams
   if locked:
     params = ratingParamsFor(ctx, snapshot)
-  auditedWrite(proc(tx: Db, conn: DbConn) =
-    outcome = sessionWrite.setLock(tx, ctx.communityId, sessionId,
-      user.id, version.get, locked)
-    if outcome.status == wsOk:
-      if locked:
-        discard ratingIngest.ingestSession(tx, ctx.communityId,
-          sessionId, params)
-      else:
-        removed = ratingIngest.revertSource(tx, ctx.communityId, sessionId)
-      auditConn(conn, (if locked: "session.lock" else: "session.unlock"),
-        ctx, user, "session", sessionId, outcome.record))
+  try:
+    auditedWrite(proc(tx: Db, conn: DbConn) =
+      if ratingLedger.sourceFinalizedConn(conn, ctx.communityId, sessionId):
+        finalized = true
+        raise newException(WriteRefusal, "rating source is finalized")
+      outcome = sessionWrite.setLock(tx, ctx.communityId, sessionId,
+        user.id, version.get, locked)
+      if outcome.status == wsOk:
+        if locked:
+          discard ratingIngest.ingestSession(tx, ctx.communityId,
+            sessionId, params)
+        else:
+          removed = ratingIngest.revertSource(tx, ctx.communityId, sessionId)
+        auditConn(conn, (if locked: "session.lock" else: "session.unlock"),
+          ctx, user, "session", sessionId, outcome.record))
+  except WriteRefusal:
+    discard
+  if finalized:
+    problem(request, 403, "FORBIDDEN", "rating source is finalized")
+    return
   case outcome.status
   of wsOk:
     # Approval is the rating gate: locking rates the session now, unlocking

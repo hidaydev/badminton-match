@@ -1,5 +1,6 @@
 import std/[json, math, options, os, strutils, unittest]
 import db/db
+import community_time
 import ../../read
 import ../../domain/rating
 import ../../infrastructure/ledger
@@ -641,6 +642,27 @@ suite "ranking read":
     check boardEntry(database, queryAll(), inside[0]).isSome
     check boardEntry(database, queryAll(), outside[0]).isNone
     check latestEventDate(database, communityId) == asOf
+
+  test "the anchor is capped on the community's day, not the database's":
+    # Kiritimati is UTC+14: for part of every UTC day its calendar date is one
+    # ahead. An event dated on that day must anchor the board, not be cut back
+    # to the UTC date.
+    let zone = "Pacific/Kiritimati"
+    discard database.execUpdate(
+      """delete from rating.events where community_id in
+           (select id from platform.community where slug = 'read-east')""")
+    discard database.execUpdate(
+      "delete from platform.community where slug = 'read-east'")
+    let east = database.queryOne(
+      """insert into platform.community (slug, name, timezone)
+         values ('read-east', 'Read East', $1) returning id""",
+      @[textParam(zone)]).get.get("id")
+    let today = communityToday(database, zone)
+    discard database.queryOne(
+      """insert into rating.events (community_id, local_date, event_type)
+         values ($1::uuid, $2::date, 'session') returning id""",
+      @[textParam(east), textParam(today)])
+    check latestEventDate(database, east) == today
 
   test "history leaves out unapproved sessions and skipped games":
     let roster = @[newPlayer("Hist A"), newPlayer("Hist B"),

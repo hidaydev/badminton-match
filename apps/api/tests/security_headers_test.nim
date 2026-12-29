@@ -8,6 +8,13 @@ proc snapshotWithLimit(limit: int): Snapshot =
   result.values[$keySecurityMaxBodyBytes] = %limit
 
 suite "security headers":
+  test "a cookie is matched by its whole name, not a suffix of it":
+    check hasCookie("majadu_session=abc", "majadu_session")
+    check hasCookie("theme=dark; majadu_session=abc", "majadu_session")
+    check not hasCookie("x_majadu_session=abc", "majadu_session")
+    check not hasCookie("majadu_session_old=abc", "majadu_session")
+    check not hasCookie("", "majadu_session")
+
   test "HSTS is only sent for secure deployments":
     var names: seq[string] = @[]
     for (key, _) in securityHeaders(secure = false):

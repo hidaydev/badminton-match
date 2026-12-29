@@ -68,6 +68,7 @@ proc bootstrap() =
 
 if dsn().len == 0:
   echo "SKIP player stats read (MAJADU_PG_DSN is not set)"
+  quit(77)
 else:
   bootstrap()
   suite "player stats read":

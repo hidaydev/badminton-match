@@ -73,8 +73,8 @@ client uses the same-origin `/api` path. Copy `.env.local.example` to
   dev proxy carries the upgrade. The CSP in `vercel.json` allows
   `wss://api.qouver.com`; pointing `VITE_WS_BASE` at another host also means
   adding that host to `connect-src` there.
-- The API must allow this origin in `security.allowed_origins` and register
-  `<origin>/api/auth/callback` as the OIDC redirect URI.
+- The API must allow this origin in `CORS_ALLOWED_ORIGINS` (the seed allows
+  none) and register `<origin>/api/auth/callback` as the OIDC redirect URI.
 - `vercel.json` also sets `Cache-Control: no-store` for `/`, `/index.html`, and
   `/s/*`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` everywhere,
   and immutable caching under `/assets/*`.

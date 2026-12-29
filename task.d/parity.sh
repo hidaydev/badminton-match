@@ -190,6 +190,7 @@ v2_boot_api() {
     OIDC_ISSUER="http://127.0.0.1:1" \
     OIDC_CLIENT_ID="majadu-parity" \
     OIDC_REDIRECT_URI="$base/auth/callback" \
+    CORS_ALLOWED_ORIGINS="http://127.0.0.1:5173" \
     "$_api" >"$_log" 2>&1 &
   API_PID=$!
   _waited=0

@@ -57,6 +57,13 @@ proc loadOidcConfig*(): OidcConfig =
   result.redirectUri = getEnv("OIDC_REDIRECT_URI")
   if result.clientId.len == 0 or result.redirectUri.len == 0:
     raise newException(ValueError, "OIDC_CLIENT_ID and OIDC_REDIRECT_URI are required")
+  # An https redirect is a deployment, and the client secret and the code must
+  # not reach the provider over plain http. Local http runs keep working.
+  if result.redirectUri.startsWith("https://"):
+    for url in [result.authorizeUrl, result.tokenUrl, result.jwksUrl]:
+      if url.startsWith("http://"):
+        raise newException(ValueError,
+          "OIDC endpoint URLs must be https when OIDC_REDIRECT_URI is https")
 
 proc fetchRaw(url, verb, body: string, contentType = ""): string =
   var status: int
