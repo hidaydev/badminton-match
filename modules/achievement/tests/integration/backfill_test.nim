@@ -243,7 +243,7 @@ seedTournament("Autumn Open", players[0], players[1])
 
 suite "achievement backfill":
   test "the seed carries every catalog row":
-    for badge in catalog():
+    for badge in loadCatalog(database):
       let row = database.queryOne(
         """select category, threshold from achievement.definitions
            where key = $1""", @[textParam(badge.key)])
@@ -257,7 +257,7 @@ suite "achievement backfill":
     check result.players == 12
     check result.awarded > 0
     var seeded = initHashSet[string]()
-    for badge in catalog():
+    for badge in loadCatalog(database):
       seeded.incl($badge.category)
     check categoriesOf(players[0]) == seeded
 
@@ -291,6 +291,25 @@ suite "achievement backfill":
     check allRows().len == before.len + 1
     let added = keysOf(players[0]) - beforeKeys
     check added == toHashSet(["games:10"])
+
+  test "an edited definition threshold moves the award":
+    ## The rung is the database row, so the award follows an edit, and putting
+    ## the row back takes the badge away. `sessions:25` is far above this
+    ## fixture, so the edit is the only way players[0] can earn it.
+    proc setThreshold(value: int) =
+      discard database.execUpdate(
+        """update achievement.definitions set threshold = $2
+           where key = $1""",
+        @[textParam("sessions:25"), intParam(value.int64)])
+    check "sessions:25" notin keysOf(players[0])
+    setThreshold(5)
+    try:
+      discard award()
+      check "sessions:25" in keysOf(players[0])
+    finally:
+      setThreshold(25)
+    discard award()
+    check "sessions:25" notin keysOf(players[0])
 
   test "the shelf reads newest first":
     let shelf = listForPlayer(database, communityId, players[0], 100, 0)

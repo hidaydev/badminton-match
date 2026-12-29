@@ -1,7 +1,9 @@
--- Badge catalog. Mirrors modules/achievement/domain/achievement.nim row for
--- row, plus the rank-streak rungs that only shape how v1's imported
--- `rank_streak:<best run>` rows render. A key that is absent here can never be
--- earned by the backfill, because it only awards catalog keys.
+-- Badge catalog. The numeric ladders here are the rungs the backfill awards
+-- from (modules/achievement/infrastructure/backfill.nim); migration 0065 holds
+-- the same rungs for databases seeded earlier. The tier ladder is in code. The
+-- rank-streak rungs only shape how v1's imported `rank_streak:<best run>` rows
+-- render. A key that is absent here can never be earned by the backfill,
+-- because it only awards catalog keys.
 --
 -- Thresholds follow the v1 medal ladder. Categories v1 had but v2 cannot
 -- reach are deliberately absent: `rating` (v2 keeps relative points, not an

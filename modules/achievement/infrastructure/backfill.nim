@@ -340,8 +340,27 @@ proc loadFacts(conn: DbConn, communityId: string,
       rankStreak: streak.best,
       rankStreakEnd: streak.endedOn))
 
-proc catalogKeys(): seq[string] =
-  for badge in catalog():
+const definitionsSql =
+  """select key, category, threshold from achievement.definitions
+     order by key"""
+
+proc catalogFromRows(rows: seq[Row]): seq[Badge] =
+  ## The ladder rungs as the database holds them, so a threshold edit reaches
+  ## the awards without a code change. Rows outside the rung families (tiers,
+  ## the rank-streak and imported medals) are not rungs and are skipped.
+  var rungs: seq[Badge] = @[]
+  for row in rows:
+    let rung = ladderBadge(row.get("key"), row.get("category"),
+      row.getInt("threshold"))
+    if rung.isSome:
+      rungs.add(rung.get)
+  catalog(rungs)
+
+proc loadCatalog*(db: Db): seq[Badge] =
+  catalogFromRows(db.query(definitionsSql))
+
+proc catalogKeys(badges: seq[Badge]): seq[string] =
+  for badge in badges:
     result.add(badge.key)
 
 proc loadEarned(conn: DbConn, communityId: string,
@@ -437,7 +456,9 @@ proc backfill*(db: Db, communityId, asOf: string,
   ## that already exists keeps its original `earned_at`, and only the players
   ## whose facts moved gain or lose rows. `asOf` and `params` are the board
   ## read's inputs, so `rank:N` is measured on the best-N window the members
-  ## see. The community lock comes first, so an ingest or a rebuild cannot change
+  ## see. The ladder rungs are read from `achievement.definitions` on the same
+  ## transaction, so the thresholds the awards use are the rows the shelf shows.
+  ## The community lock comes first, so an ingest or a rebuild cannot change
   ## the facts between the board read and the awards decided from it. The board
   ## is read on the transaction's own connection: a second checkout from this
   ## pool would wait on the connection this call already holds.
@@ -446,14 +467,15 @@ proc backfill*(db: Db, communityId, asOf: string,
     lockCommunity(conn, communityId)
     let ranks = loadRanks(db.boundTo(conn), communityId, asOf, params)
     let facts = loadFacts(conn, communityId, ranks)
-    let keys = catalogKeys()
+    let badges = catalogFromRows(conn.query(definitionsSql))
+    let keys = catalogKeys(badges)
     let earnedAt = utcNow().format("yyyy-MM-dd'T'HH:mm:ss'Z'")
     let earned = loadEarned(conn, communityId, keys)
     let imported = loadImported(conn, communityId)
     var qualified = initTable[string, seq[string]]()
     var rows: seq[EarnRow] = @[]
     for item in facts:
-      var awarded = awardedKeys(item)
+      var awarded = awardedKeys(item, badges)
       # `rank_streak` stays out of the catalog on purpose: the catalog holds
       # rungs (3/5/8/12/16) while the row stores the player's best run, which
       # may sit between rungs. The definition rows only feed the ladder the
