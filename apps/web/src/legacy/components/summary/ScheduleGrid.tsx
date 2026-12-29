@@ -443,7 +443,7 @@ export default function ScheduleGrid({
                               type="button"
                               onClick={() => onScoreChange({ kind: 'retry', key })}
                               disabled={saving}
-                              className="min-h-11 rounded-lg border border-error/60 px-2.5 text-xs font-semibold text-error transition-colors hover:bg-error/20 disabled-dim"
+                              className="min-h-11 rounded-lg border border-error/60 px-2.5 text-xs font-semibold text-error transition-colors hover:bg-elevated disabled-dim"
                             >
                               {t('session.action.retry')}
                             </button>

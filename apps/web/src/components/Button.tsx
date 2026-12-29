@@ -20,7 +20,7 @@ const BASE =
 const VARIANT = {
   primary: 'bg-accent font-semibold text-ground hover:brightness-105',
   secondary: 'border border-border bg-elevated text-fg font-medium hover:bg-border/60',
-  danger: 'border border-error/40 bg-error/10 text-error font-medium hover:bg-error/20',
+  danger: 'border border-error/40 bg-error/10 text-error font-medium hover:bg-elevated',
   ghost: 'text-fg-dim font-medium hover:text-fg hover:underline underline-offset-2',
   dashed: 'border border-dashed border-border text-fg-dim font-medium hover:border-accent hover:text-accent',
 } satisfies Record<Variant, string>

@@ -581,7 +581,7 @@ export default function SummaryModal({
                     }}
                     className={`min-h-11 text-xs font-medium px-3 py-1 rounded-lg border transition-colors focus-ring ${
                       isSelected
-                        ? 'bg-error/20 border-error text-error font-semibold'
+                        ? 'bg-error/10 border-error text-error font-semibold'
                         : 'bg-elevated border-border text-fg hover:border-error/60'
                     }`}
                   >
