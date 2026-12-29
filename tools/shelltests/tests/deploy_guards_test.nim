@@ -620,6 +620,31 @@ suite "deploy-vps.sh":
     check result.stdout.contains("cosign verify failed")
     check not fileExists(sleepLog)
 
+  test "a digest signed by another key fails on the first attempt":
+    # F-048: cosign answers "no matching signatures" for a key that did not sign
+    # the digest. That is not the unsigned race, so waiting cannot fix it.
+    let fixture = newFixture("deploy-sign-foreign-key")
+    defer: removeDir(fixture.root)
+    simFakes(fixture)
+    fixture.installFake("git", gitFake)
+    fixture.installFake("cosign",
+      "#!/bin/sh\necho 'Error: no matching signatures:' >&2\nexit 1\n")
+    let sleepLog = fixture.root / "sleep.log"
+    fixture.installFake("sleep", "#!/bin/sh\necho \"sleep $*\" >>'" & sleepLog & "'\nexit 0\n")
+    createDir(fixture.root / "monorepo")
+    touch(fixture.root / "monorepo" / "VERSION", "2.0.0\n")
+    privateFile(fixture.root / "env" / "majadu-prod.env",
+      "MAJADU_PG_DSN=postgres://bm2_app@127.0.0.1:5432/bm2\n")
+    privateFile(fixture.root / "env" / "majadu-tools.env", toolsEnvBody)
+    privateFile(fixture.root / "env" / "ghcr-token", "fake-token\n")
+    let result = fixture.runShell(fixture.installOpsScript("deploy-vps.sh"),
+      @["badminton-match", "refs/heads/main"], appDir(fixture) & @[
+        ("MAJADU_SKIP_GIT_SYNC", "1"),
+      ])
+    check result.exitCode == 1
+    check result.stdout.contains("cosign verify failed")
+    check not fileExists(sleepLog)
+
   test "a world-readable credential file fails the deploy":
     let fixture = newFixture("deploy-env-mode")
     defer: removeDir(fixture.root)

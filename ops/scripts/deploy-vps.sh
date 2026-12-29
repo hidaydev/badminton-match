@@ -526,7 +526,7 @@ while [ "$SIGN_TRY" -lt "$SIGN_ATTEMPTS" ]; do
     SIGNED=1
     break
   fi
-  if ! grep -qiE 'no signatures found|no matching signatures|signature not found' "$SIGN_OUT"; then
+  if ! grep -qiE 'no signatures found|signature not found' "$SIGN_OUT"; then
     break
   fi
   log "$TARGET_IMAGE is not signed yet; the image job is still signing it (attempt $SIGN_TRY of $SIGN_ATTEMPTS)"
