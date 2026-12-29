@@ -163,6 +163,25 @@ describe('useAppUpdate', () => {
     expect(registration.update).toHaveBeenCalledTimes(2)
   })
 
+  it('shows a dismissed update again on the next poll while the worker waits', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const registration = fakeRegistration({ waiting: fakeWorker('installed') })
+    installContainer(registration)
+
+    await act(async () => {
+      render(<Harness />)
+    })
+    expect(screen.getByText('refresh')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'dismiss' }))
+    expect(screen.getByText('idle')).toBeInTheDocument()
+
+    await act(async () => {
+      vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS)
+    })
+    expect(screen.getByText('refresh')).toBeInTheDocument()
+  })
+
   it('stops polling when the board unmounts', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     const registration = fakeRegistration()

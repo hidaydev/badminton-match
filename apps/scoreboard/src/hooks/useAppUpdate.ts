@@ -67,7 +67,12 @@ export function useAppUpdate(options: AppUpdateOptions = {}): AppUpdate {
       // and this board never navigates. Ask explicitly so a deploy reaches a
       // device that has been open since the morning.
       if (typeof reg.update === 'function') {
-        poll = setInterval(() => { void reg.update() }, updateIntervalMs)
+        poll = setInterval(() => {
+          void reg.update().then(() => {
+            // A dismissed worker stays in `waiting`; surface it again on each poll.
+            if (mounted && reg.waiting && container.controller) showWaiting(reg.waiting)
+          })
+        }, updateIntervalMs)
       }
     })
 
