@@ -1,6 +1,7 @@
 import std/[atomics, base64, json, os, osproc, strutils, times, uri]
 import clock
-import mummy
+import qummy
+from api/src/server import apiServerConfig
 
 const
   keyPath = "tools/oidc-stub/test_key.pem"
@@ -153,7 +154,7 @@ proc main() =
   if not fileExists(keyPath):
     stderr.writeLine "oidc-stub: missing " & keyPath
     quit(1)
-  let server = newServer(handle, workerThreads = 2)
+  let server = newServer(handle, config = apiServerConfig(2))
   echo "oidc-stub: listening on " & $port
   server.serve(Port(port), "127.0.0.1")
 

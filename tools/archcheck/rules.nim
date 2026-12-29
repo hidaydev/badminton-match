@@ -802,9 +802,9 @@ proc violationsFor*(path, source: string,
   let file = normalize(path)
   for (lineNumber, line) in importLines(source):
     if file.startsWith("modules/"):
-      if line.contains("apps/") or line.contains("mummy"):
+      if line.contains("apps/") or line.contains("qummy"):
         result.add(file & ":" & $lineNumber &
-          ": modules must not import the delivery layer (apps/ or mummy)")
+          ": modules must not import the delivery layer (apps/ or qummy)")
       elif not file.contains("/tests/") and
            (line.contains("api/") or line.contains("routes_gen")):
         # `config.nims` puts `apps` on the path, so `import api/src/routes_gen`
