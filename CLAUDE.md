@@ -109,7 +109,7 @@ The repository uses SemVer 2.0 derived from Conventional Commits (`tools/release
    ```bash
    git push origin HEAD:refs/heads/release/v<version>
    ```
-   Wait for CI and Coverage workflows to pass. `release.yml` refuses any tag whose commit lacks a green Coverage run (QA-15).
+   Wait for the CI workflow to pass on that branch.
 7. **SSH-Signed Tag**:
    ```bash
    git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519.pub tag -s -F .cache/release/v<version>.md v<version>

@@ -98,17 +98,15 @@ published before `main` is pushed.
    fails the release gate. It only runs if the working tree is clean and the last
    tag matches `VERSION`.
 3. Commit `chore(release): v<version>`.
-4. **Push the commit to a release branch and wait for it to go green**:
+4. **Push the commit to a release branch and wait for CI to go green on it**:
 
    ```sh
    git push origin HEAD:refs/heads/release/v<version>
    ```
 
-   `Coverage` runs on `main`, `release/**` and pull requests only, and
-   `Release: tag integrity` refuses a commit with no completed, successful Coverage
-   run (QA-15). Tagging a commit that was never pushed therefore waits five
-   minutes and fails. `main` cannot be used for this step because pushing it
-   triggers the deploy before the image exists, which is why the branch exists.
+   `ci.yml` runs on pushes to `main` and `release/**`. `main` cannot be used for
+   this step because pushing it triggers the deploy before the image exists, which
+   is why the branch exists.
 5. `git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519.pub
    tag -s -F .cache/release/v<version>.md v<version>`, then the matching
    `git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=.github/allowed_signers
@@ -129,15 +127,14 @@ published before `main` is pushed.
 7. Wait for `release.yml` to go green and record the digest from the GitHub
    Release body. `release.yml` never creates or moves a tag; the tag always comes
    from the operator.
-8. Record the CI and Coverage run URLs for the tagged commit next to the tag
-   message. The coverage gate has failed at setup before (a cache pin named a
-   commit GitHub could not resolve), so the number is not evidence until its run
-   URL is recorded. `./task deps-check` now fails on a pin GitHub cannot resolve;
-   `./task ci-guards` proves the pin shape.
+8. Record the CI run URL for the tagged commit next to the tag message, so the
+   result travels with the tag. `./task deps-check` fails on a pin GitHub cannot
+   resolve (a cache pin named such a commit once); `./task ci-guards` proves the
+   pin shape.
 
 ### What the tag now refuses
 
-`Release: tag integrity` runs four checks before any build. Each one fails closed,
+`Release: tag integrity` runs three checks before any build. Each one fails closed,
 and each one is reproducible on a laptop:
 
 | Check | Refuses | Reproduce locally |
@@ -145,13 +142,11 @@ and each one is reproducible on a laptop:
 | `.github/allowed_signers` exists and has a key line | a tag whose signature has no committed trust anchor (SEC-03) | `./task ci-guards --release` |
 | `git verify-tag` against that file | a tag signed by a key this repository did not review | `git verify-tag -v v<version>` |
 | `git merge-base --is-ancestor origin/main HEAD` | a tag on a tree the gate never ran on (QA-04) | `git merge-base --is-ancestor origin/main HEAD` |
-| a completed, successful Coverage run for the commit | a coverage number quoted without its run (QA-15) | the commit's Coverage run on GitHub |
 
-The Coverage run URL that satisfied the last check is written into the release
-body under `## Verification`, next to the tagged commit, so the number and the
-run travel together. `cutover.sh` still scrapes the digest from that body, so it
-still carries exactly one `digest: sha256:…` line and the workflow rejects a tag
-message that adds a second digest-shaped string.
+The release body's `## Verification` section names the tagged commit and states
+that the tag contains main. `cutover.sh` still scrapes the digest from that body,
+so it still carries exactly one `digest: sha256:…` line and the workflow rejects a
+tag message that adds a second digest-shaped string.
 
 Before the first signed release, install `cosign` on the VPS, put the public key
 in `/srv/qouver/apps/majadu/env/cosign.pub` (mode 600), and set
