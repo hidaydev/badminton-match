@@ -11,9 +11,7 @@ requires "nim >= 2.4.2 & < 2.5.0"
 
 # Installed by hand into ~/.nimble/pkgs2; pinned again in deps.lock.
 requires "qummy == 0.15.0"
-requires "mummy == 0.4.8"
 requires "nimcrypto == 0.7.3"
-requires "zippy == 0.10.20"
 requires "webby == 0.2.1"
 requires "crunchy == 0.1.11"
 requires "nimsimd == 1.3.2"
