@@ -82,9 +82,11 @@ const DevPreviews = import.meta.env.DEV
   : null
 
 // The restored v1 screens use TanStack Query and so do the v2 player reads, so
-// one provider at the root serves both. Every policy a query can inherit is
-// declared here and nowhere else: a hook that set its own retry or stale window
-// would make that screen disagree with the rest of the app.
+// one provider at the root serves both. The defaults below are inherited by
+// every query that does not set its own. Twelve options in legacy/queries
+// (ratings, players, tournament, sessions) override staleTime or
+// refetchOnWindowFocus, and so do legacy/context/GlobalAmbiguousNames.tsx and
+// legacy/pages/SharedSessionPage.tsx. Only this file sets retry.
 //
 // Exported so a test can start from an empty cache: one client serves the whole
 // app, and an answer left behind by one case would be handed to the next.
