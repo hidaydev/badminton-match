@@ -14,7 +14,7 @@ lists every target.
 ./task test             # + integration tests (needs MAJADU_PG_DSN)
 ./task ci               # check, build, test, contract-check, docs-check
 ./task coverage         # line coverage per module, ratcheted
-./task parity verify    # frozen v1 corpus + v2 corpus
+./task parity verify    # frozen v1 corpus only; the v2 corpus is ./task parity v2 verify
 ./task e2e              # Playwright a11y/visual/compat
 pnpm check:web          # apps/web and apps/scoreboard: TypeScript, ESLint, Tailwind, touch targets, doc paths, Vitest
 ```
