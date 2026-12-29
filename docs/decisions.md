@@ -12,6 +12,10 @@ Each entry states the reason and what would reopen that decision.
 Format: `## ADR-<number> · <title>`, with Date, Status, Decision, Reason,
 Reopener.
 
+TECH-SPEC, which code comments cite by section (for example `TECH-SPEC §4A`),
+lives outside this repository. Its sections cannot be checked here, so a cite in
+a comment points to that document and is not evidence held in the repository.
+
 ---
 
 ## ADR-001 · `rank_streak` medals start being recorded in v2, not replayed
