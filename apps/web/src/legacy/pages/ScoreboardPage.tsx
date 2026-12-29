@@ -132,23 +132,22 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
     }
   }, [])
 
-  // triggerPop is stable (useCallback with [] deps), safe to use without dep
-  const addRed = useCallback(() => { if (isSaving) return; setRed(r => Math.min(SCORE_CEILING, r + 1)); setServingSide('red'); triggerPop('red') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
-  const addBlue = useCallback(() => { if (isSaving) return; setBlue(b => Math.min(SCORE_CEILING, b + 1)); setServingSide('blue'); triggerPop('blue') }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  const addRed = useCallback(() => { if (isSaving) return; setRed(r => Math.min(SCORE_CEILING, r + 1)); setServingSide('red'); triggerPop('red') }, [isSaving, triggerPop])
+  const addBlue = useCallback(() => { if (isSaving) return; setBlue(b => Math.min(SCORE_CEILING, b + 1)); setServingSide('blue'); triggerPop('blue') }, [isSaving, triggerPop])
 
   const minusRed = useCallback((e: React.MouseEvent) => {
     e.stopPropagation()
     if (isSaving) return
     setRed(r => Math.max(0, r - 1))
     triggerPop('red')
-  }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSaving, triggerPop])
 
   const minusBlue = useCallback((e: React.MouseEvent) => {
     e.stopPropagation()
     if (isSaving) return
     setBlue(b => Math.max(0, b - 1))
     triggerPop('blue')
-  }, [isSaving]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSaving, triggerPop])
 
   const reset = useCallback(() => {
     if (isSaving) return
