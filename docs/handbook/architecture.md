@@ -157,6 +157,20 @@ modules/
   outside the process edge (`tools/archcheck/rules.nim:1-10`); `./task check` runs it.
 - Dependencies between modules flow through the domain/store, not through HTTP handlers.
 
+Store errors take several shapes, and a caller must handle each one its store can
+return. Expected outcomes come back as values: a `bool` (`setAliases` in
+`player/store.nim`), a string enum (`ssOk`, `ssStale`, `ssHasSets` in
+`session/schedule.nim`; `MemberWrite` in `community/infrastructure/membership.nim`),
+or an outcome object (`SwapOutcome` in `session/swap.nim`). A database failure is a
+`DbError`; a store re-raises the `DbError`s it does not classify (as `setAliases`
+and the swap do), and `account/infrastructure/lifecycle_store.nim` raises one itself
+when a delete count is wrong. Stores also raise `ValueError` for input they reject
+(`tournament/store.nim`, `share/store.nim`) and `ShareKeyProblem` or `ShareKeyError`
+for share-code key faults (`share/store.nim`, `share/crypto.nim`). The route in
+`apps/api/src/app.nim` answers a `ValueError` from body parsing with 400
+`INVALID_BODY`. A new store returns an outcome for an expected case and adds no new
+exception type without naming it in this section.
+
 ## 7. Database
 
 Database `bm2`, split per schema: `platform`, `community`, `player`, `session`,
