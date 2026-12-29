@@ -10,7 +10,9 @@ release. The D-3 rehearsal ran on qouver1 on 2026-11-26 in a sandbox venue
 (`majadu-rehearsal`, port 18081, `bm_staging` → `bm2_rehearsal`) and
 `tools/rehearsal/timings.json` records `"status": "passed"`: 22 s total, 1 s
 restore, 15 s window, 7 s rollback, with the `--from restore-staging` resume
-proof. Production was not touched by that run.
+proof. Production was not touched by that run. The rehearsal gate expired on
+2026-12-10, 14 days after that run (§7): the run is no longer a current proof, and
+a new rehearsal on the host is needed before the next cutover.
 
 Before the window, run `cutover.sh --check --version v<version>`. It validates
 the tools and resolves the signed release digest without taking the lock or
@@ -240,3 +242,9 @@ therefore rehearsed with the same binary shape, not with the original tag, and
 no `podman save` archive of `:v1-final` exists (ADR-024). The forward path is
 proven by the cutover that shipped v2.0.0; §3 is the procedure if it has to be
 walked again.
+
+The rehearsal gate in `tools/rehearsal/rehearse.sh` fails when the last passing run
+is more than 14 days old. That run's date plus 14 days is 2026-12-10, so the gate
+has expired and this section is a record, not a current proof. A new rehearsal on
+the host is needed before the next cutover; this document does not carry a date for
+it.

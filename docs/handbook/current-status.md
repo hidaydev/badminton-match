@@ -210,7 +210,10 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
   with `pg_restore --list` before it is moved, file mode 600.
 - **Rehearsal**: `tools/rehearsal/` + `./task rehearsal check`; `timings.json` records
   `"status": "passed"` from the qouver1 sandbox run on 2026-11-26 (22 s total,
-  1 s restore, 15 s window, 7 s rollback, resume proof true).
+  1 s restore, 15 s window, 7 s rollback, resume proof true). The rehearsal gate
+  expires 14 days after the recorded run, so it expired on 2026-12-10 and
+  `./task rehearsal check` now fails. A new rehearsal on the host is needed before
+  the next cutover.
 - **VPS evidence**: captured on qouver1 on 2026-11-26 — `caddy validate` valid on the
   production Caddyfile, the Quadlet generator reads 13 units, digest
   `sha256:973126e8d7fa` pulls and matches `last-release.json`. See
