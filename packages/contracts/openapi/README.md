@@ -59,6 +59,6 @@ the record disagree.
 
 - `./task contract-gen --check` — the generated files match the generator.
 - `./task contract-check` — added by T-016; runs the fingerprint check, then the
-  generator check. It is part of `./task ci` and of the `contract` job in
-  `.github/workflows/ci.yml`.
+  generator check. It is part of `./task ci`, and of the `preflight` job in
+  `.github/workflows/ci.yml`, which runs `./task gate`.
 - `./task check` stays database-free and does not run either of them.

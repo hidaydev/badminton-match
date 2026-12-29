@@ -7,7 +7,7 @@ pointed at a sandbox app dir, unit, Caddy site, and databases.
 
 ## What it proves
 
-- The 12-step cutover sequence runs on `bm_staging` → `bm2_rehearsal`.
+- The 14-step cutover sequence (`STEPS` in `ops/scripts/cutover.sh`) runs on `bm_staging` → `bm2_rehearsal`.
 - Quadlet is really used: systemd runs the `majadu-rehearsal` unit.
 - Caddy is really used: the sandbox site on `:18081` imports
   `active.caddy`, and `/version` is answered through Caddy, not only through the

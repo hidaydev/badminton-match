@@ -126,7 +126,8 @@ Notes:
 - `InstagramPostPage`: choose a session or tournament, then render a post or story
   with the legacy templates (`legacy/utils/canvasPost.ts` and
   `legacy/config/instagramTemplates.ts`).
-- Sizes and configuration still come from community config, not constants.
+- Post and story sizes are constants in `apps/web/src/legacy/config/canvas.ts`, not
+  community config.
 ## 3. API operations
 
 Source: `packages/contracts/openapi/core.yaml` + `community.yaml` → `api.yaml`;

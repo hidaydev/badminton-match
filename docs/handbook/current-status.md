@@ -99,7 +99,8 @@ communities) is still used; v2 pages that were never mounted in the router
   needed. Running two replicas without an outbox producer would leave some
   viewers without `session.changed`.
 - **The web client uses WebSocket**: `useSessionRealtime` requests a single-use ticket,
-  opens `/ws/c/{slug}/sessions/{id}`, and invalidates `['session', id]` on every
+  opens `/ws/c/{slug}/sessions/{id}`, and invalidates `communityQueryKey('session', id)`
+  (the community slug is the first key part) on every
   `session.changed`; the `full`/`revoked` frames stop reconnection. While the socket
   is not connected (or after a drop) the page keeps polling every 5 seconds, so
   realtime is an accelerator, not a requirement. In dev, Vite proxies `/ws`; in
@@ -123,7 +124,7 @@ communities) is still used; v2 pages that were never mounted in the router
 | Coverage | `./task coverage` | per file, module and total ratchet against `coverage-baseline-<platform>.json` (89.14% of 21,295 executable lines, Linux baseline measured 2026-11-11, integration; one fresh database per suite, gcov captured per suite, ~10 minutes). The Nim number is **line coverage only**: gcov branch counts are printed next to it but are not part of the ratchet, so it must not be read as branch coverage. The gate also prints how many files sit below the 50% per-file floor and fails when that count grows (documents with an owner and an expiry live in `docs/handbook/coverage-debt.json`). The gate's 0.1 pp tolerance is published with the number: 89.14% means a lower bound of 89.04%, and a run between them is inside the noise band, not a regression. Every file also records its branch counters; they are reported, not ratcheted |
 | Security | part of `./task test` | IDOR, escalation, CSRF, OIDC replay, rate limit, claims |
 | Web | `pnpm check:web` | the `check` scripts of `apps/web` (types, ESLint, Tailwind guard, touch targets, doc paths, Vitest) and `apps/scoreboard` |
-| E2E | `./task e2e` | Playwright: a11y, visual, navigation, writes, OCC, offline, compatibility, role boundary; 170 runs across two devices and no skip, 65 of them drive a flow or the API socket (56 phone flows plus 9 API runs); snapshots per platform in `e2e/__screenshots__/{platform}/` |
+| E2E | `./task e2e` | Playwright: a11y, visual, navigation, writes, OCC, offline, compatibility, role boundary; `pnpm exec playwright test --list` (counted 2026-12-30) lists 235 tests: 92 on iPhone 17, 92 on POCO F5, 42 on desktop and 9 in the `api` project (the earlier 170-run figure is not reproduced by that count); snapshots per platform in `e2e/__screenshots__/{platform}/` |
 
 There are two per-file coverage floors, and each number names its gate. `./task coverage`
 (`task.d/coverage.sh`, `PER_FILE_FLOOR=50`) counts the files under 50% per file and fails

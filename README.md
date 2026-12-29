@@ -114,8 +114,9 @@ The API reads `MAJADU_*` variables: `MAJADU_ENV`, `MAJADU_PORT`, `MAJADU_PG_DSN`
 `MAJADU_METRICS_PORT`, the DB timeouts, `MAJADU_TRUSTED_PROXIES`, `PUBLIC_BASE_URL`,
 `CORS_ALLOWED_ORIGINS`, the `SHARE_CODE_KEYS` map plus `SHARE_CODE_ACTIVE_KEY_ID`, and the
 `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` trio. The complete list with defaults is
-in [`ops/env/prod.env.example`](ops/env/prod.env.example) and the RC variant beside it; the web client
-takes one variable, `VITE_API_BASE` ([`apps/web/.env.local.example`](apps/web/.env.local.example)).
+in [`ops/env/prod.env.example`](ops/env/prod.env.example); the web client takes
+`VITE_API_BASE` ([`apps/web/.env.local.example`](apps/web/.env.local.example)) and,
+optionally, `VITE_WS_BASE` to override the socket host.
 
 Every value in those files marked `CHANGE_ME` is a secret and belongs only in the deployment
 environment. Nothing in this repository carries a real credential.

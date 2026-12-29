@@ -17,7 +17,7 @@ community a pathname belongs to.
 | `pnpm check:lint` | ESLint |
 | `pnpm check:tailwind` | rejects arbitrary Tailwind values |
 | `pnpm test` | Vitest (jsdom) |
-| `pnpm check` | all four, in order |
+| `pnpm check` | six steps, in order: `check:types`, `check:lint`, `check:tailwind`, `check:touch`, `check:docpaths`, `test` |
 
 ## Login flow
 

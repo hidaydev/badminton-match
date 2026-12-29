@@ -53,14 +53,13 @@ check over 404s (QAE-03).
   `db/seeds/platform_config.sql` rather than repeated, so the test probes the
   value the deployment has. It runs in the `api` project and never opens a page.
 
-The suite is 203 runs over three viewports: 9 drive the API over its own socket,
-41 are the pixel baseline (13 routes on each of the two phones and the 1440
-desktop, plus the account-menu screenshot on each phone), 80 are axe sweeps, 72
-signed in and 8 on the public screens, and the remaining 73 drive a flow, the
-keyboard pattern or the route-list guard. A snapshot cannot fail for a permission
-regression, which is why the functional share is stated rather than implied;
-`--list` prints the same split per file if it has drifted. The counts were
-measured on 2026-11-25 with `pnpm exec playwright test --list` from `apps/web`.
+The suite lists 235 tests, counted on 2026-12-30 with `pnpm exec playwright test --list`
+from `apps/web`: 92 on iPhone 17, 92 on POCO F5, 42 on desktop, and 9 in the `api`
+project, which drives the API over its own socket. The split by kind (pixel baseline,
+axe sweeps, signed-in and public screens, flows) was counted on 2026-11-25 for 203
+runs and no longer matches; `--list` prints the current split per file. A snapshot
+cannot fail for a permission regression, which is why the functional share is stated
+rather than implied.
 
 Every spec waits for the screen's own data (`VisualRoute.ready`) instead of
 `networkidle`, which never settles on a screen holding a WebSocket open. No spec
@@ -87,9 +86,9 @@ a layout fix changes snapshots on purpose.
 
 `desktop` (Chromium, 1440×900) covers the `sm:`/`md:`/`lg:` branches an admin
 uses at a laptop. It runs `a11y.spec.ts` and `visual.spec.ts`, so the desktop
-layout has both an axe walk and a pixel baseline; `pnpm check:e2e` is the entry
-point, and its snapshots live in the same per-platform directory as the phone
-ones.
+layout has both an axe walk and a pixel baseline. `./task e2e` is the entry point;
+`pnpm check:e2e` runs only `visual.spec.ts`. The desktop snapshots live in the same
+per-platform directory as the phone ones.
 
 `api` runs only `api.spec.ts`, and the phone projects ignore that file. It is a
 project instead of a spec inside an existing one because the checks talk to a
