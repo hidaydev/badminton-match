@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 export interface AsyncAction<Args extends unknown[]> {
   busy: boolean
   error: string | null
-  /** Runs the action. Resolves true on success, false when it threw. */
+  /** Runs the action. Resolves true on success, false when it threw or a run is already pending. */
   run: (...args: Args) => Promise<boolean>
   reset: () => void
 }
@@ -33,9 +33,13 @@ export function useAsyncAction<Args extends unknown[] = []>(
   const { describeError = defaultDescribe, onSuccess, onError } = options
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // State lags one render behind a second tap, so the guard lives in a ref.
+  const pending = useRef(false)
 
   const run = useCallback(
     async (...args: Args): Promise<boolean> => {
+      if (pending.current) return false
+      pending.current = true
       setBusy(true)
       setError(null)
       try {
@@ -48,6 +52,7 @@ export function useAsyncAction<Args extends unknown[] = []>(
         onError?.(message)
         return false
       } finally {
+        pending.current = false
         setBusy(false)
       }
     },

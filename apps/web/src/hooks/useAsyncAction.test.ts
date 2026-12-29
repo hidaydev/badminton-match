@@ -34,6 +34,29 @@ describe('useAsyncAction', () => {
     expect(result.current.error).toBe('The server said no')
   })
 
+  it('ignores a second run that starts before the first one settles', async () => {
+    let release!: () => void
+    const action = vi.fn(() => new Promise<void>((resolve) => { release = resolve }))
+    const { result } = renderHook(() => useAsyncAction(action))
+
+    let first!: Promise<boolean>
+    let second: boolean | undefined
+    act(() => {
+      first = result.current.run()
+      // A second tap in the same tick, before React has re-rendered the busy state.
+      void result.current.run().then((outcome) => { second = outcome })
+    })
+    expect(action).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      release()
+      await first
+    })
+    expect(second).toBe(false)
+    expect(action).toHaveBeenCalledTimes(1)
+    expect(result.current.busy).toBe(false)
+  })
+
   it('uses the caller mapping for the error sentence', async () => {
     const action = vi.fn(async () => {
       throw new Error('raw')
