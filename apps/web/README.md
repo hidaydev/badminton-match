@@ -80,21 +80,13 @@ client uses the same-origin `/api` path. Copy `.env.local.example` to
   and immutable caching under `/assets/*`.
 - `ignoreCommand` in `vercel.json` watches `apps/web`, `packages` **and the root
   `VERSION`**, because `build-info.mjs` bakes the version into the bundle at
-  build time. Without it a release that only bumps `VERSION` is skipped as
-  "no web change" and the login footer keeps reporting the previous version
-  (v2.0.1 shipped that way). The comparison starts at `VERCEL_GIT_PREVIOUS_SHA`
-  (the last successful deployment on this branch), not `HEAD^`: a release commit
-  is often followed on `main` by a CI-only commit, and `HEAD^..HEAD` then sees
-  neither `VERSION` nor `apps/web` and skips the release — v2.0.6 shipped that
-  way. An empty `VERCEL_GIT_PREVIOUS_SHA` (first build on a branch) exits
-  non-zero and builds. It overrides the project's Ignored Build Step in the
-  dashboard.
-- The command verifies the base commit exists before it diffs. Vercel clones
-  shallow, and it treats an ignore-command exit code other than `0` (skip) or
-  `1` (build) as a deployment error: `git diff` against a commit the clone does
-  not hold exits `128`, which failed every production deploy of `badmin` after
-  the gap to the previous successful deployment grew past the clone depth
-  (2026-11-21). A missing or empty base now falls through to `1` and builds.
+  build time, so a release that only bumps `VERSION` must build. It diffs from
+  `VERCEL_GIT_PREVIOUS_SHA` (the last successful deployment on this branch), not
+  `HEAD^`, because a CI-only commit after a release commit would hide the release.
+- The command first checks that the base commit exists. Vercel clones shallow,
+  and `git diff` against a commit the clone does not hold exits `128`, which Vercel
+  reports as a deployment error. A missing or empty base falls through to `1` and
+  builds. It overrides the project's Ignored Build Step in the dashboard.
 
 ### Not verifiable from this repo
 
