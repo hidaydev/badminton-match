@@ -56,6 +56,17 @@ proc paddedSessionBody(size: int, title: string): string =
     raise newException(ValueError, "size is too small for a session body")
   head & repeat('x', size - head.len - tail.len) & tail
 
+proc readUntilClose(socket: Socket): string =
+  ## Everything the server writes until it closes, or until five idle seconds.
+  while true:
+    var readable = @[socket.getFd]
+    if selectRead(readable, 5000) <= 0:
+      break
+    let chunk = socket.recv(8192)
+    if chunk.len == 0:
+      break
+    result.add(chunk)
+
 proc rawResponse(port: Port, path, body, cookie: string): string =
   ## A request with no `Connection` header: HTTP/1.1 defaults to keep-alive, so
   ## a server that refuses the body but keeps the socket open leaves the client
@@ -72,14 +83,25 @@ proc rawResponse(port: Port, path, body, cookie: string): string =
     head.add("Cookie: majadu_session=" & cookie & "\r\n")
   head.add("\r\n")
   socket.send(head & body)
-  while true:
-    var readable = @[socket.getFd]
-    if selectRead(readable, 5000) <= 0:
-      break
-    let chunk = socket.recv(8192)
-    if chunk.len == 0:
-      break
-    result.add(chunk)
+  result = readUntilClose(socket)
+
+proc rawHeadOnly(port: Port, path: string, claimedLength: int,
+                 cookie: string): string =
+  ## The request head alone, claiming a body qummy will refuse. qummy checks
+  ## Content-Length against its body cap before it reads any body, so no body
+  ## is sent: the client never races a reset from a server that closes while
+  ## bytes are still unread. Like rawResponse, it sends no `Connection` header.
+  let socket = newSocket()
+  defer: socket.close()
+  socket.connect("127.0.0.1", Port(port.int))
+  var head = "POST " & path & " HTTP/1.1\r\nHost: 127.0.0.1\r\n" &
+    "Content-Type: application/json\r\n" &
+    "Content-Length: " & $claimedLength & "\r\n"
+  if cookie.len > 0:
+    head.add("Cookie: majadu_session=" & cookie & "\r\n")
+  head.add("\r\n")
+  socket.send(head)
+  result = readUntilClose(socket)
 
 var
   database: Db
@@ -149,6 +171,11 @@ suite "body size guard over HTTP":
       hostCookie, body)
     check response.status == 413
     check header(response, "Content-Type").startsWith("application/problem+json")
+    # The envelope is the app's own answer, so it carries the same set as every
+    # other response. The test server is not a secure-cookie deployment, so the
+    # set has no HSTS.
+    for (name, value) in securityHeaders(secure = false):
+      check header(response, name) == value
     let parsed = parseJson(response.body)
     check parsed["code"].getStr() == "BODY_TOO_LARGE"
     check parsed["detail"].getStr().len > 0
@@ -173,6 +200,24 @@ suite "body size guard over HTTP":
     let parsed = parseJson(raw[separator + 4 .. ^1])
     check parsed["code"].getStr() == "BODY_TOO_LARGE"
     check parsed["status"].getInt() == 413
+
+  test "a body past the transport ceiling is qummy's 413 and keeps the security headers":
+    # qummy refuses a Content-Length past its own cap before any handler runs,
+    # so there is no problem document. The answer still carries the security
+    # headers (rejectHeaders, set in newApiServer), and qummy closes the socket
+    # after it. The server keeps serving afterwards.
+    let raw = rawHeadOnly(port, "/c/" & slug & "/sessions",
+      socketBodyCeiling() + 1, hostCookie)
+    let separator = raw.find("\r\n\r\n")
+    check separator > 0
+    let head = raw[0 ..< separator].toLowerAscii()
+    check raw.startsWith("HTTP/1.1 413")
+    check head.contains("connection: close")
+    check head.contains("content-length: 0")
+    check raw.len == separator + 4
+    for (name, value) in securityHeaders(secure = false):
+      check raw[0 ..< separator].contains(name & ": " & value)
+    expectStatus(call(baseUrl, HttpGet, "/healthz"), 200)
 
   test "a body one byte over the limit is a 413 and writes no session":
     let body = paddedSessionBody(limit + 1, "TooBig")
