@@ -10,6 +10,7 @@ function setVisibility(value: DocumentVisibilityState) {
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'visibilityState')
+  vi.useRealTimers()
 })
 
 describe('installUpdateOnVisible', () => {
@@ -24,6 +25,23 @@ describe('installUpdateOnVisible', () => {
 
     expect(update).toHaveBeenCalledTimes(1)
     stop()
+  })
+
+  it('checks on its own timer while the tab stays visible, and stops with cleanup', () => {
+    vi.useFakeTimers()
+    const update = vi.fn(async () => {})
+    setVisibility('visible')
+    now = 0
+
+    const stop = installUpdateOnVisible({ update }, { now: clock })
+    now = UPDATE_CHECK_INTERVAL_MS
+    vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS)
+    expect(update).toHaveBeenCalledTimes(1)
+
+    stop()
+    now += UPDATE_CHECK_INTERVAL_MS
+    vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS)
+    expect(update).toHaveBeenCalledTimes(1)
   })
 
   it('does not check while hidden', () => {
