@@ -376,11 +376,13 @@ export default function GeneratePage() {
           slotMinutes={session.slotMinutes}
           courtTimes={session.courtTimes}
           saving={isSaving}
-          onSwapPlayers={handleSwapPlayers}
-          onSwapTeams={handleSwapTeams}
-          onSwapSlots={handleSwapSlots}
-          onReplacePlayer={handleReplacePlayer}
-          onSetAbsent={cloudSessionId ? handleSetAbsent : undefined}
+          editor={{
+            onSwapPlayers: handleSwapPlayers,
+            onSwapTeams: handleSwapTeams,
+            onSwapSlots: handleSwapSlots,
+            onReplacePlayer: handleReplacePlayer,
+            onSetAbsent: cloudSessionId ? handleSetAbsent : undefined,
+          }}
           absentPlayers={absentPlayers}
           shareSessionId={cloudSessionId && !isSharedView ? cloudSessionId : undefined}
         />

@@ -62,6 +62,17 @@ describe('SummaryModal a11y wiring', () => {
     expect(screen.getByRole('tabpanel')).toBeInTheDocument()
   })
 
+  // The edit wiring arrives as one editor object. A view that passes none gets
+  // no Actions menu, so a read-only viewer is never offered an edit.
+  it('offers the Actions menu only when an editor is passed', () => {
+    const { unmount } = renderModal()
+    expect(screen.queryByRole('button', { name: t('summary.actions') })).toBeNull()
+    unmount()
+
+    renderModal({ editor: { onSwapPlayers: vi.fn() } })
+    expect(screen.getByRole('button', { name: t('summary.actions') })).toBeInTheDocument()
+  })
+
   it('moves focus into the dialog and keeps Escape closing it', () => {
     const onClose = vi.fn()
     renderModal({ onClose })
