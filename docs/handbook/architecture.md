@@ -10,15 +10,15 @@ ported semantics is marked in module docstrings and explained in §12.
 Browser (React 19 SPA)
    │  same-origin /api  (dev: Vite proxy · prod: Vercel rewrite)
    ▼
-apps/api (Nim 2.4, Mummy HTTP + WebSocket)
+apps/api (Nim 2.4, qummy HTTP + WebSocket)
    │  direct SQL (db_connector, pool)
    ▼
 PostgreSQL 19.0 in production, 18.6 in CI and dev; database bm2, schema per domain
 ```
 
 - Frontend: React 19, Vite 8, Tailwind 4, React Router 7 (`apps/web/package.json`).
-- Backend: Nim `>= 2.4.0 & < 2.5.0`, Mummy 0.4.8, `db_connector` (commit pin), nimcrypto
-  (`majadu.nimble`, `deps.lock`).
+- Backend: Nim `>= 2.4.2 & < 2.5.0`, qummy 0.15.0 (with the qippy commit pin), `db_connector`
+  (commit pin), nimcrypto (`majadu.nimble`, `deps.lock`).
 - Database: PostgreSQL 19.0 in production (upgraded 2026-11-25 by dump/restore,
   18.6 kept as the rollback for a week); CI and local dev pin `postgres:18.6`.
   Tooling uses the database names `bm2_dev` / `bm2_e2e`
@@ -58,7 +58,7 @@ Entrypoint: `apps/api/src/main.nim`.
    (`SHARE_CODE_KEYS`, `SHARE_CODE_ACTIVE_KEY_ID`), then the config registry from the database
    (`apps/api/src/main.nim`). Missing values make the process refuse to start, rather than
    serve a 500.
-3. `newApp()` + `install()` keep a single process-wide `App`; Mummy handlers use the only
+3. `newApp()` + `install()` keep a single process-wide `App`; qummy handlers use the only
    `gcsafe` cast at the boundary (`apps/api/src/app.nim`).
 4. The server runs with `max(cores, 1) * 4` worker threads (8 on the 2 vCPU host) and
    a database pool of `workers + 2`; SIGTERM/SIGINT trigger drain then close
@@ -75,8 +75,9 @@ with a typed registry in `modules/platform/config/registry.nim`; the snapshot is
 
 1. **Body limit**: `security.max_body_bytes` (`apps/api/src/app.nim`). The socket accepts up
    to the registry ceiling for that key (16 MiB), so the guard, never the transport, answers
-   an oversized request with the `413 BODY_TOO_LARGE` envelope; a body past the ceiling is
-   dropped before any handler can answer (`apps/api/src/security_headers.nim:bodyLimits`).
+   an oversized request with the `413 BODY_TOO_LARGE` envelope; a body past the ceiling gets
+   qummy's bare 413 (no problem document) before any handler runs
+   (`apps/api/src/security_headers.nim:bodyLimits`).
 2. **CSRF**: state-changing methods require an allowed origin (or `Sec-Fetch-Site`
    `same-origin`/`none`); a request with a cookie and no Origin is rejected
    (`apps/api/src/security_headers.nim:22-45`).
