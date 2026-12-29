@@ -227,6 +227,29 @@ describe('community settings', () => {
     expect(input).toHaveValue(3)
   })
 
+  it('drops the cached community config after a save so other screens re-read it', async () => {
+    let configReads = 0
+    base({
+      'GET /api/c/acme/config': () => {
+        configReads += 1
+        return { body: { effective } }
+      },
+      'PATCH /api/c/acme/settings': () => ({
+        body: { values: { 'community.invite_ttl_days': 3 } },
+      }),
+    })
+
+    renderAt('/c/acme/settings')
+
+    const input = await screen.findByLabelText(t('community.setting.inviteTtl'))
+    const readsBeforeSave = configReads
+    fireEvent.change(input, { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: t('community.settings.save') }))
+
+    // One read is the save's own answer; the invalidated query adds a second.
+    await waitFor(() => expect(configReads).toBeGreaterThanOrEqual(readsBeforeSave + 2))
+  })
+
   it('locks a switch the platform pinned off and never sends it', async () => {
     const fetchMock = base({
       'PATCH /api/c/acme/settings': () => ({
