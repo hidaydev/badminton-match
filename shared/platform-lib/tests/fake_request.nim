@@ -1,5 +1,5 @@
 import std/net
-import mummy
+import qummy
 import webby/httpheaders
 
 proc fakeRequest*(peer: string,

@@ -1,5 +1,5 @@
 import std/[os, strutils]
-import mummy
+import qummy
 
 proc trustedProxies*(): seq[string] =
   ## Only these peers may assert a client address. Defaults to loopback, which is
@@ -15,7 +15,7 @@ proc peerProxied*(request: Request, trusted: seq[string]): bool =
   ## ("any 127/8 peer") would let a second local process, a sidecar, or a
   ## container on the same host assert an address of its choosing, and the
   ## address is the key for every anonymous bucket. `::1` is honoured only when
-  ## it is in the list, because mummy reports the IPv6 form of loopback
+  ## it is in the list, because qummy reports the IPv6 form of loopback
   ## separately from the IPv4 one.
   request.remoteAddress in trusted
 

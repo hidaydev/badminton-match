@@ -14,7 +14,7 @@
 
 import std/[base64, exitprocs, httpclient, json, net, options, os, osproc,
             strutils, times, unittest, uri]
-import mummy
+import qummy
 import db/db
 import sha256
 import waiters
@@ -26,6 +26,7 @@ import tournament/domain/classic
 import tournament/domain/classic_draw
 import ../http_support
 import ../../src/app
+import ../../src/server
 import errors
 
 let
@@ -138,16 +139,17 @@ type
 proc apiServe(args: ApiArgs) {.thread.} =
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
+  except QummyError:
     discard
 
 proc startApiWithHeadroom(app: App, transportCap: int) =
-  ## mummy refuses a body past its own `maxBodyLen` before any handler runs, so
-  ## the transport cap is lifted past the configured limit and the 413 case is
-  ## answered by `rejectLargeBody`, which is the branch under test.
+  ## qummy answers a body past its own `maxBodyLen` with a bare 413 before any
+  ## handler runs, so the transport cap is lifted past the configured limit and
+  ## the 413 case is answered by `rejectLargeBody`, which is the branch under test.
   install(app)
-  let server = newServer(handler(), workerThreads = 4,
-    maxBodyLen = transportCap)
+  var settings = apiServerConfig(4)
+  settings.maxBodyLen = transportCap
+  let server = newServer(handler(), config = settings)
   var thread: Thread[ApiArgs]
   createThread(thread, apiServe, ApiArgs(server: server, port: Port(port)))
   # SQ-26: a bounded poll, not a fixed number of sleeps.
@@ -156,11 +158,11 @@ proc startApiWithHeadroom(app: App, transportCap: int) =
 proc oidcServe(args: OidcArgs) {.thread.} =
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
+  except QummyError:
     discard
 
 proc startOidc() =
-  let server = newServer(oidcHandle, workerThreads = 2)
+  let server = newServer(oidcHandle, config = apiServerConfig(2))
   var thread: Thread[OidcArgs]
   createThread(thread, oidcServe, OidcArgs(server: server, port: Port(oidcPort)))
   # SQ-26: bounded poll on the stub's JWKS endpoint instead of a sleep count.

@@ -1,5 +1,5 @@
 import std/[atomics, cpuinfo, json, net, os, posix, strutils]
-import mummy
+import qummy
 import app
 import build_info
 import clock
@@ -86,7 +86,7 @@ proc serveMetrics(args: MetricsArgs) {.thread.} =
   ## it and no proxy needs a rule pointing here.
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError as error:
+  except QummyError as error:
     # A failed bind must be visible: the process keeps serving the public API
     # without metrics, and only this line says why.
     {.cast(gcsafe).}:
@@ -114,7 +114,7 @@ type
     guardBytes*: int
     socketBytes*: int
 
-proc bootHandler*(config: ServerConfig, threads: int): BootedApi =
+proc bootHandler*(config: ProcessConfig, threads: int): BootedApi =
   ## Wires the real application. Every dependency is required here so a
   ## misconfigured process refuses to start instead of serving 500s.
   ##
@@ -178,11 +178,12 @@ proc refuseStartup(message: string) {.noreturn.} =
 proc newApiServer*(booted: BootedApi, threads: int): Server =
   ## The one place the body cap reaches the socket, so a boot test can exercise
   ## the same wiring `main` uses instead of repeating it.
-  newServer(booted.handler, websocketHandler(), workerThreads = threads,
-    maxBodyLen = booted.socketBytes, logHandler = structuredLogHandler)
+  var settings = apiServerConfig(threads)
+  settings.maxBodyLen = booted.socketBytes
+  newServer(booted.handler, websocketHandler(), structuredLogHandler, settings)
 
 proc main() =
-  var config: ServerConfig
+  var config: ProcessConfig
   try:
     config = loadConfig()
   except ValueError as error:
@@ -208,7 +209,7 @@ proc main() =
   if config.metricsPort > 0:
     createThread(metricsWorker, serveMetrics,
       MetricsArgs(
-        server: newServer(metricsHandler(), workerThreads = 1),
+        server: newServer(metricsHandler(), config = apiServerConfig(1)),
         port: Port(config.metricsPort),
       ))
 
@@ -233,7 +234,7 @@ proc main() =
   ])
   try:
     apiServer.serve(config.port, "0.0.0.0")
-  except MummyError as error:
+  except QummyError as error:
     logError("serve failed", [("detail", error.msg)])
     quit(1)
 

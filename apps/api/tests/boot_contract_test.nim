@@ -151,7 +151,7 @@ suite "bootHandler":
     putEnv("MAJADU_ENV", "prod")
     try:
       let message = messageOf(proc() =
-        discard bootHandler(ServerConfig(port: Port(8080), testRoutes: true), 2))
+        discard bootHandler(ProcessConfig(port: Port(8080), testRoutes: true), 2))
       check message.contains("MAJADU_TEST_ROUTES")
       # The refusal is about the flag, not the missing DSN: the stub is checked
       # first so this case cannot pass on an unrelated error.
@@ -166,7 +166,7 @@ suite "bootHandler":
     delEnv("MAJADU_PG_DSN")
     try:
       let message = messageOf(proc() =
-        discard bootHandler(ServerConfig(port: Port(8080)), 2))
+        discard bootHandler(ProcessConfig(port: Port(8080)), 2))
       check message == "MAJADU_PG_DSN is required"
     finally:
       if previous.len > 0:
@@ -183,7 +183,7 @@ suite "bootHandler":
     putEnv("MAJADU_TRUSTED_PROXIES", "")
     try:
       let message = messageOf(proc() =
-        discard bootHandler(ServerConfig(port: Port(8080)), 2))
+        discard bootHandler(ProcessConfig(port: Port(8080)), 2))
       check message.contains("MAJADU_TRUSTED_PROXIES")
     finally:
       if previousDsn.len > 0: putEnv("MAJADU_PG_DSN", previousDsn)

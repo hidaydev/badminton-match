@@ -1,5 +1,5 @@
 import std/[json, locks, sets, tables]
-import mummy
+import qummy
 import db/db
 import platform/ws_ticket
 
@@ -31,7 +31,7 @@ type
     channelVisits*: int
 
   LiveHub* = ref object
-    ## Single-instance fan-out. Mummy hands the websocket handler no request, so
+    ## Single-instance fan-out. qummy hands the websocket handler no request, so
     ## the HTTP upgrade registers the socket here and events find it by value.
     ## Indexed both ways: an entry per socket, and buckets per channel and per
     ## principal, so admit, release and broadcast never walk the registry.
@@ -49,7 +49,7 @@ const
   fullFrame* = """{"type":"full"}"""
   pongFrame* = """{"type":"pong"}"""
   revokedFrame* = """{"type":"revoked"}"""
-  ## REL-BE-07: mummy keeps one outbound queue per socket, and a watcher that
+  ## REL-BE-07: qummy keeps one outbound queue per socket, and a watcher that
   ## stops reading (a frozen tab, a throttled phone on hall wifi) never drains
   ## it. Every session write fans out to up to `ws.max_watchers_process` (500)
   ## sockets, so an unbounded queue is what used to walk this process into the
@@ -146,7 +146,7 @@ proc admit*(hub: LiveHub, ws: WebSocket, channel, userId, ip: string,
     hub.entries[ws] = SocketEntry(ws: ws, channel: channel, userId: userId,
       ip: ip)
     # A fresh socket starts with an empty window; libpq has no socket identity,
-    # so mummy's `WebSocket` value can be rebuilt for a reused descriptor.
+    # so qummy's `WebSocket` value can be rebuilt for a reused descriptor.
     hub.queued[ws] = 0
     hub.byChannel.mgetOrPut(channel, @[]).add(ws)
     if userId.len > 0:
@@ -165,7 +165,7 @@ proc release*(hub: LiveHub, ws: WebSocket) =
     release(hub.lock)
 
 proc reserveFrame*(hub: LiveHub, ws: WebSocket): bool =
-  ## Counts one outbound frame against this socket's window (REL-BE-07). Mummy
+  ## Counts one outbound frame against this socket's window (REL-BE-07). qummy
   ## has no backpressure signal, so the counter means "frames queued since this
   ## socket last proved it was reading"; any inbound message resets it. A frozen
   ## tab or a throttled phone keeps receiving and stops sending, which is
@@ -233,7 +233,7 @@ proc broadcast*(hub: LiveHub, channel, frame: string) =
   for ws in targets:
     if not hub.reserveFrame(ws):
       # Over the bound: the entry is already gone, so the socket is closed here
-      # instead of letting mummy's queue grow into the container's MemoryMax.
+      # instead of letting qummy's queue grow into the container's MemoryMax.
       ws.close()
     else:
       ws.send(frame)
@@ -309,7 +309,7 @@ proc dispatch*(hub: LiveHub, ws: WebSocket, event: WebSocketEvent,
       ws.close()
 
 proc websocketHandler*(): WebSocketHandler =
-  ## Mummy calls this from worker threads for every event of every socket.
+  ## qummy calls this from worker threads for every event of every socket.
   result = proc(websocket: WebSocket, event: WebSocketEvent,
                 message: Message) {.gcsafe.} =
     {.cast(gcsafe).}:

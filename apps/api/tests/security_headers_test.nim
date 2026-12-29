@@ -1,5 +1,5 @@
 import std/[json, strutils, tables, unittest]
-import mummy
+import qummy
 import platform/config/store
 import ../src/security_headers
 
@@ -52,9 +52,9 @@ suite "security headers":
     check bodyTooLarge(request.addr, snapshotWithLimit(0))
 
   test "the socket cap is the registry ceiling, not the configured value":
-    # BE-16: mummy closes the socket once a body passes `maxBodyLen`, so a cap
-    # equal to the limit would answer an oversized request with a dropped
-    # connection. The cap must stay above every limit an operator may store.
+    # BE-16: qummy answers a body past `maxBodyLen` with a bare 413, so a cap
+    # equal to the limit would replace the documented 413 envelope. The cap must
+    # stay above every limit an operator may store.
     let limits = bodyLimits(snapshotWithLimit(2_097_152))
     check limits.guardBytes == 2_097_152
     check limits.socketBytes == specFor(keySecurityMaxBodyBytes).maxValue.int

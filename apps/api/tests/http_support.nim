@@ -1,9 +1,10 @@
 import std/[httpclient, json, net, os, strutils, unittest, uri]
-import mummy
+import qummy
 import db/db
 import waiters
 import ../src/app
 import ../src/live
+import ../src/server
 import account/infrastructure/oidc
 import account/infrastructure/session_store
 import platform/config/store
@@ -45,7 +46,7 @@ type
 proc serveThread(args: ServeArgs) {.thread.} =
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
+  except QummyError:
     discard
 
 proc dsn*(): string = getEnv("MAJADU_PG_DSN")
@@ -129,9 +130,10 @@ proc startServer*(app: App, port: Port, baseUrl: string,
   ## WebSocket handler registered next to the HTTP one.
   runningApp = app
   install(app)
+  let settings = apiServerConfig(4)
   let server =
-    if websocket: newServer(handler(), websocketHandler(), workerThreads = 4)
-    else: newServer(handler(), workerThreads = 4)
+    if websocket: newServer(handler(), websocketHandler(), config = settings)
+    else: newServer(handler(), config = settings)
   var thread: Thread[ServeArgs]
   createThread(thread, serveThread, ServeArgs(server: server, port: port))
   # SQ-26: a bounded poll on the condition, not a fixed number of sleeps. A

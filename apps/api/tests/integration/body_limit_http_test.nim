@@ -13,7 +13,7 @@
 ## envelope instead of a dropped connection.
 
 import std/[json, nativesockets, net, options, strutils, unittest]
-import mummy
+import qummy
 import db/db
 import waiters
 import community/infrastructure/community_store
@@ -43,14 +43,14 @@ type
 proc serveThread(args: ServeArgs) {.thread.} =
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
+  except QummyError:
     discard
 
 proc startServer(app: App, port: Port, baseUrl: string, socketBytes: int) =
   ## `socketBytes` is the boot value: `bodyLimits` over the same snapshot, the
   ## registry ceiling for the body key, so the guard, not the transport, answers
-  ## an oversized request. A cap left at mummy's 1 MiB default would close the
-  ## socket first and the 413 path would stay untested.
+  ## an oversized request. A cap left at qummy's 1 MiB default would answer the
+  ## 3 MiB body with a bare 413 first and the envelope path would stay untested.
   install(app)
   let booted = BootedApi(handler: handler(), socketBytes: socketBytes)
   let server = newApiServer(booted, 4)
@@ -73,7 +73,7 @@ proc rawResponse(port: Port, path, body, cookie: string): string =
   ## a server that refuses the body but keeps the socket open leaves the client
   ## waiting, and one that answers and closes is observed as a decision. The
   ## std/httpclient used by `call` sends `Connection: close` itself, which would
-  ## make mummy echo the header whether the handler asked for it or not.
+  ## make qummy echo the header whether the handler asked for it or not.
   let socket = newSocket()
   defer: socket.close()
   socket.connect("127.0.0.1", Port(port.int))

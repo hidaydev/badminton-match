@@ -1,6 +1,6 @@
 import std/[httpclient, json, options, strutils, unittest]
 import db/db
-import mummy
+import qummy
 import tests/fixtures
 import ../../../src/app
 import ../../http_support

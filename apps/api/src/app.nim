@@ -1,5 +1,5 @@
 import std/[base64, json, locks, options, os, sets, strutils, sysrand, tables, times, uri]
-import mummy
+import qummy
 import auth_middleware
 import clock
 import community_context
@@ -3101,7 +3101,7 @@ proc upgradeSocket(request: Request, snapshot: Snapshot, kind, channelId,
   var socket: WebSocket
   try:
     socket = request.upgradeToWebSocket()
-  except MummyError:
+  except QummyError:
     problem(request, 400, "UPGRADE_REQUIRED", "websocket upgrade required")
     return
   let caps = WatcherCaps(
@@ -3883,7 +3883,7 @@ proc internalFailure(request: Request, error: ref Exception) =
 proc guarded*(request: Request, body: proc()) =
   ## The last line of the request chain. Every branch answers with the one
   ## envelope, including a `Defect`: without this, an `IndexDefect` or a
-  ## `KeyError` from a bad slice reaches mummy, which answers a plain 500 with
+  ## `KeyError` from a bad slice reaches qummy, which answers a plain 500 with
   ## no body, no code, no request id and no metric.
   try:
     body()
@@ -3987,7 +3987,7 @@ proc rotateActiveKey*(keyId: string) =
   raise newException(ValueError, "unknown key id: " & keyId)
 
 proc handler*(): RequestHandler =
-  ## The App lives in a process-wide ref shared by every worker thread. Mummy
+  ## The App lives in a process-wide ref shared by every worker thread. qummy
   ## requires a gcsafe handler; the cast is the single audited boundary, because
   ## `application` is assigned once at boot and never mutated afterwards.
   result = proc(request: Request) {.gcsafe.} =

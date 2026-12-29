@@ -1,11 +1,11 @@
 import std/[locks, monotimes, os, strutils, times]
-import mummy
+import qummy
 import logger
 import metrics
 import uuidv7
 
 type
-  ServerConfig* = object
+  ProcessConfig* = object
     port*: Port
     drainMs*: int
     shutdownTimeoutMs*: int
@@ -19,6 +19,25 @@ type
 
 const
   jsonType = "application/json"
+
+proc apiServerConfig*(workers: int): qummy.ServerConfig =
+  ## The qummy settings the API runs with. qummy's defaults add timeouts, a
+  ## connection cap, a task cap, automatic compression and signal handlers that
+  ## mummy never had, so each of those is set to the value that keeps mummy's
+  ## behaviour (0 turns a timeout or a cap off). `main` owns SIGTERM and runs the
+  ## drain window itself, so qummy must not install its own handler.
+  result = defaultServerConfig()
+  result.workerThreads = workers
+  result.ioThreads = 1
+  result.installSignalHandlers = false
+  result.headerTimeout = 0.0
+  result.bodyTimeout = 0.0
+  result.idleTimeout = 0.0
+  result.writeTimeout = 0.0
+  result.maxConnections = 0
+  result.maxQueuedTasks = 0
+  # mummy compressed a body longer than 860 bytes; qummy's check is the same `>`.
+  result.compressionThreshold = 860
 
 proc requirePositiveInt(name: string, allowZero = false): int =
   let raw = getEnv(name)
@@ -44,7 +63,7 @@ proc loadMetricsPort*(): int =
   if result < 1 or result > 65535:
     raise newException(ValueError, "MAJADU_METRICS_PORT must be 1..65535")
 
-proc loadConfig*(): ServerConfig =
+proc loadConfig*(): ProcessConfig =
   ## Reads the process contract from the environment. No hidden defaults for
   ## the listen port and the drain window: a missing value refuses startup.
   let port = requirePositiveInt("MAJADU_PORT")
@@ -183,10 +202,10 @@ proc recordRatingJobFailed*() =
   withLock registryLock:
     registry.inc("rating_jobs_failed")
 
-proc renderServerLog*(level: mummy.LogLevel,
+proc renderServerLog*(level: qummy.LogLevel,
                       args: openArray[string]): string =
-  ## mummy's own lines ("Handler exception", "Dropped connection, body too
-  ## large") rendered as the same JSON object as the application's. One parser
+  ## qummy's own lines ("Handler exception", "Rejected connection, body too
+  ## long") rendered as the same JSON object as the application's. One parser
   ## reads the journal, and the line carries the request id of the request the
   ## worker thread was serving.
   var text = ""
@@ -194,15 +213,15 @@ proc renderServerLog*(level: mummy.LogLevel,
     text.add(arg)
   let name =
     case level
-    of mummy.DebugLevel: "debug"
-    of mummy.InfoLevel: "info"
-    of mummy.ErrorLevel: "error"
+    of qummy.DebugLevel: "debug"
+    of qummy.InfoLevel: "info"
+    of qummy.ErrorLevel: "error"
   renderLog(name, "server", [("detail", text),
     ("request_id", currentRequestId())])
 
-proc structuredLogHandler*(level: mummy.LogLevel,
+proc structuredLogHandler*(level: qummy.LogLevel,
                            args: varargs[string]) {.gcsafe.} =
-  ## Installed on `newServer`, so mummy cannot write an unstructured line.
+  ## Installed on `newServer`, so qummy cannot write an unstructured line.
   {.cast(gcsafe).}:
     writeLogLine renderServerLog(level, args)
 

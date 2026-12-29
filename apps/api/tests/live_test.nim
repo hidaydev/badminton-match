@@ -1,5 +1,5 @@
 import std/unittest
-import mummy
+import qummy
 import db/db
 import ../src/live
 
@@ -104,7 +104,7 @@ suite "socket registry":
     check hub.watchers("session:100").len == 0
 
 suite "queued-frame bound":
-  ## REL-BE-07: a watcher that stops reading must not grow mummy's outbound
+  ## REL-BE-07: a watcher that stops reading must not grow qummy's outbound
   ## queue into the container's MemoryMax. `reserveFrame` is the decision, and it
   ## is pure arithmetic over the registry so it needs no handshake to test.
   let caps = WatcherCaps(perSession: 100, perIp: 100, process: 600)
