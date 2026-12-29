@@ -344,14 +344,6 @@ proc catalogKeys(): seq[string] =
   for badge in catalog():
     result.add(badge.key)
 
-proc quotedKeys(keys: seq[string]): string =
-  ## The list comes from `catalog()`, a code constant of key strings, so a
-  ## quoted literal is fine here and avoids array-parameter plumbing.
-  var quoted: seq[string] = @[]
-  for key in keys:
-    quoted.add("'" & key & "'")
-  quoted.join(", ")
-
 proc loadEarned(conn: DbConn, communityId: string,
                 keys: seq[string]): Table[string, seq[string]] =
   ## One read of the rows actually on the shelf, so the reconciliation can tell
@@ -363,9 +355,9 @@ proc loadEarned(conn: DbConn, communityId: string,
     """select player_id::text as player_id, achievement_key as key
        from achievement.earned
        where community_id = $1::uuid
-         and (achievement_key in (""" & quotedKeys(keys) & """)
+         and (achievement_key = any($2::text[])
               or left(achievement_key, 12) = 'rank_streak:')""",
-    @[textParam(communityId)]):
+    @[textParam(communityId), textParam(textArray(keys))]):
     result.mgetOrPut(row.getUuid("player_id"), @[]).add(row.get("key"))
 
 proc loadImported(conn: DbConn, communityId: string): HashSet[string] =
