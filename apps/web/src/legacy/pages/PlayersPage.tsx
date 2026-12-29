@@ -26,6 +26,7 @@ function parsePlayerList(raw: string): string[] {
 import { TIER_LABELS, TIER_BADGE_COLORS, TIER_ACTIVE, TIER_NAMES, TIERS } from '../config/tiers'
 import Icon from '../../components/Icon'
 import { Button, IconButton } from '../../components/Button'
+import { PAGE_TITLE } from '../../components/PageHeader'
 import { Chip } from '../../components/Chip'
 import { EmptyState } from '../../components/EmptyState'
 import { Card } from '../../components/Card'
@@ -404,7 +405,7 @@ export default function PlayersPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('nav.players')}</h1>
+          <h1 className={PAGE_TITLE}>{t('nav.players')}</h1>
           <p className="text-fg-dim text-sm">{t('legacy.players.listHint')}</p>
         </div>
         <span className={`text-xs font-mono font-semibold px-2.5 py-1 rounded-full border tabular-nums shrink-0 ${

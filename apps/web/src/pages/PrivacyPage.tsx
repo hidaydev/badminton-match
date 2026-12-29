@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { PAGE_COLUMN } from '../components/Page'
+import { PAGE_TITLE } from '../components/PageHeader'
 import { SkipLink } from '../components/SkipLink'
 import { TopBar } from '../components/TopBar'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -17,7 +18,7 @@ export default function PrivacyPage() {
       <TopBar title={t('privacy.title')} backTo="/" />
       <main id="main" className={`flex-1 ${PAGE_COLUMN} pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]`}>
         <article>
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('privacy.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('privacy.title')}</h1>
           <p className="mt-1 font-mono text-xs text-fg-dim tabular-nums">{t('privacy.updated')}</p>
 
         {/* mt-6, not a section gap: the intro paragraph hangs off the title. */}

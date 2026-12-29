@@ -10,6 +10,7 @@ import { Button, ButtonLink } from '../components/Button'
 import { Card } from '../components/Card'
 import { ErrorText } from '../components/ErrorText'
 import { LoadingState } from '../components/LoadingState'
+import { PAGE_TITLE } from '../components/PageHeader'
 import { SkipLink } from '../components/SkipLink'
 import { TopBar } from '../components/TopBar'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -129,7 +130,7 @@ export default function InvitePage() {
           className="flex-1 flex items-center justify-center px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))]"
         >
           <Card padding="md" className="w-full max-w-sm">
-            <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('invite.title')}</h1>
+            <h1 className={PAGE_TITLE}>{t('invite.title')}</h1>
             <p className="mt-2 text-sm text-fg-dim">{t('invite.signedOutHint')}</p>
             {/* mt-6 inside the card: the control hangs off the hint, not a page section. */}
             <Button
@@ -157,7 +158,7 @@ export default function InvitePage() {
         className="flex-1 flex items-center justify-center px-4 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))]"
       >
         <Card padding="md" className="w-full max-w-sm">
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('invite.title')}</h1>
+          <h1 className={PAGE_TITLE}>{t('invite.title')}</h1>
           <p className="mt-2 text-sm text-fg-dim">{t('invite.signedInHint')}</p>
           <p className="mt-2 text-xs text-fg-dim">
             {t('invite.signedInAs', { name: user.displayName })}

@@ -13,6 +13,7 @@ import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { ErrorText } from '../../components/ErrorText'
+import { PAGE_TITLE } from '../../components/PageHeader'
 import { Field, Input, Select } from '../../components/Field'
 import Icon from '../../components/Icon'
 import { WizardCta } from '../components/wizard/WizardCta'
@@ -277,7 +278,7 @@ export default function SetupPage() {
     <div className="flex flex-col gap-4">
       {/* Header */}
       <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{t('wizard.setup.title')}</h1>
+        <h1 className={PAGE_TITLE}>{t('wizard.setup.title')}</h1>
         <p className="text-fg-dim text-sm">{t('legacy.setup.subtitle')}</p>
       </div>
 
