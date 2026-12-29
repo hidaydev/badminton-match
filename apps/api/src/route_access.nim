@@ -7,6 +7,20 @@
 ## `operationKnown` exposes whether a rule matched at all, which is what
 ## `./task contract-keys` gates: a contract route the table never learned must
 ## not inherit the fallback class silently.
+##
+## This table is one of two path parsers. `dispatch` in `app.nim` is the other:
+## it picks a handler by segment and count and never reads the class. The
+## contract walk covers the `routes_gen` operations, and these shapes are
+## served by `dispatch` outside the class it gates:
+##   - probes `/healthz` and `/readyz`: `dispatchProbe`, before the gate and quota
+##   - `/version` and `/ops/*`: `dispatchPlatform`, process-level, no class
+##   - sockets under `/ws/`: `dispatchSocket`, the handshake authenticates by
+##     ticket; this table grants `/ws/share/...` public and other `/ws/` a read
+##   - share links under `/s/`: `dispatchShare`; this table grants every `/s/`
+##     shape public, and `dispatchShare` answers the contract subset only
+##   - `POST /invites/{token}/accept`: `dispatchInviteAccept`, no class
+## `contract-keys` cannot see a new shape that only `dispatch` serves, so such a
+## shape needs its rule here, and a test, when it is added.
 ## Nothing here touches the database or the request: it is a pure table.
 import std/strutils
 import account/domain/roles
