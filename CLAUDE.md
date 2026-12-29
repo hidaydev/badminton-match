@@ -10,13 +10,13 @@ Run from the repo root. `./task` is a dispatcher over `task.d/`; `./task help`
 lists every target.
 
 ```bash
-./task check            # nim check, archcheck, unit tests (no database)
+./task check            # nim check, deadcode, proc length, unit suites, TypeScript gate (no database)
 ./task test             # + integration tests (needs MAJADU_PG_DSN)
-./task ci               # check + build + test + contract fingerprint
+./task ci               # check, build, test, contract-check, docs-check
 ./task coverage         # line coverage per module, ratcheted
 ./task parity verify    # frozen v1 corpus + v2 corpus
 ./task e2e              # Playwright a11y/visual/compat
-pnpm check:web          # TypeScript, ESLint, Tailwind guard, Vitest
+pnpm check:web          # apps/web and apps/scoreboard: TypeScript, ESLint, Tailwind, touch targets, doc paths, Vitest
 ```
 
 Web scripts proxy to `apps/web`: `pnpm dev`, `pnpm build:web`, `pnpm check:web`.
