@@ -1,4 +1,3 @@
-import std/net
 import qummy
 import webby/httpheaders
 
