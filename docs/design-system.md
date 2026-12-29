@@ -47,26 +47,27 @@ Both are third-party files: see `THIRD-PARTY-NOTICES.md`.
 ## Color Tokens (Tailwind v4 `@theme`)
 
 > These are the actual tokens used in components. Defined in the `@theme` block of
-> `apps/web/src/index.css`. Contrast ratios are computed against `--color-ground`.
+> `packages/design-tokens/tokens.css`, which `apps/web/src/index.css` and
+> `apps/scoreboard/src/index.css` import. Contrast ratios are computed against `--color-ground`.
 
 ### Background
 | Token | Hex | Tailwind class | Usage |
 |-------|-----|----------------|-------|
-| `--color-ground` | `#0b0e13` | `bg-ground` | Page background |
-| `--color-surface` | `#14181f` | `bg-surface` | Cards, panels |
-| `--color-elevated` | `#1c212b` | `bg-elevated` | Inner cards, inputs |
+| `--color-ground` | `#090b0f` | `bg-ground` | Page background |
+| `--color-surface` | `#11141a` | `bg-surface` | Cards, panels |
+| `--color-elevated` | `#181c24` | `bg-elevated` | Inner cards, inputs |
 
 ### Border
 | Token | Hex | Tailwind class | Usage |
 |-------|-----|----------------|-------|
-| `--color-border` | `#2a313c` | `border-border` | Visible borders |
-| `--color-border-subtle` | `#22272f` | `border-border-subtle` | Dividers, card borders |
+| `--color-border` | `#2a313e` | `border-border` | Visible borders |
+| `--color-border-subtle` | `#1d222c` | `border-border-subtle` | Dividers, card borders |
 
 ### Text (WCAG AA on `bg-ground`)
 | Token | Hex | Tailwind class | Ratio |
 |-------|-----|----------------|-------|
-| `--color-fg` | `#eef0f3` | `text-fg` | ~16.9:1 |
-| `--color-fg-dim` | `#8b939c` | `text-fg-dim` | ~6.2:1 |
+| `--color-fg` | `#f3f5f8` | `text-fg` | ~18.0:1 |
+| `--color-fg-dim` | `#8a929e` | `text-fg-dim` | ~6.3:1 |
 
 ### Accent
 | Token | Hex | Tailwind class | Usage |
@@ -79,10 +80,10 @@ Every role is a distinct hex. The ratio column is measured on `bg-elevated`,
 the darkest surface a status label sits on (the danger button's hover state).
 | Token | Hex | Tailwind class | Usage | Contrast on `elevated` |
 |-------|-----|----------------|-------|------------------------|
-| `--color-success` | `#43a57d` | `text-success` | Positive states | 5.31:1 |
-| `--color-error` | `#d86f6a` | `text-error` | Errors, destructive | 4.92:1 |
-| `--color-warning` | `#e0985c` | `text-warning` | Warnings | 6.77:1 |
-| `--color-info` | `#5b8fbd` | `text-info` | Informational | 4.69:1 |
+| `--color-success` | `#3fb984` | `text-success` | Positive states | 6.90:1 |
+| `--color-error` | `#e06c68` | `text-error` | Errors, destructive | 5.29:1 |
+| `--color-warning` | `#e5a04b` | `text-warning` | Warnings | 7.69:1 |
+| `--color-info` | `#5b8fbd` | `text-info` | Informational | 4.96:1 |
 
 ## Token Usage in Components
 
