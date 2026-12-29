@@ -5,49 +5,11 @@ used by the API. Everything below comes from the migration files in the repo; th
 claims from a VPS dump or the v1 schema.
 
 - Migrations: `db/migrations/0001_core.sql` onward, one file per change (the count is in
-  [current-status §2](current-status.md#2-contract--database)). The list below is the
-  notable ones; `0036` records the share key that encrypted each OIDC flow,
+  [current-status §2](current-status.md#2-contract--database)). Notable ones: `0036` records the share key that encrypted each OIDC flow,
   `0035` adds the `account.audit` occurred_at index, `0034` grants the ETL role,
   `0033` adds `session.links.legacy_id_ok`, `0032` adds default privileges
   for the application role, and `0030` grants access to `session.game_sets` and the
   `session.game_results` view).
-- The last twelve migrations close the evidence gaps the audit findings named:
-  - `0049_audit_append_only.sql`: a trigger refuses `UPDATE` and `DELETE` on
-    `account.audit` for every role; the retention tool opts in for one transaction
-    with `set_config('majadu.audit_maintenance', 'on', true)`.
-  - `0050_rating_top_band_width.sql`: the strength assumed above the floor of the
-    open-ended top tier becomes `rating.top_band_width` instead of a code literal.
-  - `0051_game_skips_game_fk.sql`: `session.game_skips` gets a foreign key to the
-    game it names, so a skip cannot outlive its game.
-  - `0052_approved_session_needs_results.sql`: an approval is refused while a
-    played game in the session has no set, and the imported rows of that shape move
-    to `cancelled`.
-  - `0053_court_coordinate_reference.sql`: where a session ships a court register,
-    a game or skip may only name a court in it (`session.court_coordinate_exists`).
-  - `0054_played_game_needs_result.sql` and
-    `0055_played_game_insert_guard.sql`: `session.played_game_needs_result()`
-    refuses a played game with no set outside a draft, on transition (`0054`) and
-    at insert (`0055`), deferred to commit because the game row is written before
-    its set.
-  - `0056_court_foreign_keys.sql`: `session.courts.declared` separates the imported
-    register from a materialised coordinate, a game materialises the court it
-    names, and `games_court_fk` + `game_skips_court_fk` become real keys.
-  - `0057_janitor_indexes.sql`: `platform.outbox (processed_at)` and
-    `session.links (revoked_at)` are indexed for the two janitor deletes that had
-    no predicate-friendly index (the outbox index covered only pending rows, and
-    0043's link index was partial on `revoked_at is null`).
-  - `0058_participants_absent_index.sql`: a partial index
-    `session.participants (community_id) where is_absent` serves the board read
-    and the achievement backfill, which filter on `community_id and is_absent`
-    and had no index carrying the flag.
-  - `0059_drop_duplicate_indexes.sql`: `courts_session_index_unique` and
-    `games_community_session_idx` are the two duplicate indexes 0041 left behind;
-    the three-column court key stays because the composite court foreign key must
-    name a unique constraint of its own.
-  - `0060_drop_removed_config_keys.sql`: `tournament.classic.pair_count` and
-    `ws.session_ttl_minutes`, removed from the registry and the seed in
-    23fc21df, are deleted from `platform.config` in every database. `specFor`
-    raises on a key the registry no longer holds.
 - Seeds: `db/seeds/platform_config.sql`, `db/seeds/achievement_definitions.sql`.
 - Ledger: `tools/dbtools/main.nim:35-47` creates `dbtools.schema_migrations` and
   `dbtools.seed_files` (checksum per file).
