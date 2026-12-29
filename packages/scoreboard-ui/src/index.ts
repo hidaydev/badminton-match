@@ -12,6 +12,9 @@ export type {
 } from './scoreboard/types'
 
 export { SCORE_CEILING } from './scoreboard/limits'
+export { SCOREBOARD_STORAGE_KEYS } from './scoreboard/storageKeys'
+export { enterFullscreenLandscape, exitFullscreen } from './scoreboard/fullscreen'
+export type { FullscreenMessages } from './scoreboard/fullscreen'
 
 export { useEscapeKey } from './hooks/useEscapeKey'
 export { useFocusTrap } from './hooks/useFocusTrap'

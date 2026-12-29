@@ -33,9 +33,10 @@ export default defineConfig({
         // The manifest body is injected by the plugin; ignoring it here keeps
         // one entry instead of two.
         // `majadu-logo.png` is never rendered; the install sheet uses logo-192.
-        // `logo-512.png` is a manifest icon the installer fetches, not something
-        // the offline shell draws, so it does not buy a slot in the precache.
-        globIgnores: ['manifest.webmanifest', 'majadu-logo.png', 'logo-512.png'],
+        // `logo-512.png`, the maskable icon and the screenshots are referenced only
+        // by the manifest: the installer fetches them and the offline shell never
+        // draws them, so they do not buy a slot in the precache.
+        globIgnores: ['manifest.webmanifest', 'majadu-logo.png', 'logo-512.png', 'maskable-512.png', 'screenshots/*.png'],
       },
       manifest,
     }),
