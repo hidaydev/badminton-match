@@ -143,9 +143,9 @@ test('QAE-02: a body past the transport ceiling leaves the API serving', async (
   const api = await request.newContext({ baseURL: apiURL })
 
   // qummy answers a body past its own `maxBodyLen` (16 MiB, the registry
-  // ceiling) with a bare 413 before any handler runs. The outcome is a 413,
-  // bare or the guard's, or no HTTP response at all; what must never happen
-  // is a 5xx or a dead process.
+  // ceiling) with a bare 413 before any handler runs. That response carries no
+  // security headers and no problem document; the 413 is accepted as the
+  // outcome. What must never happen is a 5xx or a dead process.
   let answered: number | null = null
   try {
     const response = await api.post('/c/qae-probe/join-requests', {
