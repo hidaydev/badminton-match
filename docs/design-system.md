@@ -1,7 +1,7 @@
 # Majadu App — Design System
 
-Version: 3.0.0
-Last reviewed: 2026-11-27
+Version: 3.1.0
+Last reviewed: 2026-12-29
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
 > either line above goes missing or the review date goes stale.
@@ -34,15 +34,47 @@ moved, and a red build is a better reminder than a note in a calendar.
 
 | Role | Font | Weight | Tailwind | Usage |
 |------|------|--------|----------|-------|
-| Body | IBM Plex Sans | 400, 500, 600, 700 | `font-sans` | All UI text |
-| Monospace | IBM Plex Mono | 400, 500 | `font-mono` | Labels, metadata, timestamps |
-| Decorative | Road Rage + Edosz | — | — | Instagram canvas date overlay only |
+| Body | IBM Plex Sans, unless the platform has a system UI face (see Font stacks) | 400, 500, 600, 700 | `font-sans` | All UI text |
+| Monospace | IBM Plex Mono, unless Geist Mono or SF Mono is installed | 400, 500 | `font-mono` | Labels, metadata, timestamps |
+| Decorative | Anton (active poster template); Road Rage and Edosz (template 1) | Anton 400 | — | Instagram poster canvas only |
 
-IBM Plex Sans/Mono and Road Rage & Edosz are all self-hosted through `@font-face`
-in `apps/web/index.html` (`display=swap`, files in `apps/web/public/fonts/` and
-`apps/web/public/`). Body uses `var(--font-sans)`.
-Road Rage is applied with a −9° skew so that its posture resembles Granesta v1.
-Both are third-party files: see `THIRD-PARTY-NOTICES.md`.
+### Font stacks
+
+The stacks are set in `@theme` in `apps/web/src/index.css`. A browser draws the
+first name in the list that the device has installed or the page has loaded.
+Body text uses `var(--font-sans)`:
+
+- `--font-sans`: `-apple-system`, `BlinkMacSystemFont`, `'SF Pro Text'`,
+  `'Inter'`, `'IBM Plex Sans'`, `system-ui`, `sans-serif`.
+- `--font-mono`: `'Geist Mono'`, `'SF Mono'`, `'IBM Plex Mono'`, `ui-monospace`,
+  `monospace`.
+
+Per platform:
+
+- Apple platforms: `-apple-system` and `BlinkMacSystemFont` name the system UI
+  face, which is installed, so it draws the body text. IBM Plex Sans is not drawn.
+- Android, Windows and Linux: none of the first four body names is installed, so
+  the self-hosted IBM Plex Sans draws.
+- `'Inter'` is in the stack and is never loaded. It draws only where a user has
+  installed it. It stays in the stack because removing it would change the face
+  for anyone who has it.
+- `'Geist Mono'` is not self-hosted. It draws only where it is installed.
+  `'SF Mono'` draws on macOS where it is installed. Elsewhere IBM Plex Mono draws.
+
+### Self-hosted faces
+
+`apps/web/index.html` declares five faces with `@font-face`: IBM Plex Sans
+(variable, 400 to 700), IBM Plex Mono (400 and 500), Anton (400), Road Rage and
+Edosz. Anton loads with `font-display: block`; the other four use `display=swap`.
+The Plex and Anton files are in `apps/web/public/fonts/`; Road Rage and Edosz are
+in `apps/web/public/`.
+
+The decorative faces appear only in canvas code, never in page CSS. Anton draws
+the day and month numerals of the active poster template (template 2, where
+`ACTIVE_TEMPLATE` is 2 in `apps/web/src/legacy/utils/canvas-templates/config.ts`).
+Road Rage and Edosz draw the same numerals in template 1, which is inactive.
+
+All five are third-party files: see `THIRD-PARTY-NOTICES.md`.
 
 ## Color Tokens (Tailwind v4 `@theme`)
 
