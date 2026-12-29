@@ -1,6 +1,6 @@
 # Majadu App — Design System
 
-Version: 4.2.0
+Version: 4.3.0
 Last reviewed: 2026-11-27
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
@@ -286,10 +286,11 @@ Checkable: `grep -rn 'mt-6' apps/web/src/pages apps/web/src/legacy/pages` only
 matches inside a component that documents why, and `SettingsPage.tsx` has no
 `<section className="mt-6">`.
 
-## Utilities in `index.css` — Batch B
+## Utilities — Batch B
 
-A class a component writes as if it were CSS has to exist in `index.css` as an
-`@utility`. The set today: `focus-ring`, `hit44`, `disabled-dim`,
+A class a component writes as if it were CSS has to exist as an `@utility` in
+`index.css`, or in `packages/design-tokens/tokens.css` for the disabled ladder.
+The set today: `focus-ring`, `hit44`, `disabled-dim`,
 `disabled-dim-soft`, `disabled-dim-faint`, `disabled-dim-ghost`, `z-overlay`,
 `z-toast`, `label-meta`, and `no-scrollbar`.
 
@@ -896,7 +897,7 @@ That is why the footer no longer carries `pb-[max(...)]`.
 |------|---------------|
 | Focus rings | the `focus-ring` utility (defined once in `index.css`, NOT `focus:ring`) — no tap flash |
 | Micro labels | the `label-meta` utility: uppercase plus 0.05em tracking, the whole recipe; size and colour stay at the call site (DS-15) |
-| Utility classes | every non-Tailwind class a component writes is a real `@utility` in `index.css`; a class that never became CSS is a defect, not a style |
+| Utility classes | every non-Tailwind class a component writes is a real `@utility` in `index.css` or `tokens.css`; a class that never became CSS is a defect, not a style |
 | Touch targets | ≥44px for interactive elements, enforced by `apps/web/scripts/check-touch-targets.mjs` (`check:touch`) |
 | Reduced motion | `@media (prefers-reduced-motion: reduce)` |
 | Screen readers | `aria-label` on icon buttons, `role="dialog"` on modals |
@@ -919,7 +920,7 @@ nine pass; a failure names the recipe, not the screen.
 | 5 | Section rhythm | `SettingsPage.tsx` has no `<section className="mt-6">`; page sections use `mt-8` or the page column's `gap-4`, row columns `gap-3`, rows `gap-2` |
 | 6 | Type floor | `grep -rn 'text-\[10px\]\|text-\[11px\]' apps/web/src \| wc -l` only goes down; this file no longer teaches either literal |
 | 7 | One text control | `grep -rn '<input' apps/web/src` matches only `Field.tsx`, `Checkbox.tsx`, `Radio.tsx` |
-| 8 | Real utilities | every class outside Tailwind that a component writes appears as `@utility` in `index.css`; `no-scrollbar` is one of them |
+| 8 | Real utilities | every class outside Tailwind that a component writes appears as `@utility` in `index.css` or `tokens.css`; `no-scrollbar` is one of them |
 | 9 | Breakpoints | `apps/web/src/index.css` sets `--breakpoint-sm: 25rem` and `--breakpoint-md: 40rem`; no other value in this file |
 
 ## File Locations
