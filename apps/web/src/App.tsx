@@ -106,6 +106,18 @@ function Loading() {
   )
 }
 
+/**
+ * One route's screen: Suspense for its lazy chunk, then an ErrorBoundary so a
+ * broken screen does not replace the shell around it.
+ */
+function Screen({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <ErrorBoundary routeName={name}>{children}</ErrorBoundary>
+    </Suspense>
+  )
+}
+
 function RequireSession({ children }: { children: React.ReactNode }) {
   const locked = useStore((s) => s.session.locked)
   return locked ? <>{children}</> : <LegacyNavigate to="/session/new" replace />
@@ -322,65 +334,65 @@ function AuthedRoutes() {
   return (
     <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route path="/directory" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="directory"><DirectoryPage /></ErrorBoundary></Suspense>} />
+      <Route path="/directory" element={<Screen name="directory"><DirectoryPage /></Screen>} />
       <Route
         path="/owner/communities"
         element={
           <OwnerOnly>
-            <Suspense fallback={<Loading />}><ErrorBoundary routeName="owner-communities"><OwnerSetupPage /></ErrorBoundary></Suspense>
+            <Screen name="owner-communities"><OwnerSetupPage /></Screen>
           </OwnerOnly>
         }
       />
 
       <Route path="/c/:slug" element={<LegacyShell />}>
         <Route element={<HomeLayout />}>
-          <Route index element={<ErrorBoundary routeName="home"><HomePage /></ErrorBoundary>} />
-          <Route path="sessions" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="sessions"><SessionListPage /></ErrorBoundary></Suspense>} />
+          <Route index element={<Screen name="home"><HomePage /></Screen>} />
+          <Route path="sessions" element={<Screen name="sessions"><SessionListPage /></Screen>} />
           <Route path="sessions/:id" element={<LegacySessionRedirect />} />
-          <Route path="rankings" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="rankings"><RankingsPage /></ErrorBoundary></Suspense>} />
-          <Route path="rankings/:playerId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="rankings-player"><RatingPlayerPage /></ErrorBoundary></Suspense>} />
+          <Route path="rankings" element={<Screen name="rankings"><RankingsPage /></Screen>} />
+          <Route path="rankings/:playerId" element={<Screen name="rankings-player"><RatingPlayerPage /></Screen>} />
           <Route path="ratings" element={<LegacyNavigate to="/rankings" replace />} />
           <Route path="ratings/:playerId" element={<LegacyPlayerRatingRedirect />} />
           {DEV_PREVIEWS && (
             <>
-              <Route path="dev/achievement-badges" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="achievement-badges-preview"><AchievementBadgesPreviewPage /></ErrorBoundary></Suspense>} />
+              <Route path="dev/achievement-badges" element={<Screen name="achievement-badges-preview"><AchievementBadgesPreviewPage /></Screen>} />
               <Route path="dev/match-result-preview" element={<Suspense fallback={<Loading />}><MatchResultPreview /></Suspense>} />
               <Route path="dev/session-preview" element={<Suspense fallback={<Loading />}><SharedSessionPreviewPage /></Suspense>} />
             </>
           )}
           <Route path="tournament" element={<LegacyNavigate to="/tournaments" replace />} />
-          <Route path="tournaments" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="tournament-list"><TournamentListPage /></ErrorBoundary></Suspense>} />
-          <Route path="tournaments/new" element={<RequireStaff><Suspense fallback={<Loading />}><ErrorBoundary routeName="tournament-new"><NewTournamentPage /></ErrorBoundary></Suspense></RequireStaff>} />
-          <Route path="tournaments/new/:format" element={<RequireStaff><Suspense fallback={<Loading />}><ErrorBoundary routeName="tournament-wizard"><NewTournamentWizard /></ErrorBoundary></Suspense></RequireStaff>} />
-          <Route path="tournaments/:id" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="tournament"><TournamentRouter /></ErrorBoundary></Suspense>} />
-          <Route path="instagram-post" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="instagram-post"><InstagramPostPage /></ErrorBoundary></Suspense>} />
+          <Route path="tournaments" element={<Screen name="tournament-list"><TournamentListPage /></Screen>} />
+          <Route path="tournaments/new" element={<RequireStaff><Screen name="tournament-new"><NewTournamentPage /></Screen></RequireStaff>} />
+          <Route path="tournaments/new/:format" element={<RequireStaff><Screen name="tournament-wizard"><NewTournamentWizard /></Screen></RequireStaff>} />
+          <Route path="tournaments/:id" element={<Screen name="tournament"><TournamentRouter /></Screen>} />
+          <Route path="instagram-post" element={<Screen name="instagram-post"><InstagramPostPage /></Screen>} />
 
           {/* v2-only screens: settings and player claims did not exist before. */}
-          <Route path="settings" element={<RequireAdmin><Suspense fallback={<Loading />}><ErrorBoundary routeName="settings"><SettingsPage /></ErrorBoundary></Suspense></RequireAdmin>} />
-          <Route path="players" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="players"><PlayersPage /></ErrorBoundary></Suspense>} />
-          <Route path="players/:playerId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="player-detail"><PlayerDetailPage /></ErrorBoundary></Suspense>} />
+          <Route path="settings" element={<RequireAdmin><Screen name="settings"><SettingsPage /></Screen></RequireAdmin>} />
+          <Route path="players" element={<Screen name="players"><PlayersPage /></Screen>} />
+          <Route path="players/:playerId" element={<Screen name="player-detail"><PlayerDetailPage /></Screen>} />
           {/* The old export screen is gone; its URL now points at the post editor. */}
           <Route path="export" element={<LegacyNavigate to="/instagram-post" replace />} />
 
           <Route path="admin">
             <Route index element={<LegacyNavigate to="/admin/sessions" replace />} />
-            <Route path="sessions" element={<RequireStaff><Suspense fallback={<Loading />}><ErrorBoundary routeName="admin-sessions"><AdminSessionsPage /></ErrorBoundary></Suspense></RequireStaff>} />
+            <Route path="sessions" element={<RequireStaff><Screen name="admin-sessions"><AdminSessionsPage /></Screen></RequireStaff>} />
             <Route path="players" element={<LegacyNavigate to="/players" replace />} />
-            <Route path="ratings" element={<RequireAdmin><Suspense fallback={<Loading />}><ErrorBoundary routeName="admin-ratings"><AdminRatingsPage /></ErrorBoundary></Suspense></RequireAdmin>} />
-            <Route path="tournaments" element={<RequireStaff><Suspense fallback={<Loading />}><ErrorBoundary routeName="admin-tournaments"><AdminTournamentsPage /></ErrorBoundary></Suspense></RequireStaff>} />
+            <Route path="ratings" element={<RequireAdmin><Screen name="admin-ratings"><AdminRatingsPage /></Screen></RequireAdmin>} />
+            <Route path="tournaments" element={<RequireStaff><Screen name="admin-tournaments"><AdminTournamentsPage /></Screen></RequireStaff>} />
           </Route>
         </Route>
 
         <Route element={<SessionLayout />}>
-          <Route path="session/new" element={<RequireStaff><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-setup"><SetupPage /></ErrorBoundary></Suspense></RequireStaff>} />
-          <Route path="session/players" element={<RequireStaff><RequireSession><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-players"><PlayersWizardPage /></ErrorBoundary></Suspense></RequireSession></RequireStaff>} />
-          <Route path="session/constraints" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-constraints"><ConstraintsPage /></ErrorBoundary></Suspense></RequirePlayers></RequireStaff>} />
-          <Route path="session/generate" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-generate"><GeneratePage /></ErrorBoundary></Suspense></RequirePlayers></RequireStaff>} />
-          <Route path="view" element={<ErrorBoundary routeName="session-view"><SharedViewPage /></ErrorBoundary>} />
+          <Route path="session/new" element={<RequireStaff><Screen name="session-setup"><SetupPage /></Screen></RequireStaff>} />
+          <Route path="session/players" element={<RequireStaff><RequireSession><Screen name="session-players"><PlayersWizardPage /></Screen></RequireSession></RequireStaff>} />
+          <Route path="session/constraints" element={<RequireStaff><RequirePlayers><Screen name="session-constraints"><ConstraintsPage /></Screen></RequirePlayers></RequireStaff>} />
+          <Route path="session/generate" element={<RequireStaff><RequirePlayers><Screen name="session-generate"><GeneratePage /></Screen></RequirePlayers></RequireStaff>} />
+          <Route path="view" element={<Screen name="session-view"><SharedViewPage /></Screen>} />
         </Route>
 
-        <Route path="s/:sessionId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="shared-session"><LegacySharedSessionPage /></ErrorBoundary></Suspense>} />
-        <Route path="scoreboard" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="scoreboard"><ScoreboardPage /></ErrorBoundary></Suspense>} />
+        <Route path="s/:sessionId" element={<Screen name="shared-session"><LegacySharedSessionPage /></Screen>} />
+        <Route path="scoreboard" element={<Screen name="scoreboard"><ScoreboardPage /></Screen>} />
 
         {/* A path inside the community that no screen owns. It stays under
             `/c/:slug` so the slug is still available to link back to. */}
@@ -441,7 +453,7 @@ export default function App() {
               />
               <RouteChange />
               <Routes>
-                <Route path="/s/:code" element={<ErrorBoundary routeName="shared-link"><SharedSessionPage /></ErrorBoundary>} />
+                <Route path="/s/:code" element={<Screen name="shared-link"><SharedSessionPage /></Screen>} />
                 {/* Accepting is how an account gets its first membership, so
                     this route cannot sit behind the community shell. */}
                 <Route path="/invites/:token" element={<Suspense fallback={<Loading />}><InvitePage /></Suspense>} />
