@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./auth/redirect', () => ({ redirectTo: vi.fn() }))
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 import { t } from './i18n'
 import { jsonBody, mockFetch } from './test/fetchMock'
@@ -77,6 +77,31 @@ describe('App auth gate', () => {
     expect(screen.queryByRole('menuitem', { name: t('nav.logout') })).not.toBeInTheDocument()
     const logoutCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/logout'))
     expect((logoutCall as [string, RequestInit])[1].credentials).toBe('include')
+  })
+
+  it('keeps the account menu open and the session when sign-out fails', async () => {
+    const fetchMock = mockFetch({
+      'GET /api/auth/me': () => ({ body: sessionUser }),
+      'GET /api/communities': () => ({
+        body: { items: [{ id: 'c1', slug: 'acme', name: 'Acme', role: 'member' }] },
+      }),
+      'POST /api/auth/logout': () => ({ status: 500, body: { code: 'INTERNAL' } }),
+    })
+
+    render(<App />)
+    expect(await screen.findByRole('button', { name: 'Account menu' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: t('nav.logout') }))
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/auth/logout'))).toBe(true)
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(screen.getByRole('menuitem', { name: t('nav.logout') })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument()
   })
 
   it('lets an account without a community sign out', async () => {

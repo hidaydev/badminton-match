@@ -249,8 +249,14 @@ export default function HomeLayout() {
                         tabIndex={-1}
                         type="button"
                         onClick={() => {
-                          setAccountOpen(false)
-                          void logout()
+                          // Close the menu only once sign-out has gone through; a failed
+                          // one (offline) keeps it open so the user can try again.
+                          logout().then(
+                            () => setAccountOpen(false),
+                            () => {
+                              // The session is still live; the menu stays open for a retry.
+                            },
+                          )
                         }}
                         className="flex min-h-11 items-center rounded-lg px-3 text-left text-error hover:bg-elevated hover:text-error"
                       >
