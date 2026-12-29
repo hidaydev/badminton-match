@@ -182,6 +182,29 @@ describe('useAppUpdate', () => {
     expect(screen.getByText('refresh')).toBeInTheDocument()
   })
 
+  it('keeps polling quietly when an update check fails offline', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const registration = fakeRegistration({
+      update: vi.fn(async () => {
+        throw new TypeError('Failed to fetch')
+      }),
+    })
+    installContainer(registration)
+
+    await act(async () => {
+      render(<Harness />)
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS)
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS)
+    })
+
+    expect(registration.update).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('idle')).toBeInTheDocument()
+  })
+
   it('stops polling when the board unmounts', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     const registration = fakeRegistration()

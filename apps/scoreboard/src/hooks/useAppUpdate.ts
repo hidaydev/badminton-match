@@ -68,10 +68,14 @@ export function useAppUpdate(options: AppUpdateOptions = {}): AppUpdate {
       // device that has been open since the morning.
       if (typeof reg.update === 'function') {
         poll = setInterval(() => {
-          void reg.update().then(() => {
-            // A dismissed worker stays in `waiting`; surface it again on each poll.
-            if (mounted && reg.waiting && container.controller) showWaiting(reg.waiting)
-          })
+          void reg.update()
+            .then(() => {
+              // A dismissed worker stays in `waiting`; surface it again on each poll.
+              if (mounted && reg.waiting && container.controller) showWaiting(reg.waiting)
+            })
+            .catch(() => {
+              // Offline or a refused check; the next tick tries again.
+            })
         }, updateIntervalMs)
       }
     })
