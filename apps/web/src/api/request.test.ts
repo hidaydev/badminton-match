@@ -26,6 +26,22 @@ describe('shared request transport', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
+  it('sends no further attempt once the caller aborts during the backoff', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ code: 'UNAVAILABLE' }), { status: 503 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+
+    const promise = request('/flaky', { signal: controller.signal }, { retryBaseDelayMs: 10, maxRetries: 3 })
+    const failure = expect(promise).rejects.toMatchObject({ name: 'AbortError' })
+    await vi.advanceTimersByTimeAsync(1)
+    controller.abort()
+    await vi.advanceTimersByTimeAsync(100)
+
+    await failure
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('aborts a hanging request at the timeout', async () => {
     vi.useFakeTimers()
     vi.stubGlobal(
