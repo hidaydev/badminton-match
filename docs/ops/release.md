@@ -74,18 +74,6 @@ match the last tag.
    release: HEAD does not contain origin/main; merge origin/main, run the full gate on the merge and tag that commit (QA-04)
    ```
 
-   **v2.0.0 only, historical:** that release superseded v1 wholesale, so its
-   cutover commit was `git merge -s ours origin/main`. Its tree stayed exactly
-   the v2 tree and its parents record both histories. A real merge was not
-   available for that pair: `git merge origin/main` into the release candidate
-   produced 139 conflicts, 116 of them under `apps/` (76 delete/update against
-   the v1 tree that `main` then carried, 45 both-modified, 18 both-added).
-   `main` has been the v2 tree since, so a release commit is an ordinary
-   descendant of `main` and the check above is the whole requirement. The full
-   gate runs on the commit that is tagged, not on a merge: record its SHA in the
-   release notes next to the coverage baseline date, so the number and the tree
-   it describes travel together.
-
    **The first release needs a baseline.** With no earlier tag, pass
    `--baseline`; without it the tool stops at
 
@@ -139,7 +127,7 @@ match the last tag.
    resolve (a cache pin named such a commit once); `./task ci-guards` proves the
    pin shape.
 
-### What the tag now refuses
+### What the tag refuses
 
 `Release: tag integrity` runs three checks before any build. Each one fails closed,
 and each one is reproducible on a laptop:
@@ -155,8 +143,8 @@ that the tag contains main. `cutover.sh` still scrapes the digest from that body
 so it still carries exactly one `digest: sha256:…` line and the workflow rejects a
 tag message that adds a second digest-shaped string.
 
-Before the first signed release, install `cosign` on the VPS, put the public key
-in `/srv/qouver/apps/majadu/env/cosign.pub` (mode 600), and set
+The host needs `cosign` installed and the public key at
+`/srv/qouver/apps/majadu/env/cosign.pub` (mode 600). `release.yml` needs
 `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` as GitHub Actions secrets. The deploy
 refuses to pull a digest it cannot verify.
 
@@ -177,12 +165,6 @@ and a GPG signing key), so `git tag -s` as configured produces a signature that
 git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_ed25519.pub \
   tag -s -F .cache/release/v<version>.md v<version>
 ```
-
-`ops/scripts/release-preflight.sh` prints `warn: .github/allowed_signers is not
-committed` when the file is absent. That warning is stale prose from a tree where
-`release.yml` fell back to the GitHub API; the fallback is gone, so a missing
-anchor now fails the tag outright. Treat the line as a failure and commit the
-file.
 
 ## 3. What the deploy does
 
