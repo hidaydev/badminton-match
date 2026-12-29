@@ -19,20 +19,44 @@ type
 
 const
   jsonType = "application/json"
+  # Code defaults for the two HTTP deadlines, read from the environment (the
+  # approved exception to the config rule in CLAUDE.md). The header deadline is
+  # qummy's own 10 s. The idle deadline is longer than the 10 s share-page poll,
+  # so a poll reuses its keep-alive connection instead of reconnecting.
+  defaultHeaderTimeoutMs = 10_000
+  defaultIdleTimeoutMs = 30_000
+
+proc timeoutFromEnv*(name: string, fallback: int): int =
+  ## The web bounds belong to this process, not to `db.openDb`: a malformed
+  ## value falls back to the documented default instead of refusing to start,
+  ## because losing the bound to a typo would be the failure it prevents.
+  let raw = getEnv(name).strip()
+  if raw.len == 0:
+    return fallback
+  try:
+    result = parseInt(raw)
+  except ValueError:
+    result = fallback
+  if result < 0:
+    result = fallback
 
 proc apiServerConfig*(workers: int): qummy.ServerConfig =
   ## The qummy settings the API runs with. qummy's defaults add timeouts, a
   ## connection cap, a task cap, automatic compression and signal handlers that
-  ## mummy never had, so each of those is set to the value that keeps mummy's
-  ## behaviour (0 turns a timeout or a cap off). `main` owns SIGTERM and runs the
-  ## drain window itself, so qummy must not install its own handler.
+  ## mummy never had. The header and idle deadlines are on, read from
+  ## MAJADU_HTTP_HEADER_TIMEOUT_MS and MAJADU_HTTP_IDLE_TIMEOUT_MS (0 turns one
+  ## off). The body and write deadlines and the caps stay at 0, as mummy had
+  ## them. `main` owns SIGTERM and runs the drain window itself, so qummy must
+  ## not install its own handler.
   result = defaultServerConfig()
   result.workerThreads = workers
   result.ioThreads = 1
   result.installSignalHandlers = false
-  result.headerTimeout = 0.0
+  result.headerTimeout = float(timeoutFromEnv("MAJADU_HTTP_HEADER_TIMEOUT_MS",
+    defaultHeaderTimeoutMs)) / 1000.0
+  result.idleTimeout = float(timeoutFromEnv("MAJADU_HTTP_IDLE_TIMEOUT_MS",
+    defaultIdleTimeoutMs)) / 1000.0
   result.bodyTimeout = 0.0
-  result.idleTimeout = 0.0
   result.writeTimeout = 0.0
   result.maxConnections = 0
   result.maxQueuedTasks = 0

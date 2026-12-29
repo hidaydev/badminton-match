@@ -1,4 +1,4 @@
-import std/[atomics, cpuinfo, json, net, os, posix, strutils]
+import std/[atomics, cpuinfo, json, net, os, posix]
 import qummy
 import app
 import build_info
@@ -91,20 +91,6 @@ proc serveMetrics(args: MetricsArgs) {.thread.} =
     # without metrics, and only this line says why.
     {.cast(gcsafe).}:
       logError("metrics listener stopped", [("detail", error.msg)])
-
-proc timeoutFromEnv(name: string, fallback: int): int =
-  ## The web bounds belong to this process, not to `db.openDb`: a malformed
-  ## value falls back to the documented default instead of refusing to start,
-  ## because losing the bound to a typo would be the failure it prevents.
-  let raw = getEnv(name).strip()
-  if raw.len == 0:
-    return fallback
-  try:
-    result = parseInt(raw)
-  except ValueError:
-    result = fallback
-  if result < 0:
-    result = fallback
 
 type
   BootedApi* = object
