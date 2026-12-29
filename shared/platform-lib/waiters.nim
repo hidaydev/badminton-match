@@ -4,7 +4,7 @@
 ## condition, returns as soon as it holds, and names the last observed state when
 ## the bound passes, so a red run says what it was still waiting for.
 
-import std/[httpclient, monotimes, net, os, times]
+import std/[httpclient, monotimes, os, times]
 
 ## How often a condition is re-read. Short enough that a passing wait costs
 ## milliseconds, long enough that a failing one does not spin a core.
@@ -37,14 +37,3 @@ proc waitForHttp*(url: string, status = 200, timeoutMs = 10000) =
   ## Waits for a booted server to answer `status` on `url`.
   waitUntil(proc(): bool = answersWithStatus(url, status),
     proc(): string = "GET " & url & " did not answer " & $status, timeoutMs)
-
-proc acceptsConnections*(port: Port, address = "127.0.0.1"): bool =
-  ## One probe of a listening socket. Used by suites whose stub is not an HTTP
-  ## server, so "the port answers" is the readiness condition.
-  try:
-    let probe = newSocket()
-    defer: probe.close()
-    probe.connect(address, port)
-    result = true
-  except CatchableError:
-    result = false

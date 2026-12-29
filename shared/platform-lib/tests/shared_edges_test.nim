@@ -58,6 +58,17 @@ proc freePort(): Port =
   probe.close()
   port
 
+proc acceptsConnections(port: Port, address = "127.0.0.1"): bool =
+  ## One probe of a listening socket. Used by suites whose stub is not an HTTP
+  ## server, so "the port answers" is the readiness condition.
+  try:
+    let probe = newSocket()
+    defer: probe.close()
+    probe.connect(address, port)
+    result = true
+  except CatchableError:
+    result = false
+
 suite "hex":
   test "hexBytes round-trips bytesHex":
     let bytes = @[0x00'u8, 0x7f'u8, 0x80'u8, 0xff'u8]
