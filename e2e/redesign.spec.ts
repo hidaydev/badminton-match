@@ -15,14 +15,18 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('inner pages show a unified back bar with the page name and return home', async ({ page }) => {
-  const { communitySlug } = state()
+  const { communitySlug, communityName, playerName, sessionTitle, tournamentName } = state()
 
+  // `ready` is the screen's own content. The header is in the shell, so it shows
+  // before the screen's lazy chunk and data arrive; leaving then cancels that
+  // chunk, and safeLazy reloads the outgoing page over the next navigation. Wait
+  // for the content before the next goto, as visual.spec.ts does (VisualRoute.ready).
   const screens = [
-    { path: `/c/${communitySlug}/rankings`, label: t('rankings.title') },
-    { path: `/c/${communitySlug}/tournaments`, label: t('tournaments.title') },
-    { path: `/c/${communitySlug}/sessions`, label: t('sessions.title') },
-    { path: `/c/${communitySlug}/players`, label: t('players.title') },
-    { path: `/c/${communitySlug}/settings`, label: t('admin.title') },
+    { path: `/c/${communitySlug}/rankings`, label: t('rankings.title'), ready: playerName },
+    { path: `/c/${communitySlug}/tournaments`, label: t('tournaments.title'), ready: tournamentName },
+    { path: `/c/${communitySlug}/sessions`, label: t('sessions.title'), ready: sessionTitle },
+    { path: `/c/${communitySlug}/players`, label: t('players.title'), ready: playerName },
+    { path: `/c/${communitySlug}/settings`, label: t('admin.title'), ready: communityName },
   ] as const
 
   for (const screen of screens) {
@@ -30,6 +34,9 @@ test('inner pages show a unified back bar with the page name and return home', a
     const header = page.getByRole('banner')
     await expect(header.getByRole('button', { name: t('shell.back') })).toBeVisible()
     await expect(header.getByText(screen.label, { exact: true })).toBeVisible()
+    await expect(
+      page.getByText(screen.ready, { exact: true }).filter({ visible: true }).first(),
+    ).toBeVisible()
   }
 
   // Navigate from home into Settings so browser history returns cleanly home.
