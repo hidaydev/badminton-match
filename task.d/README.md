@@ -94,9 +94,3 @@ explicit `--nimcache` does not add a suffix.
   append-only tables (`account.audit`, `player.merge_log`, `import.row_map`) —
   the owner/postgres role, not `bm2_app`.
 - `.cache/` and `nimcache/` are ignored by Git.
-
-## Timing on the development machine (2026-11-03)
-
-- Cold `./task check` (empty `.cache`): 2.4 s
-- Warm `./task check`: 2.2 s
-- `./task build` warm: 2.2 s
