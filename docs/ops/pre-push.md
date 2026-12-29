@@ -38,12 +38,3 @@ The pattern is `^docs/(audits?|plan/reviews)/`, so both `docs/audit/` and
 
 If that happens, move the files to `.local/` and commit the removal;
 do not bypass the hook with `--no-verify` unless you really know why.
-
-## History
-
-The published history has already been rewritten once: both directories were
-removed from all refs with `git filter-repo --invert-paths`, so that
-`git log --all -- docs/audit docs/audits docs/plan/reviews` is empty. All commit
-SHAs changed and old branches were rewritten too. The pre-rewrite bundle is no
-longer kept on this machine; take it from a copy that still has it if an old
-commit needs to be recovered.
