@@ -1,6 +1,6 @@
 # Majadu App — Design System
 
-Version: 3.2.0
+Version: 4.0.0
 Last reviewed: 2026-12-29
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
@@ -199,35 +199,38 @@ Four spacing steps, three radii, three elevations, two durations.
 
 | Radius | Token | Tailwind | Usage |
 |--------|-------|----------|-------|
-| `0.5rem` | `--radius-lg` | `rounded-lg` | Chips, inputs |
-| `0.75rem` | `--radius-xl` | `rounded-xl` | Buttons, **list rows** |
-| `1rem` | `--radius-2xl` | `rounded-2xl` | **Launcher tiles**, sheet and panel surfaces |
+| `0.5rem` | `--radius-lg` | `rounded-lg` | Outline chips, the header icon controls |
+| `0.75rem` | `--radius-xl` | `rounded-xl` | Buttons, **list rows**, **launcher tiles**, inputs, toast |
+| `1rem` | `--radius-2xl` | `rounded-2xl` | Top corners of the bottom sheet, `ActionsMenu`, `UpdateBanner`, the scoreboard footer |
+
+`Card` uses `xl` by default and in every current use; no screen passes `2xl`.
 
 | Elevation | Token | Tailwind | Usage |
 |-----------|-------|----------|-------|
-| Raised | `--shadow-sm` | `shadow-sm` | Chips, badges |
-| Panel | `--shadow-md` | `shadow-md` | Cards, menus |
-| Sheet | `--shadow-lg` | `shadow-lg` | Overlays |
+| Raised | `--shadow-sm` | `shadow-sm` | The selected pill tab (`Tabs`) |
+| Panel | `--shadow-md` | `shadow-md` | Defined in `@theme`; no component uses it |
+| Sheet | `--shadow-lg` | `shadow-lg` | Bottom sheet (`Overlay`), toast, action and account menus |
 
 ### Row and container recipes — Batch B
 
 One row recipe and one tile recipe. A screen picks one; it does not restyle a
-`Card` to look like the other.
+`Card` to look like the other. Both use the one card radius in use, `xl`.
 
 | Site | Recipe | Where |
 |------|--------|-------|
 | List row | `Card radius="xl" padding="sm"` | Sessions, players, settings rows, standings rows |
-| Launcher tile | `Card radius="2xl"` (the default) | Both Home grids |
+| Launcher tile | `Card variant="interactive" radius="xl"`, with the tile's own `px-3 py-3 min-h-11` at the call site | The Home tools grid in `src/legacy/pages/HomePage.tsx` |
 
-- `Card` defaults stay `radius="2xl"` and `padding="none"`, so the tile recipe is
-  written by leaving the radius out, not by passing `radius="2xl"`.
-- A list row that passes `radius="2xl"` or a page that spells
-  `rounded-xl border border-border-subtle bg-surface` is drift.
+- `Card` defaults are `radius="xl"` and `padding="none"`. A call site that wants
+  the default radius leaves the prop out.
+- A `Card` with `radius="2xl"` is not used by any screen. A row or tile that
+  passes it is drift, and so is a page that spells
+  `rounded-xl border border-border-subtle bg-surface`.
 - `padding="sm"` is the row's inner padding (p-3); a row does not add its own
   `px-*`/`py-*` on top of it.
 
 Checkable: a list row is a `Card` with `radius="xl"` and `padding="sm"` in the
-same opening tag; a Home launcher tile has no `radius` prop.
+same opening tag; a Home launcher tile passes `radius="xl"`, never `2xl`.
 
 ### Section rhythm — Batch B
 
@@ -352,8 +355,8 @@ Five variants. Each has one job, and the class strings stay in
 | Variant | Tokens | Use when | Never |
 |---|---|---|---|
 | `primary` | `bg-accent`, `text-ground`, `font-semibold` | The single forward action of the screen or of one card | Twice in the same card, or next to another `primary` |
-| `secondary` | `border-border`, `text-fg`, hover on `bg-elevated` | A real alternative next to a primary: cancel, retry, back, paging | As a decorative twin of primary when the action is the only one |
-| `danger` | `border-border`, `text-error`, hover on `bg-elevated` | An action that destroys or overwrites data | A reversible action, or a neutral dismiss |
+| `secondary` | `border-border`, `bg-elevated`, `text-fg`; hover `bg-border/60` | A real alternative next to a primary: cancel, retry, back, paging | As a decorative twin of primary when the action is the only one |
+| `danger` | `border-error/40`, `bg-error/10`, `text-error`; hover `bg-elevated` | An action that destroys or overwrites data | A reversible action, or a neutral dismiss |
 | `ghost` | `text-fg-dim`, no border, underline on hover | Low-emphasis inline action inside a card, row or block of text | As a row's primary action |
 | `dashed` | dashed `border-border`, `text-fg-dim`, hover border `accent` | An empty slot that adds an item (player, pair, fixed match) | Anywhere the slot is already filled |
 
@@ -377,8 +380,8 @@ not shipped.
 | Default | Readable at WCAG AA on its surface | Variant tokens |
 | Hover | Visible change with no layout shift | Filter or background change, never size |
 | Focus-visible | 2px accent ring with offset, visible on dark and light surfaces | `focus-ring` utility |
-| Active | Scale `0.99`, no ring change | Utility class |
-| Disabled | 50% opacity, `cursor: not-allowed`, no active scale, no hover change | `disabled` attribute |
+| Active | Button scales to `0.97`; Chip and `Card variant="interactive"` scale to `0.99`; no ring change | Class in the component |
+| Disabled | 50% opacity (`disabled-dim`), `cursor: not-allowed`, no active scale on Button and Chip. Hover styles still apply to a disabled Button | `disabled` attribute |
 | Loading | `aria-busy="true"`, unchanged label, spinner, submit blocked | `loading` prop |
 | Pressed / selected | `aria-pressed` or `aria-selected`, accent border plus accent ink | Toggle and chip only |
 
@@ -486,10 +489,10 @@ chip keeps 44px, and the overflow is visible as a partial chip, never a cut
 ### Card
 
 `src/components/Card.tsx` — the panel container. `padding` is `none` (default),
-`sm` (p-3), `md` (p-4) or `lg` (p-6); `radius` is `2xl` (default), `xl` or `lg`.
+`sm` (p-3), `md` (p-4) or `lg` (p-6); `radius` is `xl` (default), `2xl` or `lg`.
 The three radii stay available on purpose, but the recipe picks one: **a list row
-is `radius="xl" padding="sm"`; a launcher tile is `radius="2xl"`** (see *Row and
-container recipes — Batch B*). `variant` is `panel` (default), `flush` or
+is `radius="xl" padding="sm"`; a launcher tile is `radius="xl"` with
+`variant="interactive"`** (see *Row and container recipes — Batch B*). `variant` is `panel` (default), `flush` or
 `interactive`: `flush` adds `overflow-hidden` for children that draw their own
 dividers, such as a list or a table. The remaining div props pass through.
 `CARD_RECIPE` is exported for the one component that has to spell the recipe on a
@@ -879,7 +882,7 @@ nine pass; a failure names the recipe, not the screen.
 | # | Rule | Check |
 |---|------|-------|
 | 1 | One page-title recipe | `grep -rn 'sm:text-2xl' apps/web/src/components apps/web/src/pages` returns nothing for a heading; `PageHeader.tsx` holds `text-lg font-bold` and `sm:text-xl` |
-| 2 | Row and tile radii | a list row's `Card` carries `radius="xl"` with `padding="sm"`; a Home launcher tile passes no `radius` |
+| 2 | Row and tile radii | a list row's `Card` carries `radius="xl"` with `padding="sm"`; a Home launcher tile passes `radius="xl"`, never `2xl` |
 | 3 | One tab strip | `ls apps/web/src/components/TabBar.tsx` and both test files are gone; `Tabs` declares `variant?: 'pill' \| 'underline'`; `grep -rn 'indigo' apps/web/src/legacy/components/SummaryModal.tsx` returns nothing in the tab classes |
 | 4 | One chip | `Chip` declares `variant?: 'outline' \| 'pill'`; `grep -rn 'rounded-full.*px-2.5' apps/web/src` hits no `<button>`; rankings and tournaments import `Chip` |
 | 5 | Section rhythm | `SettingsPage.tsx` has no `<section className="mt-6">`; page sections use `mt-8`, row columns `gap-3`, rows `gap-2` |
