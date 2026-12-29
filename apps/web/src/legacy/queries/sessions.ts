@@ -674,10 +674,10 @@ export function useSetGameSkipped(sessionId: string) {
 
 export function useReplacePlayer(sessionId: string) {
   const queryClient = useQueryClient()
-  return useOptimisticSessionMutation(
+  return useOptimisticSessionMutation<{ playerId: string; newName: string }>(
     sessionId,
     (old, vars) => {
-      const { playerId, newName } = vars as { playerId: string; newName: string }
+      const { playerId, newName } = vars
       return replacePlayerNameInSnapshot(old, playerId, newName)
     },
     () => invalidateSessionQueries(queryClient),
@@ -745,10 +745,10 @@ export function useFetchSession() {
 
 export function useChangePlayer(sessionId: string) {
   const queryClient = useQueryClient()
-  return useOptimisticSessionMutation(
+  return useOptimisticSessionMutation<{ target: SwapTarget; newName: string; playerName: string }>(
     sessionId,
     (old, vars) => {
-      const { target, newName, playerName } = vars as { target: SwapTarget; newName: string; playerName: string }
+      const { target, newName, playerName } = vars
       const newSchedule = applyChange(old.schedule, target, newName)
       const newPlayers = rebuildPlayersFromSchedule(newSchedule, old.players, newName, playerName)
       return {
