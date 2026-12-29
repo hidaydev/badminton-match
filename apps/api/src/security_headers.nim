@@ -29,6 +29,14 @@ proc originAllowed*(snapshot: Snapshot, origin: string): bool =
     return true
   origin in allowedOrigins(snapshot)
 
+proc hasCookie*(header, name: string): bool =
+  ## Whether a Cookie header carries `name`. The name must start a token, so a
+  ## cookie such as `x_majadu_session=` is not taken for the session.
+  for part in header.split(';'):
+    if part.strip().startsWith(name & "="):
+      return true
+  false
+
 proc csrfCheck*(request: Request, snapshot: Snapshot): CsrfVerdict =
   ## Browser requests must come from an allowed origin. `Sec-Fetch-Site` is
   ## checked too because a cross-site form post can omit Origin. A request that
@@ -44,7 +52,7 @@ proc csrfCheck*(request: Request, snapshot: Snapshot): CsrfVerdict =
   let site = request.headers["Sec-Fetch-Site"]
   if site.len > 0 and site notin ["same-origin", "none"]:
     return csrfRejected
-  if request.headers["Cookie"].contains("majadu_session="):
+  if hasCookie(request.headers["Cookie"], "majadu_session"):
     return csrfRejected
   csrfOk
 
