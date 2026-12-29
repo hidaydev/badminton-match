@@ -16,7 +16,11 @@ export default function App() {
   const showModal = isInstallable && !dismissed && readStoredValue('pwa-install-shown') !== today
 
   async function handleInstall() {
-    await prompt()
+    try {
+      await prompt()
+    } catch (error) {
+      console.error('install prompt failed', error)
+    }
     writeStoredValue('pwa-install-shown', today)
     setDismissed(true)
   }

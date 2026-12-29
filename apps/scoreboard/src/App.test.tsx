@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { act } from 'react'
+import { resetInstallPromptQueue } from '@majadu/scoreboard-ui'
 import App from './App'
 
 const updateMock = vi.hoisted(() => ({
@@ -29,6 +30,7 @@ beforeEach(() => {
   updateMock.needRefresh = false
   updateMock.applyUpdate.mockClear()
   updateMock.dismiss.mockClear()
+  resetInstallPromptQueue()
 })
 
 describe('App', () => {
@@ -95,6 +97,33 @@ describe('App', () => {
     expect(prompt).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem('pwa-install-shown')).toBe(today())
     expect(screen.queryByRole('dialog', { name: 'Install app' })).not.toBeInTheDocument()
+  })
+
+  it('closes the sheet and logs when the install prompt is rejected', async () => {
+    setUserAgent('Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0')
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const event = new Event('beforeinstallprompt') as Event & {
+      prompt: () => Promise<void>
+      userChoice: Promise<{ outcome: string }>
+    }
+    event.prompt = vi.fn(async () => {
+      throw new DOMException('prompt already used', 'InvalidStateError')
+    })
+    event.userChoice = Promise.resolve({ outcome: 'dismissed' })
+
+    render(<App />)
+    act(() => {
+      window.dispatchEvent(event)
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Install App' }))
+    })
+
+    expect(consoleError).toHaveBeenCalledWith('install prompt failed', expect.any(DOMException))
+    expect(localStorage.getItem('pwa-install-shown')).toBe(today())
+    expect(screen.queryByRole('dialog', { name: 'Install app' })).not.toBeInTheDocument()
+    consoleError.mockRestore()
   })
 
   it('does not offer installation on a desktop browser with no install event', () => {
