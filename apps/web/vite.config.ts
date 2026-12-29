@@ -3,7 +3,7 @@
 // - dev: the proxy below strips `/api` before hitting the local API
 // - prod/preview: vercel.json rewrites `/api/:path*` to the API origin
 // VITE_API_BASE overrides both (e.g. https://api.qouver.com) for checks that do
-// not run behind either proxy; `src/auth/api.ts` reads it.
+// not run behind either proxy; `src/api/request.ts` reads it.
 // E2E_API_PROXY points the proxy at the API the e2e harness started, so the
 // browser flow (including the OIDC stub redirect) stays on one origin.
 import { fileURLToPath } from 'node:url'
@@ -56,9 +56,10 @@ export default defineConfig({
       // second time only duplicates the precache entries.
       includeManifestIcons: false,
       workbox: {
-        // Precaching is the app shell only. Anything heavier than this (the
-        // social-export backgrounds, team photos) is fetched on demand by the
-        // runtime rules below instead of on the first install.
+        // Precache cap: a build asset over 320 KiB is not precached. Every asset
+        // under the cap is, lazy route chunks included. The social-export
+        // backgrounds and team photos sit outside globPatterns, so the runtime
+        // rules below serve them.
         maximumFileSizeToCacheInBytes: 320 * 1024,
         navigateFallback: '/index.html',
         // The API shares this origin under /api: a navigation there (the OIDC
@@ -97,7 +98,7 @@ export default defineConfig({
         name: 'MAJADU',
         short_name: 'MAJADU',
         description: 'Badminton scheduler & tournament manager',
-        // Same ground as `--color-ground` in index.css and the `<meta
+        // Same ground as `--color-ground` in packages/design-tokens/tokens.css and the `<meta
         // name="theme-color">` in index.html: installers and the browser chrome
         // must not disagree with the app behind them.
         lang: 'en',
@@ -116,10 +117,10 @@ export default defineConfig({
   server: { proxy },
   preview: { port: 4174, strictPort: true, proxy },
   build: {
-    // The service worker only precaches chunks under the 320 KiB cap
-    // (maximumFileSizeToCacheInBytes, see the PWA config above), so the
-    // dependencies get their own chunks. Only vendor
-    // code is grouped: a size-split group for `src/legacy` mixed eagerly and
+    // Only vendor code is grouped into its own chunks. The 180 KiB maxSize is
+    // not a hard limit: the largest vendor chunk is about 198 KiB today, still
+    // under the 320 KiB precache cap (maximumFileSizeToCacheInBytes, see the PWA
+    // config above). A size-split group for `src/legacy` mixed eagerly and
     // lazily imported modules into one chunk, which dragged the summary modal
     // (and dnd-kit with it) back into the first load.
     rolldownOptions: {
