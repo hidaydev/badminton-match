@@ -93,10 +93,10 @@ proc bodyLimits*(snapshot: Snapshot): tuple[guardBytes, socketBytes: int] =
   ## The guard is the configured value; the socket cap is the registry ceiling
   ## for that key, never the configured value, so the guard answers every legal
   ## configuration with the 413 envelope. A body past the ceiling is answered by
-  ## qummy before any handler runs, with a bare 413 (Content-Length 0,
-  ## Connection: close, Date) and no problem document; qummy closes the socket
-  ## once that response is sent. That response carries none of the security
-  ## headers, because qummy's reject path has no hook for them.
+  ## qummy before any handler runs, with a 413 that has no problem document.
+  ## That answer carries these same security headers: main sets them as
+  ## qummy's rejectHeaders, which every transport rejection (400, 413, 503)
+  ## sends. qummy closes the socket once that response is sent.
   let configured = snapshot.intValue(%*{}, keySecurityMaxBodyBytes)
   (configured, max(configured, socketBodyCeiling()))
 

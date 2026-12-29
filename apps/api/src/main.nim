@@ -94,11 +94,13 @@ proc serveMetrics(args: MetricsArgs) {.thread.} =
 
 type
   BootedApi* = object
-    ## What `main` needs from a booted process: the installed handler and the
-    ## two body limits, both decided once from the config snapshot.
+    ## What `main` needs from a booted process: the installed handler, the
+    ## two body limits, both decided once from the config snapshot, and whether
+    ## cookies are secure, which decides the HSTS header on every answer.
     handler*: RequestHandler
     guardBytes*: int
     socketBytes*: int
+    cookieSecure*: bool
 
 proc bootHandler*(config: ProcessConfig, threads: int): BootedApi =
   ## Wires the real application. Every dependency is required here so a
@@ -151,9 +153,10 @@ proc bootHandler*(config: ProcessConfig, threads: int): BootedApi =
   logInfo("body limits", [
     ("guardBytes", $limits.guardBytes),
     ("socketBytes", $limits.socketBytes)])
-  install(newApp(database, oidc, keyring, config))
+  let app = newApp(database, oidc, keyring, config)
+  install(app)
   result = BootedApi(handler: handler(), guardBytes: limits.guardBytes,
-    socketBytes: limits.socketBytes)
+    socketBytes: limits.socketBytes, cookieSecure: app.cookieSecure)
 
 proc refuseStartup(message: string) {.noreturn.} =
   ## A misconfigured process must name the reason and exit, not leave an
@@ -162,10 +165,13 @@ proc refuseStartup(message: string) {.noreturn.} =
   quit(1)
 
 proc newApiServer*(booted: BootedApi, threads: int): Server =
-  ## The one place the body cap reaches the socket, so a boot test can exercise
-  ## the same wiring `main` uses instead of repeating it.
+  ## The one place the body cap and the rejection headers reach the socket, so a
+  ## boot test can exercise the same wiring `main` uses instead of repeating it.
+  ## The rejection headers are the set every answer carries (app.send), so a
+  ## 400, 413 or 503 that qummy writes before any handler also has them.
   var settings = apiServerConfig(threads)
   settings.maxBodyLen = booted.socketBytes
+  settings.rejectHeaders = securityHeaders(booted.cookieSecure)
   newServer(booted.handler, websocketHandler(), structuredLogHandler, settings)
 
 proc main() =
