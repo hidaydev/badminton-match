@@ -1,13 +1,21 @@
-# Dead declarations and unused imports the quiet Nim pass lets through, one per
-# line:
+# Dead declarations, unused imports and unused exported names the dead-code gate
+# lets through. One `path:name` per line, with the reason on the comment line
+# above it; the name is the one the compiler or the name count reports:
 #
-#   path:name   # the declaration the compiler named
+#   # reason: built by a macro at compile time, so no call site spells it out
+#   path:name
 #
-# `./task check` runs `nim check --hints:on --warnings:on` a second time and
-# fails on every `XDeclaredButNotUsed`, `UnusedImport`, `ShadowIdent`,
-# `CaseTransition` and `UserWarning` that is not listed here. The first pass
-# keeps `--hints:off` so its output stays readable; this file is the reviewed
-# remainder, not a place to mute a new finding.
+# `./task deadcode` (run by `./task check`) has two passes:
+#
+# 1. It runs `nim check --hints:on --warnings:on` a second time and fails on
+#    every `XDeclaredButNotUsed`, `UnusedImport`, `ShadowIdent`, `CaseTransition`
+#    and `UserWarning` that is not listed here. The first pass keeps
+#    `--hints:off` so its output stays readable; this file is the reviewed
+#    remainder, not a place to mute a new finding.
+# 2. It counts every exported routine, type and const name across the tracked
+#    Nim files and fails at a count of 1, the declaration alone. Operators in
+#    backquotes are not counted. A name that only generated code calls may be
+#    listed here with its reason; an unused export is removed, not listed.
 #
 # SQ-07 deleted `classify` and its entry; the pass prints every allowlisted
 # finding on each run, so a stale line stays visible.

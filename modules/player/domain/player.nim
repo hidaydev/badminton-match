@@ -20,11 +20,6 @@ type
     ppGender = "invalid_gender"
     ppTier = "invalid_tier"
 
-  AliasProblem* = enum
-    apBlank = "blank_alias"
-    apTooLong = "alias_too_long"
-    apDuplicate = "duplicate_alias"
-
   PlayerPatch* = object
     ## Only fields the caller actually sent are changed. `clearTier` exists
     ## because JSON null and "absent" cannot be told apart by `Option` alone.
