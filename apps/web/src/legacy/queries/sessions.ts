@@ -6,6 +6,7 @@ import type { GranularSwapTarget } from './endpoints'
 import type { CloudSnapshot, SessionMeta } from './types'
 import { isVersionMismatch, isLockedError, isContentionError } from './errors'
 import { ApiError } from './retry'
+import { useAsyncEffect } from '../../hooks/useAsyncEffect'
 import type { SwapTarget, TeamSwapTarget } from '../utils/swap'
 import { rebuildPlayersFromSchedule } from '../utils/reconcilePlayers'
 import { applyChange } from '../utils/swap'
@@ -285,10 +286,13 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
   const [connected, setConnected] = useState(false)
   const [reconnecting, setReconnecting] = useState(false)
 
-  useEffect(() => {
-    // The cleanup below already resets the flags, so a disabled hook is a no-op.
+  useAsyncEffect((scope) => {
+    // The teardown below already resets the flags, so a disabled hook is a no-op.
     if (!sessionId || !enabled) return
-    let active = true
+    // Set when the server ends the stream for good (full, revoked, refusal).
+    // Unmount is tracked by scope.live.
+    let stopped = false
+    const isActive = () => scope.live && !stopped
     let socket: WebSocket | null = null
     let timer: ReturnType<typeof setTimeout> | null = null
     let pingTimer: ReturnType<typeof setInterval> | null = null
@@ -312,7 +316,7 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
     }
 
     const retry = () => {
-      if (!active) return
+      if (!isActive()) return
       setReconnecting(true)
       const delay = Math.min(30_000, 1_000 * 2 ** attempt)
       attempt += 1
@@ -322,7 +326,7 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
     const connect = async () => {
       try {
         const { ticket } = await issueSessionTicket(sessionId)
-        if (!active) return
+        if (!isActive()) return
         const slug = activeCommunitySlug()
         socket = new WebSocket(
           `${socketBase()}/ws/c/${encodeURIComponent(slug)}` +
@@ -388,7 +392,7 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
           if (frame.type === 'full' || frame.type === 'revoked') {
             // The link is gone or this process is full; stop reconnecting and
             // let the polling path keep the screen correct.
-            active = false
+            stopped = true
             stopPing()
             socket?.close()
           }
@@ -401,7 +405,7 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
         socket.onerror = () => socket?.close()
       } catch (error) {
         if (isPermanentRefusal(error)) {
-          active = false
+          stopped = true
           setReconnecting(false)
           return
         }
@@ -409,15 +413,19 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
       }
     }
 
-    void connect()
-    return () => {
-      active = false
+    // Teardown runs in registration order: the reconnect timer, the ping, the
+    // socket, then the state flags.
+    scope.onCleanup(() => {
       if (timer !== null) clearTimeout(timer)
-      stopPing()
-      socket?.close()
+    })
+    scope.onCleanup(stopPing)
+    scope.onCleanup(() => socket?.close())
+    scope.onCleanup(() => {
       setConnected(false)
       setReconnecting(false)
-    }
+    })
+
+    void connect()
   }, [sessionId, enabled, queryClient])
 
   return { connected, reconnecting }
