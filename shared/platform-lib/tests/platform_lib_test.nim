@@ -91,6 +91,11 @@ suite "redaction":
     check redact("/ws/share/abc123") == "/ws/share/{code}"
     check redact("/ws/share/abc123?x=1") == "/ws/share/{code}?x=1"
 
+  test "invite token path segment":
+    check redact("/invites/0f9e8d7c/accept") == "/invites/{token}/accept"
+    check redact("/majadu/invites/0f9e8d7c") == "/majadu/invites/{token}"
+    check redact("/c/my-club/invites") == "/c/my-club/invites"
+
   test "auth and cookie headers":
     check redact("Authorization: Bearer xyz") == "Authorization: REDACTED"
     check redact("Cookie: sid=abc") == "Cookie: REDACTED"
