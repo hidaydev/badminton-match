@@ -1,14 +1,19 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from '../router'
-import { ScoreboardSide, ScoreboardDivider, ScoreboardFooter, SCORE_CEILING } from '../components/scoreboard'
+import {
+  ScoreboardSide,
+  ScoreboardDivider,
+  ScoreboardFooter,
+  SCORE_CEILING,
+  SCOREBOARD_STORAGE_KEYS,
+  enterFullscreenLandscape,
+  exitFullscreen,
+} from '../components/scoreboard'
 import type { ScoreboardSideProps } from '../components/scoreboard'
 import { validateScore } from '../utils/scoreValidation'
 import { scoreboardLabels } from '../scoreboardLabels'
 import { PALETTE } from '../../theme/palette'
 import { t } from '../../i18n'
-
-const LS_RED = 'score-red'
-const LS_BLUE = 'score-blue'
 
 // Storage can be blocked or full. The scoreboard then keeps the values for this
 // visit only, instead of throwing out of the route.
@@ -35,29 +40,6 @@ function readLS(key: string) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-async function enterFullscreenLandscape(): Promise<string | null> {
-  if (!document.fullscreenEnabled) return t('scoreboard.fullscreenUnsupported')
-  try {
-    await document.documentElement.requestFullscreen()
-  } catch (e) {
-    return `Fullscreen failed: ${e instanceof Error ? e.message : String(e)}`
-  }
-  try {
-    await screen.orientation.lock('landscape')
-  } catch (_error) {
-    void _error
-  }
-  return null
-}
-
-async function exitFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-  } catch (_error) {
-    void _error
-  }
-}
-
 export interface OverlayConfig {
   matchId: string
   pairAName: string
@@ -72,16 +54,16 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const navigate = useNavigate()
   const labels = useMemo(() => scoreboardLabels(), [])
 
-  const [red, setRed] = useState(() => overlay ? overlay.initialScoreA : readLS(LS_RED))
-  const [blue, setBlue] = useState(() => overlay ? overlay.initialScoreB : readLS(LS_BLUE))
+  const [red, setRed] = useState(() => overlay ? overlay.initialScoreA : readLS(SCOREBOARD_STORAGE_KEYS.red))
+  const [blue, setBlue] = useState(() => overlay ? overlay.initialScoreB : readLS(SCOREBOARD_STORAGE_KEYS.blue))
   const [redName, setRedName] = useState(() => {
     if (overlay) return overlay.pairAName
-    const v = readStored('name-red')
+    const v = readStored(SCOREBOARD_STORAGE_KEYS.redName)
     return (v === 'Red' || v === null) ? '' : v
   })
   const [blueName, setBlueName] = useState(() => {
     if (overlay) return overlay.pairBName
-    const v = readStored('name-blue')
+    const v = readStored(SCOREBOARD_STORAGE_KEYS.blueName)
     return (v === 'Blue' || v === null) ? '' : v
   })
   const [editingRed, setEditingRed] = useState(false)
@@ -101,10 +83,10 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const blueTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fsErrorTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => { if (!overlay) writeStored(LS_RED, String(red)) }, [red, overlay])
-  useEffect(() => { if (!overlay) writeStored(LS_BLUE, String(blue)) }, [blue, overlay])
-  useEffect(() => { if (!overlay) writeStored('name-red', redName) }, [redName, overlay])
-  useEffect(() => { if (!overlay) writeStored('name-blue', blueName) }, [blueName, overlay])
+  useEffect(() => { if (!overlay) writeStored(SCOREBOARD_STORAGE_KEYS.red, String(red)) }, [red, overlay])
+  useEffect(() => { if (!overlay) writeStored(SCOREBOARD_STORAGE_KEYS.blue, String(blue)) }, [blue, overlay])
+  useEffect(() => { if (!overlay) writeStored(SCOREBOARD_STORAGE_KEYS.redName, redName) }, [redName, overlay])
+  useEffect(() => { if (!overlay) writeStored(SCOREBOARD_STORAGE_KEYS.blueName, blueName) }, [blueName, overlay])
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
@@ -158,7 +140,10 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
 
   const toggleFullscreen = useCallback(async () => {
     if (isFullscreen) { void exitFullscreen(); return }
-    const err = await enterFullscreenLandscape()
+    const err = await enterFullscreenLandscape({
+      unsupported: t('scoreboard.fullscreenUnsupported'),
+      failed: 'Fullscreen failed',
+    })
     if (err) {
       setFsError(err)
       if (fsErrorTimer.current) clearTimeout(fsErrorTimer.current)

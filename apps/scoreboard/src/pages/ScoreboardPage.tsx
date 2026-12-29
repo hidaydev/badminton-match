@@ -1,5 +1,13 @@
 import { useState, useCallback, useEffect, useMemo, useRef, Fragment } from 'react'
-import { ScoreboardSide, ScoreboardDivider, ScoreboardFooter, SCORE_CEILING } from '../components/scoreboard'
+import {
+  ScoreboardSide,
+  ScoreboardDivider,
+  ScoreboardFooter,
+  SCORE_CEILING,
+  SCOREBOARD_STORAGE_KEYS,
+  enterFullscreenLandscape,
+  exitFullscreen,
+} from '../components/scoreboard'
 import type { ScoreboardSideProps } from '../components/scoreboard'
 import { useStorageUnavailable } from '../hooks/useStorageUnavailable'
 import { usePersistentStorage } from '../hooks/usePersistentStorage'
@@ -12,9 +20,6 @@ import {
   serializeMatchSnapshot,
   shareMatchExport,
 } from '../utils/matchExport'
-
-const LS_RED = 'score-red'
-const LS_BLUE = 'score-blue'
 
 function readScore(key: string) {
   return scoreFromValue(readStoredValue(key))
@@ -34,38 +39,15 @@ function nameFromValue(value: string | null) {
   return (value === 'Red' || value === 'Blue' || value === null) ? '' : value
 }
 
-async function enterFullscreenLandscape(): Promise<string | null> {
-  if (!document.fullscreenEnabled) return SCOREBOARD_LABELS.fullscreenUnsupported
-  try {
-    await document.documentElement.requestFullscreen()
-  } catch (e) {
-    return `${SCOREBOARD_LABELS.fullscreenFailed}: ${e instanceof Error ? e.message : String(e)}`
-  }
-  try {
-    await screen.orientation.lock('landscape')
-  } catch (_error) {
-    void _error
-  }
-  return null
-}
-
-async function exitFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-  } catch (_error) {
-    void _error
-  }
-}
-
 export default function ScoreboardPage() {
   const storageUnavailable = useStorageUnavailable()
   const isOnline = useOnline()
   const isWriter = useWriterLock()
   const { status: persistenceStatus, requestPersistence } = usePersistentStorage()
-  const [red, setRed] = useState(() => readScore(LS_RED))
-  const [blue, setBlue] = useState(() => readScore(LS_BLUE))
-  const [redName, setRedName] = useState(() => readName('name-red'))
-  const [blueName, setBlueName] = useState(() => readName('name-blue'))
+  const [red, setRed] = useState(() => readScore(SCOREBOARD_STORAGE_KEYS.red))
+  const [blue, setBlue] = useState(() => readScore(SCOREBOARD_STORAGE_KEYS.blue))
+  const [redName, setRedName] = useState(() => readName(SCOREBOARD_STORAGE_KEYS.redName))
+  const [blueName, setBlueName] = useState(() => readName(SCOREBOARD_STORAGE_KEYS.blueName))
   const [editingRed, setEditingRed] = useState(false)
   const [editingBlue, setEditingBlue] = useState(false)
   const [popRed, setPopRed] = useState(false)
@@ -87,10 +69,10 @@ export default function ScoreboardPage() {
   const fsErrorTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const exportNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => { writeStoredValue(LS_RED, String(red)) }, [red])
-  useEffect(() => { writeStoredValue(LS_BLUE, String(blue)) }, [blue])
-  useEffect(() => { writeStoredValue('name-red', redName) }, [redName])
-  useEffect(() => { writeStoredValue('name-blue', blueName) }, [blueName])
+  useEffect(() => { writeStoredValue(SCOREBOARD_STORAGE_KEYS.red, String(red)) }, [red])
+  useEffect(() => { writeStoredValue(SCOREBOARD_STORAGE_KEYS.blue, String(blue)) }, [blue])
+  useEffect(() => { writeStoredValue(SCOREBOARD_STORAGE_KEYS.redName, redName) }, [redName])
+  useEffect(() => { writeStoredValue(SCOREBOARD_STORAGE_KEYS.blueName, blueName) }, [blueName])
 
   // A second window (or the installed copy) owns storage events: follow the
   // writer instead of diverging until the next local tap overwrites it.
@@ -98,10 +80,10 @@ export default function ScoreboardPage() {
     const onStorage = (event: StorageEvent) => {
       if (event.key === null) return
       adoptStoredValue(event.key, event.newValue)
-      if (event.key === LS_RED) setRed(scoreFromValue(event.newValue))
-      else if (event.key === LS_BLUE) setBlue(scoreFromValue(event.newValue))
-      else if (event.key === 'name-red') setRedName(nameFromValue(event.newValue))
-      else if (event.key === 'name-blue') setBlueName(nameFromValue(event.newValue))
+      if (event.key === SCOREBOARD_STORAGE_KEYS.red) setRed(scoreFromValue(event.newValue))
+      else if (event.key === SCOREBOARD_STORAGE_KEYS.blue) setBlue(scoreFromValue(event.newValue))
+      else if (event.key === SCOREBOARD_STORAGE_KEYS.redName) setRedName(nameFromValue(event.newValue))
+      else if (event.key === SCOREBOARD_STORAGE_KEYS.blueName) setBlueName(nameFromValue(event.newValue))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -190,7 +172,10 @@ export default function ScoreboardPage() {
 
   const toggleFullscreen = useCallback(async () => {
     if (isFullscreen) { exitFullscreen(); return }
-    const err = await enterFullscreenLandscape()
+    const err = await enterFullscreenLandscape({
+      unsupported: SCOREBOARD_LABELS.fullscreenUnsupported,
+      failed: SCOREBOARD_LABELS.fullscreenFailed,
+    })
     if (err) {
       setFsError(err)
       if (fsErrorTimer.current) clearTimeout(fsErrorTimer.current)
