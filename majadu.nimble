@@ -1,7 +1,7 @@
 # Package metadata for the Majadu v2 backend.
 #
 # There is no Nimble dependency graph and no nimble.lock: exact versions are
-# recorded in deps.lock and verified by ./task deps-check (docs/plan/deps-format.md).
+# recorded in deps.lock and verified by ./task deps-check (docs/handbook/deps-format.md).
 version       = "2.0.0"
 author        = "Majadu"
 description   = "Badminton community session, rating, and tournament backend"

@@ -232,7 +232,7 @@ test('QAE-04: the join request answers 202 to every anonymous caller', async () 
   // tell a stored request from a malformed one, from a community that does not
   // exist, or from a community that is not accepting. The check pins that
   // indistinguishability, so making the answer truthful later forces this test
-  // and `docs/qa/sessions/QAE-04-join-202.md` to change together.
+  // and the QAE-04 join transcript to change together.
   const api = await request.newContext({ baseURL: apiURL })
 
   const wellFormed = await api.post('/c/qae-probe/join-requests', {
