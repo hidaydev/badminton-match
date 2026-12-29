@@ -44,9 +44,6 @@ const InstagramPostPage = safeLazy(() => import('./legacy/pages/InstagramPostPag
 // load when the step is entered instead of with the first byte of the app.
 const ConstraintsPage = safeLazy(() => import('./legacy/pages/ConstraintsPage'))
 const GeneratePage = safeLazy(() => import('./legacy/pages/GeneratePage'))
-// The dev preview mounts the summary grid, which is the only other entry point
-// to dnd-kit; keeping it lazy keeps the drag library out of the first load.
-const SharedSessionPreviewPage = safeLazy(() => import('./legacy/pages/SessionPreviewPage'))
 const TournamentRouter = safeLazy(() => import('./legacy/pages/TournamentRouter'))
 const TournamentListPage = safeLazy(() => import('./legacy/pages/TournamentListPage'))
 const RankingsPage = safeLazy(() => import('./legacy/pages/RankingsPage'))
@@ -54,8 +51,6 @@ const AdminSessionsPage = safeLazy(() => import('./legacy/pages/admin/AdminSessi
 const AdminRatingsPage = safeLazy(() => import('./legacy/pages/admin/AdminRatingsPage'))
 const AdminTournamentsPage = safeLazy(() => import('./legacy/pages/admin/AdminTournamentsPage'))
 const RatingPlayerPage = safeLazy(() => import('./legacy/pages/RatingPlayerPage'))
-const AchievementBadgesPreviewPage = safeLazy(() => import('./legacy/pages/AchievementBadgesPreviewPage'))
-const MatchResultPreview = safeLazy(() => import('./legacy/pages/MatchResultPreview'))
 const NewTournamentPage = safeLazy(() => import('./legacy/pages/NewTournamentPage'))
 const NewTournamentWizard = safeLazy(() => import('./legacy/pages/NewTournamentWizard'))
 const LegacySharedSessionPage = safeLazy(() => import('./legacy/pages/SharedSessionPage'))
@@ -75,8 +70,16 @@ const PlayersWizardPage = safeLazy(() => import('./legacy/pages/PlayersPage'))
 const SessionListPage = safeLazy(() => import('./legacy/pages/SessionListPage'))
 
 // Mock-only preview screens. They are useful while developing the summary grid
-// and medal badges, but a production build must not serve them.
-const DEV_PREVIEWS = import.meta.env.DEV
+// and medal badges, but a production build must not serve them. The imports sit
+// inside the DEV branch, so a production build emits no chunk for them. The
+// session preview mounts the summary grid, the only other entry point to dnd-kit.
+const DevPreviews = import.meta.env.DEV
+  ? {
+      AchievementBadgesPreviewPage: safeLazy(() => import('./legacy/pages/AchievementBadgesPreviewPage')),
+      MatchResultPreview: safeLazy(() => import('./legacy/pages/MatchResultPreview')),
+      SharedSessionPreviewPage: safeLazy(() => import('./legacy/pages/SessionPreviewPage')),
+    }
+  : null
 
 // The restored v1 screens use TanStack Query and so do the v2 player reads, so
 // one provider at the root serves both. Every policy a query can inherit is
@@ -353,11 +356,11 @@ function AuthedRoutes() {
           <Route path="rankings/:playerId" element={<Screen name="rankings-player"><RatingPlayerPage /></Screen>} />
           <Route path="ratings" element={<LegacyNavigate to="/rankings" replace />} />
           <Route path="ratings/:playerId" element={<LegacyPlayerRatingRedirect />} />
-          {DEV_PREVIEWS && (
+          {DevPreviews && (
             <>
-              <Route path="dev/achievement-badges" element={<Screen name="achievement-badges-preview"><AchievementBadgesPreviewPage /></Screen>} />
-              <Route path="dev/match-result-preview" element={<Suspense fallback={<Loading />}><MatchResultPreview /></Suspense>} />
-              <Route path="dev/session-preview" element={<Suspense fallback={<Loading />}><SharedSessionPreviewPage /></Suspense>} />
+              <Route path="dev/achievement-badges" element={<Screen name="achievement-badges-preview"><DevPreviews.AchievementBadgesPreviewPage /></Screen>} />
+              <Route path="dev/match-result-preview" element={<Suspense fallback={<Loading />}><DevPreviews.MatchResultPreview /></Suspense>} />
+              <Route path="dev/session-preview" element={<Suspense fallback={<Loading />}><DevPreviews.SharedSessionPreviewPage /></Suspense>} />
             </>
           )}
           <Route path="tournament" element={<LegacyNavigate to="/tournaments" replace />} />
