@@ -208,21 +208,34 @@ proc putSchedule*(db: Db, communityId, sessionId: string, expectedVersion: int,
            on conflict (session_id, player_id) do nothing""",
         @[textParam(communityId), textParam(sessionId),
           textParam(textArray(playerIds))])
+      # Every game in one statement: the arrays line up by position. The parser
+      # rejects a repeated round and court, so no slot is written twice by the
+      # same insert, which the upsert would refuse.
+      var rounds, courts, sideA1, sideA2, sideB1, sideB2: seq[string] = @[]
       for game in games:
-        discard conn.execUpdate(
-          """insert into session.games
-               (community_id, session_id, round_no, court_no,
-                side_a1, side_a2, side_b1, side_b2)
-             values ($1::uuid, $2::uuid, $3, $4,
-                     nullif($5, '')::uuid, nullif($6, '')::uuid,
-                     nullif($7, '')::uuid, nullif($8, '')::uuid)
-             on conflict (community_id, session_id, round_no, court_no) do update set
-               side_a1 = excluded.side_a1, side_a2 = excluded.side_a2,
-               side_b1 = excluded.side_b1, side_b2 = excluded.side_b2""",
-          @[textParam(communityId), textParam(sessionId),
-            intParam(game.round.int64), intParam(game.court.int64),
-            textParam(game.sideA.first), textParam(game.sideA.second),
-            textParam(game.sideB.first), textParam(game.sideB.second)])
+        rounds.add($game.round)
+        courts.add($game.court)
+        sideA1.add(game.sideA.first)
+        sideA2.add(game.sideA.second)
+        sideB1.add(game.sideB.first)
+        sideB2.add(game.sideB.second)
+      discard conn.execUpdate(
+        """insert into session.games
+             (community_id, session_id, round_no, court_no,
+              side_a1, side_a2, side_b1, side_b2)
+           select $1::uuid, $2::uuid, t.round_no, t.court_no,
+                  nullif(t.side_a1, '')::uuid, nullif(t.side_a2, '')::uuid,
+                  nullif(t.side_b1, '')::uuid, nullif(t.side_b2, '')::uuid
+           from unnest($3::int[], $4::int[], $5::text[], $6::text[],
+                       $7::text[], $8::text[])
+             as t(round_no, court_no, side_a1, side_a2, side_b1, side_b2)
+           on conflict (community_id, session_id, round_no, court_no) do update set
+             side_a1 = excluded.side_a1, side_a2 = excluded.side_a2,
+             side_b1 = excluded.side_b1, side_b2 = excluded.side_b2""",
+        @[textParam(communityId), textParam(sessionId),
+          textParam(textArray(rounds)), textParam(textArray(courts)),
+          textParam(textArray(sideA1)), textParam(textArray(sideA2)),
+          textParam(textArray(sideB1)), textParam(textArray(sideB2))])
       # Rewriting the sides can orphan a skip that named a player who is no
       # longer in that game.
       discard clearStaleSkips(conn, communityId, sessionId))
