@@ -64,9 +64,9 @@ const PlayersPage = safeLazy(() => import('./pages/PlayersPage'))
 const PrivacyPage = safeLazy(() => import('./pages/PrivacyPage'))
 const TermsPage = safeLazy(() => import('./pages/TermsPage'))
 const SettingsPage = safeLazy(() => import('./pages/SettingsPage'))
-const OwnerSetupPage = safeLazy(() => import('./pages/SetupPage'))
-const SetupPage = safeLazy(() => import('./legacy/pages/SetupPage'))
-const PlayersWizardPage = safeLazy(() => import('./legacy/pages/PlayersPage'))
+const OwnerCommunitiesPage = safeLazy(() => import('./pages/SetupPage'))
+const SessionSetupPage = safeLazy(() => import('./legacy/pages/SetupPage'))
+const SessionPlayersPage = safeLazy(() => import('./legacy/pages/PlayersPage'))
 const SessionListPage = safeLazy(() => import('./legacy/pages/SessionListPage'))
 
 // Mock-only preview screens. They are useful while developing the summary grid
@@ -77,7 +77,7 @@ const DevPreviews = import.meta.env.DEV
   ? {
       AchievementBadgesPreviewPage: safeLazy(() => import('./legacy/pages/AchievementBadgesPreviewPage')),
       MatchResultPreview: safeLazy(() => import('./legacy/pages/MatchResultPreview')),
-      SharedSessionPreviewPage: safeLazy(() => import('./legacy/pages/SessionPreviewPage')),
+      DevSessionPreviewPage: safeLazy(() => import('./legacy/pages/SessionPreviewPage')),
     }
   : null
 
@@ -344,7 +344,7 @@ function AuthedRoutes() {
         path="/owner/communities"
         element={
           <OwnerOnly>
-            <Screen name="owner-communities"><OwnerSetupPage /></Screen>
+            <Screen name="owner-communities"><OwnerCommunitiesPage /></Screen>
           </OwnerOnly>
         }
       />
@@ -362,7 +362,7 @@ function AuthedRoutes() {
             <>
               <Route path="dev/achievement-badges" element={<Screen name="achievement-badges-preview"><DevPreviews.AchievementBadgesPreviewPage /></Screen>} />
               <Route path="dev/match-result-preview" element={<Suspense fallback={<Loading />}><DevPreviews.MatchResultPreview /></Suspense>} />
-              <Route path="dev/session-preview" element={<Suspense fallback={<Loading />}><DevPreviews.SharedSessionPreviewPage /></Suspense>} />
+              <Route path="dev/session-preview" element={<Suspense fallback={<Loading />}><DevPreviews.DevSessionPreviewPage /></Suspense>} />
             </>
           )}
           <Route path="tournament" element={<LegacyNavigate to="/tournaments" replace />} />
@@ -389,8 +389,8 @@ function AuthedRoutes() {
         </Route>
 
         <Route element={<SessionLayout />}>
-          <Route path="session/new" element={<RequireStaff><Screen name="session-setup"><SetupPage /></Screen></RequireStaff>} />
-          <Route path="session/players" element={<RequireStaff><RequireSession><Screen name="session-players"><PlayersWizardPage /></Screen></RequireSession></RequireStaff>} />
+          <Route path="session/new" element={<RequireStaff><Screen name="session-setup"><SessionSetupPage /></Screen></RequireStaff>} />
+          <Route path="session/players" element={<RequireStaff><RequireSession><Screen name="session-players"><SessionPlayersPage /></Screen></RequireSession></RequireStaff>} />
           <Route path="session/constraints" element={<RequireStaff><RequirePlayers><Screen name="session-constraints"><ConstraintsPage /></Screen></RequirePlayers></RequireStaff>} />
           <Route path="session/generate" element={<RequireStaff><RequirePlayers><Screen name="session-generate"><GeneratePage /></Screen></RequirePlayers></RequireStaff>} />
           <Route path="view" element={<Screen name="session-view"><SharedViewPage /></Screen>} />
