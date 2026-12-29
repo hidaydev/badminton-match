@@ -96,7 +96,7 @@ fi
 if [ -f "$REPO_DIR/.github/allowed_signers" ]; then
   ok ".github/allowed_signers is committed"
 else
-  printf 'warn: .github/allowed_signers is not committed; release.yml will verify the tag through the GitHub API\n' >&2
+  printf 'warn: .github/allowed_signers is not committed; release.yml will fail the tag\n' >&2
 fi
 
 # ---------------------------------------------------------------------------
