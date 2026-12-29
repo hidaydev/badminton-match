@@ -72,8 +72,9 @@ export default defineConfig({
           {
             // Public asset paths only. The cache is origin-wide, so a rule that
             // matched every image would outlive logout and hand one account's
-            // image to the next user of a shared tablet (PWA-25).
-            urlPattern: /\/(?:assets\/[^/]+|logo-[^/]+)\.(?:png|jpe?g|svg|gif|webp)$/i,
+            // image to the next user of a shared tablet (PWA-25). The root
+            // export backgrounds are named one by one for the same reason.
+            urlPattern: /\/(?:assets\/[^/]+|logo-[^/]+|(?:summary|story)-bg(?:-v2)?|court-bg)\.(?:png|jpe?g|svg|gif|webp)$/i,
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'images-cache',
