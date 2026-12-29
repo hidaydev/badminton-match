@@ -212,8 +212,9 @@ export default function PlayerChipRenderer({
               : 'text-fg font-medium'
 
   const skipTag = showSkippedIdle ? (
-    <span className="shrink-0 rounded-lg px-1 py-0.5 text-2xs font-mono font-bold bg-warning/15 text-warning leading-none" aria-hidden="true">
+    <span className="shrink-0 rounded-lg px-1 py-0.5 text-2xs font-mono font-bold bg-warning/15 text-warning leading-none">
       ⊘
+      <span className="sr-only">{t('summary.skip.idle')}</span>
     </span>
   ) : null
 
@@ -221,9 +222,9 @@ export default function PlayerChipRenderer({
     <span
       className="relative shrink-0 rounded px-1 py-0.5 text-2xs font-mono font-bold tabular-nums leading-none bg-warning/15 border border-warning/30 text-warning"
       title={`Back-to-back (${backToBackRun}×)`}
-      aria-label={`Back-to-back ${backToBackRun}×`}
     >
-      {backToBackRun}×
+      <span aria-hidden="true">{backToBackRun}×</span>
+      <span className="sr-only">{`${t('wizard.generate.backToBack')} ${backToBackRun}×`}</span>
     </span>
   ) : null
 
