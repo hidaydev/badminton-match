@@ -89,14 +89,7 @@ Migrations live in `db/migrations/`; business config keys are registered in
 `modules/platform/config/registry.nim`. The current counts are in
 [current-status §2](../../docs/handbook/current-status.md#2-contract--database).
 
-## v1 has been removed
+## v1 parity corpus
 
-The Go v1 source (`cmd/`, `internal/`, `api/openapi.yaml`, `go.mod`, `go.sum`,
-`Makefile`) was removed in T-082, after the `localhost/majadu-api:v1-final` image
-became the rollback path. The consequence: v1 can no longer be hotfixed from
-source during the 30-day image retention period; fixes go into v2, or rollback
-uses the image as is. The source can still be retrieved from git history before
-T-082.
-
-The frozen v1 contract is in `testdata/parity/v1/` (see its README) and does not
-need the Go source.
+The frozen v1 contract is in `testdata/parity/v1/` (see its README). The v1 Go
+source is not in the tree, and the corpus does not need it.
