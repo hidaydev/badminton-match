@@ -23,6 +23,7 @@ type
     keyApiPageOffsetMax = "api.page_offset_max"
     keyRankBoardLimit = "rank.board_limit"
     keyRankMinSessions = "rank.min_sessions"
+    keyRankStreakTopN = "rank.streak_top_n"
     keyRatingSessionBase = "rating.session_base"
     keyRatingScoreTarget = "rating.score_target"
     keyRatingOpponentClamp = "rating.opponent_clamp"
@@ -84,6 +85,7 @@ const allKeys* = [
   spec(keyApiPageOffsetMax, ctInt, 1, 1_000_000, true),
   spec(keyRankBoardLimit, ctInt, 1, 10_000, true),
   spec(keyRankMinSessions, ctInt, 0, 100, true),
+  spec(keyRankStreakTopN, ctInt, 1, 10_000, true),
   spec(keyRatingSessionBase, ctDecimal, 0, 100_000, true),
   spec(keyRatingScoreTarget, ctInt, 1, 99, true, scope = csCommunity),
   spec(keyRatingOpponentClamp, ctJson),

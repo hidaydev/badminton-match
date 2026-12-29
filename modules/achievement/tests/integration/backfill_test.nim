@@ -590,6 +590,30 @@ suite "achievement backfill":
         inc streakKeys
     check streakKeys == 1
 
+  test "the rank-streak cut is the configured rank, not a literal":
+    ## streakPlayer's #4 date counts once the cut is 4, so the run grows from
+    ## five to eight. The eight is then recorded, and a recorded run never
+    ## shrinks, so the test removes that row before it puts the default back.
+    proc setCut(value: string) =
+      discard database.execUpdate(
+        """update platform.config set value = $2::jsonb
+           where key = $1""",
+        @[textParam("rank.streak_top_n"), textParam(value)])
+    setCut("4")
+    try:
+      discard award()
+      check "rank_streak:8" in keysOf(streakPlayer)
+      check "rank_streak:5" notin keysOf(streakPlayer)
+    finally:
+      setCut("3")
+    discard database.execUpdate(
+      """delete from achievement.earned
+         where community_id = $1::uuid and player_id = $2::uuid
+           and achievement_key = 'rank_streak:8'""",
+      @[textParam(communityId), textParam(streakPlayer)])
+    discard award()
+    check "rank_streak:5" in keysOf(streakPlayer)
+
   test "a rank outside the streak threshold breaks a run like a missing day":
     ## Ranks 1, 1, then 0 (unknown), 2, 2, a day with no snapshot, then 3, 1, 1,
     ## 1. The rank of 0 and the missing day both end a run, and the rank 3 at the
