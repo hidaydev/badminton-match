@@ -47,5 +47,10 @@ case "$code" in
     ;;
 esac
 
-printf 'secrets-history: ok (%s commits in the reachable graph)\n' \
-  "$(git -C "$REPO_ROOT" rev-list --all --count)"
+# gitleaks reads `git log -p`, which prints no patch for a merge commit, so the
+# commits it reads are the reachable ones minus the merges. Both counts are
+# printed so the gap between the reachable graph and the scanned set is named.
+reachable=$(git -C "$REPO_ROOT" rev-list --all --count)
+merges=$(git -C "$REPO_ROOT" rev-list --all --merges --count)
+printf 'secrets-history: ok (%s reachable commits; gitleaks reads git log -p, which shows no patch for the %s merge commits)\n' \
+  "$reachable" "$merges"

@@ -36,6 +36,8 @@ suite "secrets-history":
       extraEnv = @[("GITLEAKS_ARGS", fixture.root / "args.txt")])
     check result.exitCode == 0
     check result.stdout.contains("secrets-history: ok")
+    # F-049: the pass line names the merge commits that gitleaks does not read.
+    check result.stdout.contains("merge commits")
     let args = fixture.root / "args.txt"
     check fileExists(args)
     let recorded = readFile(args)
