@@ -234,7 +234,8 @@ export default function GeneratePage() {
       setStoreResult(best)
       setRetryInfo({ attempts, perfect: isGood(best) })
     } catch (e) {
-      setError(String(e))
+      console.error('Schedule generation failed', e)
+      setError(t('wizard.generate.error'))
     } finally {
       setIsGenerating(false)
     }
