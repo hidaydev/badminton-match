@@ -3,6 +3,7 @@
 // must be changed in step with the engine's validation rules.
 import type { SessionScoring, SetScore } from '../types'
 import { SCORE_CEILING } from '@majadu/scoreboard-ui'
+import { t } from '../../i18n'
 
 export interface SetVerdict {
   error: string | null
@@ -42,28 +43,27 @@ export function winnerOf(rules: SessionScoring, sets: SetScore[]): 'A' | 'B' | n
 }
 
 export function validateSet(rules: SessionScoring, set: SetScore, index: number): string | null {
-  const prefix = `Set ${index}: `
-  if (!Number.isInteger(set.a) || !Number.isInteger(set.b)) return `${prefix}scores must be whole numbers`
-  if (set.a < 0 || set.b < 0) return `${prefix}scores cannot be negative`
-  if (set.a > SCORE_CEILING || set.b > SCORE_CEILING) return `${prefix}scores must be between 0 and ${SCORE_CEILING}`
-  if (set.a === set.b) return `${prefix}scores cannot be equal`
+  if (!Number.isInteger(set.a) || !Number.isInteger(set.b)) return t('legacy.score.setWhole', { set: index })
+  if (set.a < 0 || set.b < 0) return t('legacy.score.setNegative', { set: index })
+  if (set.a > SCORE_CEILING || set.b > SCORE_CEILING) return t('legacy.score.setRange', { set: index, max: SCORE_CEILING })
+  if (set.a === set.b) return t('legacy.score.setEqual', { set: index })
   const high = Math.max(set.a, set.b)
   const low = Math.min(set.a, set.b)
-  if (high > rules.maxPoints) return `${prefix}the score is above the cap of ${rules.maxPoints}`
-  if (high < rules.pointsToWin) return `${prefix}the winner must reach ${rules.pointsToWin}`
+  if (high > rules.maxPoints) return t('legacy.score.setAboveCap', { set: index, max: rules.maxPoints })
+  if (high < rules.pointsToWin) return t('legacy.score.setMustReach', { set: index, points: rules.pointsToWin })
   if (high === rules.maxPoints) return null
   const need = rules.deuceAt !== null && low >= rules.deuceAt ? rules.winBy : 1
   if (high - low < need) {
     return rules.deuceAt !== null
-      ? `${prefix}win by ${rules.winBy} at ${rules.deuceAt}–${rules.deuceAt}`
-      : `${prefix}the winning margin is too small`
+      ? t('legacy.score.setWinBy', { set: index, margin: rules.winBy, deuce: rules.deuceAt })
+      : t('legacy.score.setMargin', { set: index })
   }
   return null
 }
 
 export function validateSets(rules: SessionScoring, sets: SetScore[]): SetVerdict {
   if (sets.length > 2 * rules.gamesToWin - 1) {
-    return { error: 'Too many sets for this format', set: 0 }
+    return { error: t('legacy.score.tooManySets'), set: 0 }
   }
   let wonA = 0
   let wonB = 0
@@ -71,7 +71,7 @@ export function validateSets(rules: SessionScoring, sets: SetScore[]): SetVerdic
     const single = validateSet(rules, sets[index], index + 1)
     if (single !== null) return { error: single, set: index + 1 }
     if (wonA >= rules.gamesToWin || wonB >= rules.gamesToWin) {
-      return { error: `Set ${index + 1}: the match is already won`, set: index + 1 }
+      return { error: t('legacy.score.setAlreadyWon', { set: index + 1 }), set: index + 1 }
     }
     if (sets[index].a > sets[index].b) wonA += 1
     else wonB += 1

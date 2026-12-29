@@ -26,7 +26,7 @@ interface Params {
   onSetGameSkipped?: (key: string, playerIds: string[]) => void | Promise<void>
   onSwapSlots?: (g1: SlotSwapTarget, g2: SlotSwapTarget) => void
   onSwapTeams?: (t1: TeamSwapTarget, t2: TeamSwapTarget) => void
-  onChangePlayer?: (target: SwapTarget, newName: string) => void
+  onChangePlayer?: (target: SwapTarget, newName: string) => void | Promise<void>
 }
 
 export function useSummaryEditModes({
@@ -316,7 +316,7 @@ export function useSummaryEditModes({
   const handleCancelTeamSwap = useCallback(() => { exitCurrentMode() }, [exitCurrentMode])
   const handleConfirmTeamSwap = useCallback(() => { if (pendingTeamSwap) { onSwapTeams?.(pendingTeamSwap.t1, pendingTeamSwap.t2); exitCurrentMode() } }, [pendingTeamSwap, onSwapTeams, exitCurrentMode])
   const handleCancelChange = useCallback(() => { setPendingChange(null) }, [])
-  const handleConfirmChange = useCallback(() => { if (pendingChange) { onChangePlayer?.(pendingChange.target, pendingChange.newName); exitCurrentMode() } }, [pendingChange, onChangePlayer, exitCurrentMode])
+  const handleConfirmChange = useCallback(() => { if (pendingChange) { void onChangePlayer?.(pendingChange.target, pendingChange.newName); exitCurrentMode() } }, [pendingChange, onChangePlayer, exitCurrentMode])
   const handleConfirmAbsent = useCallback(() => {
     const ids = [...absentPending]
     onSetAbsent?.(ids)

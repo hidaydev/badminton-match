@@ -136,12 +136,12 @@ export function useOptimisticMutation<TData extends Snapshot, TVars = unknown>(
 // ── Session-specific wrapper (backward compatible) ─────────────────────────
 // Keeps the useOptimisticSessionMutation API that many hooks already use.
 
-export function useOptimisticSessionMutation(
+export function useOptimisticSessionMutation<TVars = unknown>(
   sessionId: string,
-  optimisticUpdate: (old: CloudSnapshot, vars: unknown) => CloudSnapshot,
+  optimisticUpdate: (old: CloudSnapshot, vars: TVars) => CloudSnapshot,
   onSuccessCallback?: () => Promise<void>,
 ) {
-  return useOptimisticMutation<CloudSnapshot, unknown>(
+  return useOptimisticMutation<CloudSnapshot, TVars>(
     sessionId,
     {
       queryKey: communityQueryKey('session', sessionId),

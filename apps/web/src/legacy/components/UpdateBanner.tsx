@@ -24,7 +24,7 @@ export default function UpdateBanner({ onReload, onDismiss }: UpdateBannerProps)
     >
       <div
         className="relative w-full max-w-lg mx-4 pointer-events-auto bg-surface rounded-2xl border border-border flex flex-col overflow-hidden pb-2
-          animate-[slideUp_0.3s_ease-out]"
+          animate-slide-up"
       >
         {/* Handle */}
         <div className="flex justify-center pt-3 pb-1">

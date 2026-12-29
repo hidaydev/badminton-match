@@ -3,6 +3,7 @@ import { PLAYERS_PER_GAME } from '../../types'
 import { useStore } from '../../store'
 import { selectTotalGames } from '../../store/selectors'
 import { timeToMinutes } from '../../utils/time'
+import { t } from '../../../i18n'
 
 export interface ValidationResult {
   hasErrors: boolean
@@ -46,7 +47,7 @@ export function useValidation(players: Player[], matches: MatchConstraint[]): Va
     const conflicts: string[] = []
 
     if (!m.pinnedTime || m.pinnedCourt === undefined) {
-      conflicts.push('Time and court must be set for pinned match')
+      conflicts.push(t('wizard.constraints.validation.conflictTime'))
       pinnedConflicts.set(mIdx, conflicts)
       continue
     }
@@ -56,7 +57,7 @@ export function useValidation(players: Player[], matches: MatchConstraint[]): Va
     const pinnedTimeMin = timeToMinutes(m.pinnedTime)
     const offsetFromStart = pinnedTimeMin - sessionStartMin
     if (offsetFromStart % session.slotMinutes !== 0) {
-      conflicts.push(`Time ${m.pinnedTime} doesn't align with ${session.slotMinutes}-minute slot grid`)
+      conflicts.push(t('wizard.constraints.validation.conflictAlign', { time: m.pinnedTime, minutes: session.slotMinutes }))
     }
 
     // Check against other pinned matches
@@ -65,10 +66,9 @@ export function useValidation(players: Player[], matches: MatchConstraint[]): Va
       const oIdx = matches.indexOf(other)
 
       if (other.pinnedTime === m.pinnedTime && other.pinnedCourt === m.pinnedCourt) {
-        const otherName = `Match #${oIdx + 1}`
-        conflicts.push(`Same time and court as ${otherName}`)
+        conflicts.push(t('wizard.constraints.validation.conflictSame', { n: oIdx + 1 }))
         const otherConflicts = pinnedConflicts.get(oIdx) ?? []
-        otherConflicts.push(`Same time and court as Match #${mIdx + 1}`)
+        otherConflicts.push(t('wizard.constraints.validation.conflictSame', { n: mIdx + 1 }))
         pinnedConflicts.set(oIdx, otherConflicts)
       }
 
@@ -79,9 +79,9 @@ export function useValidation(players: Player[], matches: MatchConstraint[]): Va
         const overlap = mPlayers.filter(p => oPlayers.includes(p))
         if (overlap.length > 0) {
           const playerNames = overlap.map(id => players.find(p => p.id === id)?.name ?? '?').join(', ')
-          conflicts.push(`${playerNames} already in Match #${oIdx + 1} at ${m.pinnedTime}`)
+          conflicts.push(t('wizard.constraints.validation.conflictPlayer', { names: playerNames, n: oIdx + 1, time: m.pinnedTime }))
           const otherConflicts = pinnedConflicts.get(oIdx) ?? []
-          otherConflicts.push(`${playerNames} already in Match #${mIdx + 1} at ${m.pinnedTime}`)
+          otherConflicts.push(t('wizard.constraints.validation.conflictPlayer', { names: playerNames, n: mIdx + 1, time: m.pinnedTime }))
           pinnedConflicts.set(oIdx, otherConflicts)
         }
       }

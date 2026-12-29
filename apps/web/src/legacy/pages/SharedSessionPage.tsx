@@ -207,64 +207,66 @@ export default function SharedSessionPage() {
         slotMinutes={snapshot.session.slotMinutes}
         courtTimes={snapshot.session.courtTimes}
         saving={isSaving}
-        onSwapPlayers={(t1, t2) => swapPlayers({ t1, t2 }, mutationToastHandlers(setSaveError))}
+        editor={{
+          onSwapPlayers: (t1, t2) => swapPlayers({ t1, t2 }, mutationToastHandlers(setSaveError)),
+          onSetAbsent: (nextAbsent) => setAbsent({ nextAbsent }, mutationToastHandlers(setSaveError)),
+          onSetGameSkipped: async (key, playerIds) => {
+            // Resolves per game so the confirm handler can stop on the first failure.
+            await setSkippedAsync({ key, playerIds }, mutationToastHandlers(setSaveError))
+          },
+          onReplacePlayer: async (playerId, newName) => {
+            setRegistering(true)
+            try {
+              await registerPlayer(newName)
+            } catch (err) {
+              setSaveError(getSaveErrorMessage(err))
+              return
+            } finally {
+              setRegistering(false)
+            }
+            replacePlayer({ playerId, newName }, mutationToastHandlers(setSaveError))
+          },
+          onSwapSlots: (g1: SlotSwapTarget, g2: SlotSwapTarget) => swapSlots({ g1, g2 }, mutationToastHandlers(setSaveError)),
+          onSwapTeams: (t1: TeamSwapTarget, t2: TeamSwapTarget) => swapTeams({ t1, t2 }, mutationToastHandlers(setSaveError)),
+          onChangePlayer: async (target: SwapTarget, newName: string) => {
+            setRegistering(true)
+            try {
+              // Check if typed name matches an existing player in the snapshot
+              const existingPlayer = snapshot?.players.find(
+                p => p.name.trim().toLowerCase() === newName.trim().toLowerCase()
+              )
+              const playerId = existingPlayer
+                ? existingPlayer.id  // Use existing UUID — don't call registerPlayer
+                : (await registerPlayer(newName)).playerId
+              changePlayer({ target, newName: playerId, playerName: newName }, mutationToastHandlers(setSaveError))
+            } catch (err) {
+              setSaveError(getSaveErrorMessage(err))
+            } finally {
+              setRegistering(false)
+            }
+          },
+          onSetLocked: canEdit ? async (nextLocked) => {
+            const version = snapshot.version
+            if (version == null) {
+              setSaveError(t('legacy.shared.versionMissing'))
+              return
+            }
+            try {
+              await setSessionLocked({ locked: nextLocked, version })
+            } catch (err) {
+              setSaveError(getSaveErrorMessage(err))
+            }
+          } : undefined,
+          lockBusy: lockPending,
+        }}
         absentPlayers={snapshot.absentPlayers ?? []}
         skippedPlayers={snapshot.skippedPlayers ?? {}}
-        onSetAbsent={(nextAbsent) => setAbsent({ nextAbsent }, mutationToastHandlers(setSaveError))}
-        onSetGameSkipped={async (key, playerIds) => {
-          // Resolves per game so the confirm handler can stop on the first failure.
-          await setSkippedAsync({ key, playerIds }, mutationToastHandlers(setSaveError))
-        }}
-        onReplacePlayer={async (playerId, newName) => {
-          setRegistering(true)
-          try {
-            await registerPlayer(newName)
-          } catch (err) {
-            setSaveError(getSaveErrorMessage(err))
-            return
-          } finally {
-            setRegistering(false)
-          }
-          replacePlayer({ playerId, newName }, mutationToastHandlers(setSaveError))
-        }}
-        onSwapSlots={(g1: SlotSwapTarget, g2: SlotSwapTarget) => swapSlots({ g1, g2 }, mutationToastHandlers(setSaveError))}
-        onSwapTeams={(t1: TeamSwapTarget, t2: TeamSwapTarget) => swapTeams({ t1, t2 }, mutationToastHandlers(setSaveError))}
-        onChangePlayer={async (target: SwapTarget, newName: string) => {
-          setRegistering(true)
-          try {
-            // Check if typed name matches an existing player in the snapshot
-            const existingPlayer = snapshot?.players.find(
-              p => p.name.trim().toLowerCase() === newName.trim().toLowerCase()
-            )
-            const playerId = existingPlayer
-              ? existingPlayer.id  // Use existing UUID — don't call registerPlayer
-              : (await registerPlayer(newName)).playerId
-            changePlayer({ target, newName: playerId, playerName: newName }, mutationToastHandlers(setSaveError))
-          } catch (err) {
-            setSaveError(getSaveErrorMessage(err))
-          } finally {
-            setRegistering(false)
-          }
-        }}
         standalone
         shareSessionId={canEdit ? sessionId : undefined}
         onRefetch={() => refetch()}
         isRefetching={isFetching}
         locked={!!snapshot?.session?.locked}
         readOnly={!canEdit || !!snapshot?.session?.locked}
-        onSetLocked={canEdit ? async (nextLocked) => {
-          const version = snapshot.version
-          if (version == null) {
-            setSaveError(t('legacy.shared.versionMissing'))
-            return
-          }
-          try {
-            await setSessionLocked({ locked: nextLocked, version })
-          } catch (err) {
-            setSaveError(getSaveErrorMessage(err))
-          }
-        } : undefined}
-        lockBusy={lockPending}
       />
         </main>
       </div>

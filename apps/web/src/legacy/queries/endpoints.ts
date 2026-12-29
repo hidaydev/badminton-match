@@ -955,7 +955,7 @@ export function toPlayerStats(data: V2PlayerStats): PlayerStats {
       }),
       tournaments: (data.tournamentStats?.tournaments ?? []).map((event) => ({
         ...event,
-        share_code: event.share_code ?? (event as { id?: string }).id ?? '',
+        share_code: event.share_code ?? event.id ?? '',
       })),
     },
   }
@@ -1057,7 +1057,7 @@ export async function publishTournament(id: string, data: AnyTournamentSnapshot)
 export async function createTournament(
   data: AnyTournamentSnapshot,
 ): Promise<{ id: string; snapshot: AnyTournamentSnapshot }> {
-  const { data: snapshot, headers } = await request<AnyTournamentSnapshot>(
+  const { data: snapshot, headers } = await request<AnyTournamentSnapshot & { id?: string }>(
     'POST',
     communityPath('/tournaments'),
     data,
@@ -1066,7 +1066,7 @@ export async function createTournament(
     true,
   )
   const location = headers.get('Location') ?? ''
-  const snapshotId = (snapshot as { id?: string }).id
+  const snapshotId = snapshot.id
   const id = location.split('/').pop() ?? snapshotId ?? ''
   return { id, snapshot }
 }

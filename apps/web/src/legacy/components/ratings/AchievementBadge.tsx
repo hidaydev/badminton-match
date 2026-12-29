@@ -12,8 +12,7 @@
 // - Event medals get a dimensional geometric seal or emblem (faceted star,
 //   laurel, rosette, diamond crest) with a unique colour tone per tournament.
 // - Locked state: a tactile dark frosted / etched obsidian silhouette.
-// - Micro-interaction: springy hover scale plus an ambient glow in the tier
-//   colour.
+// - Micro-interaction: springy hover scale.
 
 import { useId } from 'react'
 import {
@@ -404,7 +403,6 @@ export default function AchievementBadge({
       faceStops: ['#171b23', '#0a0d11'],
       glyphStops: ['#4b5768', '#384352', '#262f3a'],
       specular: '#64748b',
-      glow: 'rgba(255, 255, 255, 0.05)',
       pillBg: 'bg-elevated',
       pillText: 'text-fg-dim',
       pillBorder: 'border-border',
@@ -634,11 +632,7 @@ export default function AchievementBadge({
         onClick={onSelect}
         aria-label={t('legacy.achievement.viewDetails', { label })}
         className="medal-badge-btn cursor-pointer select-none rounded-lg hit44"
-        style={{
-          width,
-          height,
-          ['--medal-glow' as string]: style.glow,
-        }}
+        style={{ width, height }}
       >
         {innerSvg}
       </button>
@@ -651,7 +645,6 @@ export default function AchievementBadge({
         width,
         height,
         display: 'inline-block',
-        ['--medal-glow' as string]: style.glow,
       }}
     >
       {innerSvg}

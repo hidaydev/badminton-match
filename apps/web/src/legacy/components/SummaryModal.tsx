@@ -61,34 +61,42 @@ interface SummaryModalBaseProps {
   shareSessionId?: string
 }
 
-/** Edit callback props for SummaryModal (all optional for read-only views) */
-interface SummaryModalEditProps {
-  onTogglePlayedGame?: (key: string) => void
-  onSetGameScore?: (key: string, sets: { a: number; b: number }[]) => void | Promise<void>
+/**
+ * Changes to the session's roster, schedule and lock. A viewer who may not change
+ * the session leaves the whole object out, so a read-only view passes nothing here.
+ */
+interface SummaryEditor {
   onSwapPlayers?: (t1: SwapTarget, t2: SwapTarget) => void
   onSetAbsent?: (nextAbsent: string[]) => void
   onSetGameSkipped?: (key: string, playerIds: string[]) => void | Promise<void>
-  onReplacePlayer?: (playerId: string, newName: string) => void
+  onReplacePlayer?: (playerId: string, newName: string) => void | Promise<void>
   onSwapSlots?: (g1: SlotSwapTarget, g2: SlotSwapTarget) => void
   onSwapTeams?: (t1: TeamSwapTarget, t2: TeamSwapTarget) => void
-  onChangePlayer?: (target: SwapTarget, newName: string) => void
-  onRefetch?: () => void
-  isRefetching?: boolean
+  onChangePlayer?: (target: SwapTarget, newName: string) => void | Promise<void>
   /** Approve and rate the session, or withdraw that approval. */
   onSetLocked?: (locked: boolean) => void | Promise<void>
   lockBusy?: boolean
   onDelete?: () => void
   deleteLoading?: boolean
+}
+
+/** Other callback props for SummaryModal (all optional for read-only views) */
+interface SummaryModalEditProps {
+  onTogglePlayedGame?: (key: string) => void
+  onSetGameScore?: (key: string, sets: { a: number; b: number }[]) => void | Promise<void>
+  onRefetch?: () => void
+  isRefetching?: boolean
   onClose?: () => void
   saving?: boolean
 }
 
-type SummaryModalProps = SummaryModalBaseProps & SummaryModalEditProps
+type SummaryModalProps = SummaryModalBaseProps & SummaryModalEditProps & { editor?: SummaryEditor }
 
 // Module-scope defaults: fresh literals would change identity every render and
 // defeat the downstream memo chain (effectiveAbsent/effectiveSkipped).
 const EMPTY_STRING_ARRAY: string[] = []
 const EMPTY_SKIPPED_RECORD: Record<string, string[]> = {}
+const EMPTY_EDITOR: SummaryEditor = {}
 
 export default function SummaryModal({
   result,
@@ -108,26 +116,29 @@ export default function SummaryModal({
   courtTimes,
   saving = false,
   standalone = false,
-  onSwapPlayers,
   absentPlayers = EMPTY_STRING_ARRAY,
   skippedPlayers = EMPTY_SKIPPED_RECORD,
   shareSessionId,
-  onSetAbsent,
-  onSetGameSkipped,
-  onReplacePlayer,
-  onSwapSlots,
-  onSwapTeams,
-  onChangePlayer,
   onRefetch,
   isRefetching = false,
-  onSetLocked,
-  lockBusy = false,
-  onDelete,
-  deleteLoading = false,
+  editor = EMPTY_EDITOR,
   locked = false,
   readOnly = false,
   standingsInteractive = true,
 }: SummaryModalProps) {
+  const {
+    onSwapPlayers,
+    onSetAbsent,
+    onSetGameSkipped,
+    onReplacePlayer,
+    onSwapSlots,
+    onSwapTeams,
+    onChangePlayer,
+    onSetLocked,
+    lockBusy = false,
+    onDelete,
+    deleteLoading = false,
+  } = editor
   const played = new Set(playedArr)
 
   const [activeTab, setActiveTab] = useState<'schedule' | 'standings'>('schedule')
