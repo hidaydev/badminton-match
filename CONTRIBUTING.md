@@ -100,7 +100,8 @@ The core commands are `./task check`, `./task test`, `./task contract-check` and
 ## Where to start
 
 * `docs/handbook/architecture.md`: request pipeline, modules, realtime, layers.
-* `docs/handbook/README.md`: product overview, architecture, and feature map.
+* `docs/handbook/product-overview.md`: product description and feature areas.
+* `docs/handbook/features-and-routes.md`: web routes and API operations.
 * `docs/design-system.md`: UI tokens and typography.
 
 Open an issue before a large change so the design can be discussed first.

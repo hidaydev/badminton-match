@@ -145,6 +145,7 @@ order of the tag and `main` pushes and why it matters, is [`docs/ops/release.md`
 
 [`docs/README.md`](docs/README.md) is the index. The documents a reader lands on first:
 
+- [`docs/README.md`](docs/README.md): index of every document, with the handbook reading order.
 - [`docs/handbook/current-status.md`](docs/handbook/current-status.md): operational stack, contracts, gates, infrastructure.
 - [`docs/handbook/architecture.md`](docs/handbook/architecture.md): layers, execution pipeline, module boundaries.
 - [`docs/handbook/data-model.md`](docs/handbook/data-model.md): schemas, multi-tenancy, platform config registry.

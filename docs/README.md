@@ -5,10 +5,13 @@ lowercase and hyphens; `README.md` is the only exception.
 
 ## Start Here
 
-- [`handbook/README.md`](handbook/README.md): index handbook
-- [`handbook/current-status.md`](handbook/current-status.md): current condition, infrastructure, testing
-- [`handbook/architecture.md`](handbook/architecture.md): FE/BE architecture, WebSocket, PWA
-- [`handbook/data-model.md`](handbook/data-model.md): v2 database schema (`bm2`) and API data shape
+Read the handbook in this order:
+
+1. [`handbook/current-status.md`](handbook/current-status.md): current condition, infrastructure, testing
+2. [`handbook/product-overview.md`](handbook/product-overview.md): product description and feature areas
+3. [`handbook/architecture.md`](handbook/architecture.md): FE/BE architecture, WebSocket, PWA
+
+Reference: [`handbook/data-model.md`](handbook/data-model.md): v2 database schema (`bm2`) and API data shape
 
 ## Directory Map
 
