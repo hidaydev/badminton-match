@@ -118,8 +118,8 @@ proc database(): Db =
   ##
   ## While a request has a community installed, this is the scoped facade over
   ## the same pool, so every statement the handler and the modules behind it
-  ## issue declares that community without threading a parameter through 108
-  ## call sites. The facade owns no connection: `poolStats` and `close` behind it
+  ## issue declares that community without threading a parameter through every
+  ## call site. The facade owns no connection: `poolStats` and `close` behind it
   ## still answer about the pool.
   if currentScopedDb != nil: currentScopedDb else: application.db
 

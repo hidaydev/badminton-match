@@ -21,8 +21,6 @@ apps/api/src/ratelimit.nim:60  # one-minute window for the fixed-window limiter
 # Badge thresholds: games played, not a configurable business value.
 modules/achievement/domain/achievement.nim:50
 modules/achievement/domain/achievement.nim:60
-modules/achievement/domain/achievement.nim:96
-modules/achievement/domain/achievement.nim:97
 
 # Player history page cap; a response-size choice, not a business number.
 modules/rating/read.nim:50

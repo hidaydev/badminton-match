@@ -245,9 +245,9 @@ proc sessionChanged*(hub: LiveHub, sessionId: string, seq: int) =
     """{"type":"session.changed","seq":""" & $seq & "}")
 
 proc revokePrincipal*(hub: LiveHub, userId: string) =
-  ## Logout and revoke-other-sessions call this today. Role change, member
-  ## removal and demo promotion do not have routes yet; when they land they call
-  ## the same helper instead of building a channel-specific variant.
+  ## Logout, revoke-other-sessions and member removal call this today. Role
+  ## change and demo promotion do not call it yet; when they do, they call the
+  ## same helper instead of building a channel-specific variant.
   if userId.len == 0:
     return
   # The sockets close first: a ticket delete that fails must not leave a
