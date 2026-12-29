@@ -14,7 +14,7 @@ lowercase and hyphens; `README.md` is the only exception.
 
 | Folder | Contents |
 |---|---|
-| `handbook/` | runtime: product overview, architecture, schema, routes, status, roadmap, requirements register, scoring presets, `coverage-debt.json`, `coverage-exclusions.json`, `flaky-tests.json`, `deps.lock` format |
+| `handbook/` | runtime: product overview, architecture, schema, routes, status (with open items), requirements register, scoring presets, `coverage-debt.json`, `coverage-exclusions.json`, `flaky-tests.json`, `deps.lock` format |
 | `ops/` | access and incidents, releases, OAuth, cutover, pre-push hook, RC environment |
 | `db/` | tenancy and row level security options for DB-16 |
 | `qa/` | exploratory charters and session notes |
@@ -22,8 +22,8 @@ lowercase and hyphens; `README.md` is the only exception.
 
 ## Conventions
 
-- One fact, one place: schema in `data-model.md`, status and test numbers in
-  `current-status.md`, priorities in `roadmap.md`.
+- One fact, one place: schema in `data-model.md`, status, test numbers and open
+  items in `current-status.md` (section 8 has the open items).
 - Everything published here is written in English, including internal notes. Code,
   comments, and commit messages follow the same rule.
 - Chat with the owner stays in Indonesian.

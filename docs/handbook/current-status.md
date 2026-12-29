@@ -227,13 +227,21 @@ E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
 
 The rewrite backlog is done; what remains is operations and measurement.
 
+Open items outside the backlog:
+
+| # | Item | Why |
+|---|---|---|
+| 1 | **`platform.outbox` producer** | Realtime is still in-memory, so the API must be a single instance. One VPS is enough for now; an outbox becomes necessary when replicas are added. |
+| 2 | **Raise coverage** | The ratchet only holds the line. `./task coverage` judges the Linux baseline locally, and no workflow has run it since `bf84905b`. The per-file floor is what `./task check` gates (section 5). |
+
 - **Closed on the host 2026-11-26:** the T-063 rehearsal passed in a sandbox venue
   (22 s total, 1 s restore, 15 s window, 7 s rollback, resume proof true) and the
   T-060/061/065 evidence was captured (production `caddy validate`, Quadlet
   generator reads 13 units, digest `sha256:973126e8d7fa` pulls and matches
   `last-release.json`). T-082 needed no work: `:v1-final` was already gone and no
   archive exists (ADR-024). REL-BKP-02 is rejected by owner decision (ADR-025) —
-  no offsite copy, the same-volume risk is accepted.
+  no offsite copy, the same-volume risk is accepted. The raw VPS evidence is not in
+  this repository: `2026-11-26-vps-backlog/VPS-EVIDENCE.md` is private and not in this repository.
 - **Still waiting on the host:** REL-BOOT-01 needs one announced reboot to prove
   the Quadlet `After=qouver-postgres.service` ordering. T-108 force-push stays
   postponed by owner decision. The T-074 soak is dropped (ADR-023), so the host

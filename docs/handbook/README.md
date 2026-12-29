@@ -15,7 +15,6 @@ frontend) that exists in the repo today.
 - [features-and-routes.md](features-and-routes.md): web routes and 76 API operations
 - [scoring-presets.md](scoring-presets.md): scoring preset rules and numbers
 - [deps-format.md](deps-format.md): `deps.lock` format and pinning rules
-- [roadmap.md](roadmap.md): what already exists and the next priorities
 - [design-system.md](../design-system.md): colors, typography, components, tokens
 
 ## Related
