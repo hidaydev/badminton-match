@@ -186,10 +186,9 @@ owner, and the default community. Table details are in [`data-model.md`](data-mo
 
 - Clients request a **single-use ticket**: `POST /c/{slug}/sessions/{id}/ws-ticket` or
   `POST /s/{code}/ws-ticket`. The ticket is stored as a hash, expires after
-  `ws.ticket_ttl_seconds`, and is deleted when used (`apps/api/src/ws_ticket.nim:35-60`,
-  `apps/api/src/app.nim:557-588`).
+  `ws.ticket_ttl_seconds`, and is deleted when used (`modules/platform/ws_ticket.nim:36-70`).
 - Upgrade: `GET /ws/c/{slug}/sessions/{id}` or `GET /ws/share/{code}`. Origin is checked
-  first; the community URL must match the ticket (`apps/api/src/app.nim:1676-1710`).
+  first; the community URL must match the ticket (`upgradeSocket` in `apps/api/src/app.nim`).
 - Hub fan-out is **in-memory per process** with per-session, per-IP, and per-process caps from
   the registry (`apps/api/src/live.nim:53-101`).
 - Frames sent by the server: `{"type":"ready"}`, `{"type":"session.changed","seq":N}`,

@@ -30,7 +30,7 @@ zoom specs also run on the 1440 pixel desktop project.
 
 | ID | Defect | Where | Proof |
 |---|---|---|---|
-| A11Y-1 | legacy toasts were not announced | `apps/web/src/legacy/components/ErrorBanner.tsx` | the container carries `role="alert"`; `rg -n 'role="alert"' apps/web/src/legacy/components/ErrorBanner.tsx` |
+| A11Y-1 | legacy toasts were not announced | moved: `apps/web/src/legacy/components/ErrorBanner.tsx` no longer exists; the legacy alert containers are listed by the proof | the containers carry `role="alert"`; `rg -n 'role="alert"' apps/web/src/legacy` (for example `pages/ScoreboardPage.tsx`) |
 | A11Y-2 | the summary sheet had no dialog semantics | `apps/web/src/legacy/components/SummaryModal.tsx` | `role="dialog"`, `aria-modal` and a labelled tab list; `rg -n 'role="dialog"|aria-modal' apps/web/src/legacy/components/SummaryModal.tsx` |
 | A11Y-4 | a forward Tab from the focused sheet left the dialog, because the trap only cycled when the last control was focused | `packages/scoreboard-ui/src/hooks/useFocusTrap.ts` | the trap handles the root in both directions; `e2e/keyboard.spec.ts` opens the install sheet with Enter and keeps six Tab presses inside it |
 

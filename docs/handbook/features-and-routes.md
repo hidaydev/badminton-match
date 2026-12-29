@@ -291,7 +291,7 @@ the same; the access class is decided by `apps/api/src/route_access.nim`.
 
 WebSocket, **not** SSE. The ticket is issued by the `ws-ticket` endpoint, then used as the
 `?ticket=…` query during upgrade; the ticket expires after use
-(`apps/api/src/ws_ticket.nim`, `apps/api/src/app.nim:1676-1710`).
+(`modules/platform/ws_ticket.nim`; the upgrade is `upgradeSocket` in `apps/api/src/app.nim`).
 
 ## 4. Routes outside the contract
 

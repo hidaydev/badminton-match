@@ -62,7 +62,7 @@ that check is not a second gate: `--order-check` is opt-in, and a plain
 | `modules/community` | Medium | membership roles, join requests, settings | `tests/`, `integration/community_http_test.nim`, `integration/config_routes_test.nim` |
 | `modules/platform` | Medium | config snapshot, clock, database helpers | `tests/`, `apps/api/tests/{middleware,client_ip,request_id,quota_route}_test.nim` |
 | `modules/achievement` | Low | badges are derived, not authoritative | `tests/`, `integration/janitor_test.nim` |
-| `apps/api` dispatch | High | every route must be reachable and gated | `tests/routes_dispatch_test.nim` (matrix-driven anonymous sweep), `tests/routes_test.nim`, `integration/body_limit_http_test.nim` |
+| `apps/api` dispatch | High | every route must be reachable and gated | `apps/api/tests/integration/routes_dispatch_test.nim` (matrix-driven anonymous sweep), `apps/api/tests/routes_test.nim`, `apps/api/tests/integration/body_limit_http_test.nim` |
 | ETL (`tools/import`) | High | cutover correctness | `tools/import/tests/integration/import_test.nim`, `testdata/import/production-shaped.sql`, `nightly.yml` |
 | `apps/web` | Medium | member-facing flows, hooks, router | `apps/web/src/**/*.test.tsx`, `pnpm check:web` |
 | `apps/scoreboard` | Medium | the score is the product | `apps/scoreboard/src/**`, `e2e/scoreboard.spec.ts`, `./task scoreboard-pwa` |
@@ -72,7 +72,7 @@ that check is not a second gate: `--order-check` is opt-in, and a plain
 
 | Area | Requirement or contract | Suite |
 |---|---|---|
-| Authorization | every operation in `testdata/authz/matrix.yaml` | `modules/account/tests/authz_matrix_test.nim` (classifier), `apps/api/tests/routes_dispatch_test.nim` (anonymous sweep per operation) |
+| Authorization | every operation in `testdata/authz/matrix.yaml` | `modules/account/tests/authz_matrix_test.nim` (classifier), `apps/api/tests/integration/routes_dispatch_test.nim` (anonymous sweep per operation) |
 | Authorization, role boundary in the UI | a member cannot see or trigger a staff action | `e2e/authz.spec.ts` |
 | Contract | 76 operations, one fingerprint | `./task contract-check`, `./task docs-check` |
 | Scoring | the rules in `docs/handbook/scoring-presets.md` | `modules/session/tests/scoring_test.nim`, `tools/rating*/tests` |
