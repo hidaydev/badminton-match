@@ -1,12 +1,12 @@
 // apps/web/src/components/tournament/TeamGroupSchedule.tsx
 import { useState } from 'react'
 import {
-  buildTeamMatchFiles,
   teamName,
   PARTAI_CLASSES,
   type TeamMatch,
   type TeamInfo,
 } from '../../utils/teamTournament'
+import { buildTeamMatchFiles } from '../../utils/teamMatchExport'
 import { useImageUploadMap } from '../../hooks/useImageUploadMap'
 import TeamMatchCard from './TeamMatchCard'
 import { Button } from '../../../components/Button'

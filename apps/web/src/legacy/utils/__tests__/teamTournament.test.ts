@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_TEAM_COURTS,
-  buildTeamMatchFiles,
   computeTeamStandings,
   generateTeamDraw,
   teamMatchDirty,
@@ -10,6 +9,7 @@ import {
   type TeamInfo,
   type TeamMatch,
 } from '../teamTournament'
+import { buildTeamMatchFiles } from '../teamMatchExport'
 
 const canvas = vi.hoisted(() => ({
   drawMatchPost: vi.fn(),

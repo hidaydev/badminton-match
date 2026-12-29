@@ -9,7 +9,6 @@ import {
   teamTarget,
   teamName,
   teamLogoPath,
-  buildTeamMatchFiles,
   buildTeamsByDraw,
   TEAM_NAMES,
   PARTAI_CLASSES,
@@ -17,6 +16,7 @@ import {
   type TeamInfo,
   type TeamTournamentSnapshot,
 } from '../utils/teamTournament'
+import { buildTeamMatchFiles } from '../utils/teamMatchExport'
 import TeamMatchCard from '../components/tournament/TeamMatchCard'
 import TeamGroupSchedule from '../components/tournament/TeamGroupSchedule'
 import ChampionCard from '../components/tournament/ChampionCard'
