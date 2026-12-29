@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "packageManager": "pnpm@12.17.0",
   "scripts": {
-    "dev": "pnpm --filter badminton-pair-tmp dev",
-    "build:web": "pnpm --filter badminton-pair-tmp build",
+    "dev": "pnpm --filter majadu-web dev",
+    "build:web": "pnpm --filter majadu-web build",
     "build:scoreboard": "pnpm --filter majadu-score build",
-    "check:web": "pnpm --filter badminton-pair-tmp check && pnpm --filter majadu-score check",
+    "check:web": "pnpm --filter majadu-web check && pnpm --filter majadu-score check",
     "check:e2e": "./task e2e visual.spec.ts"
   },
   "devDependencies": {
