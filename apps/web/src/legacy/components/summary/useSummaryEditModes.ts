@@ -399,5 +399,3 @@ export function useSummaryEditModes({
     flatSkippedCount,
   }
 }
-
-export type SummaryEditModes = ReturnType<typeof useSummaryEditModes>

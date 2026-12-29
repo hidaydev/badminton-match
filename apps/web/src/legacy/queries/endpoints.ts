@@ -1114,10 +1114,6 @@ export function toRatingPlayer(stats: V2PlayerStats): RatingPlayer {
   }
 }
 
-export async function getRatingPlayer(playerId: string, signal?: AbortSignal): Promise<RatingPlayer> {
-  return toRatingPlayer(await getPlayerStatsRaw(playerId, signal))
-}
-
 export interface AchievementRow {
   key: string
   kind: string
