@@ -115,8 +115,9 @@ export default defineConfig({
   server: { proxy },
   preview: { port: 4174, strictPort: true, proxy },
   build: {
-    // The service worker only precaches chunks under 200 KB (see the PWA
-    // config above), so the dependencies get their own chunks. Only vendor
+    // The service worker only precaches chunks under the 320 KiB cap
+    // (maximumFileSizeToCacheInBytes, see the PWA config above), so the
+    // dependencies get their own chunks. Only vendor
     // code is grouped: a size-split group for `src/legacy` mixed eagerly and
     // lazily imported modules into one chunk, which dragged the summary modal
     // (and dnd-kit with it) back into the first load.

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMembership } from '../community/membership'
 import { t } from '../i18n'
@@ -6,6 +7,7 @@ import { TIERS } from '../players/api'
 import { createPlayer } from '../players/api'
 import { usePlayers } from '../players/hooks'
 import { describePlayerError, parseAliases } from '../players/text'
+import { settled } from '../api/settled'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Chip } from '../components/Chip'
@@ -123,6 +125,7 @@ export default function PlayersPage() {
   const [gender, setGender] = useState<'M' | 'F'>('M')
   const [tier, setTier] = useState('')
   const [aliases, setAliases] = useState('')
+  const queryClient = useQueryClient()
   const addAction = useAsyncAction(
     async () => {
       await createPlayer(slug, {
@@ -134,6 +137,8 @@ export default function PlayersPage() {
       setName('')
       setAliases('')
       reload()
+      // The session wizard reads the legacy roster under [slug, 'players'] (legacy/queries/keys), which the list reload does not touch.
+      settled(queryClient.invalidateQueries({ queryKey: [slug, 'players'] }))
     },
     { describeError: describePlayerError },
   )

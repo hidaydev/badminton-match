@@ -5,6 +5,7 @@ import { useRatingSources } from '../../queries/ratings'
 import { communityQueryKey } from '../../queries/keys'
 import { adminRequest } from '../../queries/admin'
 import { getSaveErrorMessage } from '../../queries/errors'
+import { useAutoDismiss } from '../../hooks/useAutoDismiss'
 import { t } from '@/i18n'
 import AdminPageShell from '../../components/admin/AdminPageShell'
 import ActionButton from '../../components/admin/ActionButton'
@@ -24,6 +25,7 @@ export default function AdminRatingsPage() {
   const { data: sources, isLoading, isError, refetch } = useRatingSources()
   const [rebuildMsg, setRebuildMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [rebuilding, setRebuilding] = useState(false)
+  useAutoDismiss(rebuildMsg, setRebuildMsg, 5000)
 
   const refreshRatingData = () => {
     void refetch()
@@ -50,7 +52,6 @@ export default function AdminRatingsPage() {
       setRebuildMsg({ kind: 'err', text: getSaveErrorMessage(e) })
     } finally {
       setRebuilding(false)
-      setTimeout(() => setRebuildMsg(null), 5000)
     }
   }
 

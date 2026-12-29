@@ -154,4 +154,15 @@ describe('SetupPage', () => {
     await waitFor(() => expect(radios[1]).toBeChecked())
     expect(radios[0]).not.toBeChecked()
   })
+
+  it('says when the community settings did not load and offers no formats', async () => {
+    mockFetch({
+      'GET /api/c/acme/config': () => ({ status: 500, body: { error: 'boom' } }),
+    })
+
+    renderSetup()
+
+    expect(await screen.findByText('Community settings could not be loaded. Try again.')).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
 })

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from '../router'
+import { useLegacySlug, useNavigate, useParams } from '../router'
 import { useCreateTournament } from '../queries'
 import { shuffle } from '../utils/array'
 import { todayLocal } from '../utils/time'
+import { communityTimeZone, useCommunityConfig } from '../../community/useCommunityConfig'
 import {
   GROUP_IDS,
   EMPTY_GROUPS,
@@ -61,7 +62,12 @@ function TeamWizard() {
 
   const [step, setStep] = useState(1)
   const [name, setName] = useState('')
-  const [date, setDate] = useState(() => todayLocal())
+  const slug = useLegacySlug()
+  const { config } = useCommunityConfig(slug)
+  // Unset until the user types; the default follows the community's zone as soon
+  // as the config has loaded, instead of being fixed at mount.
+  const [dateEdit, setDate] = useState<string | null>(null)
+  const date = dateEdit ?? todayLocal(communityTimeZone(config))
   const [players, setPlayers] = useState(initialPlayers)
   const [teams, setTeams] = useState<{ id: string; name: string; players: { name: string; cls: TeamClass }[] }[]>([])
   const [createError, setCreateError] = useState<string | null>(null)
@@ -275,7 +281,12 @@ function ClassicWizard() {
 
   const [step, setStep] = useState(1)
   const [name, setName] = useState('')
-  const [date, setDate] = useState(() => todayLocal())
+  const slug = useLegacySlug()
+  const { config } = useCommunityConfig(slug)
+  // Unset until the user types; the default follows the community's zone as soon
+  // as the config has loaded, instead of being fixed at mount.
+  const [dateEdit, setDate] = useState<string | null>(null)
+  const date = dateEdit ?? todayLocal(communityTimeZone(config))
   const [pairs, setPairs] = useState(() => Array.from({ length: PAIR_COUNT }, emptyPair))
   const [groups, setGroups] = useState<Record<GroupId, string[]>>(() => ({ ...EMPTY_GROUPS }))
   const [createError, setCreateError] = useState<string | null>(null)

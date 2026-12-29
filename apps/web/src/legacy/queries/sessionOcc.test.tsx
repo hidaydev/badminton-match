@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '../../test/fetchMock'
 import { setCommunitySlug } from './endpoints'
-import { useSetScore } from './sessions'
+import { useSetScore, useSetSessionLock } from './sessions'
 import type { CloudSnapshot } from './types'
 
 const sessionPath = 'GET /api/c/plan/sessions/s1'
@@ -99,5 +99,23 @@ describe('session OCC recovery read', () => {
     })
     expect(sessionGets).toBe(0)
     expect(cached).toBe(seed)
+  })
+
+  it('marks the board and player stats stale when a session is locked or unlocked', async () => {
+    mockFetch({
+      'POST /api/c/plan/sessions/s1/lock': () => ({ body: {} }),
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+    client.setQueryData(['plan', 'rankings', 20, 0], { items: [] })
+    client.setQueryData(['plan', 'playerStats', 'p1'], { plays: 0 })
+
+    const wrapper = ({ children }: { children: ReactNode }) => <Providers client={client}>{children}</Providers>
+    const { result } = renderHook(() => useSetSessionLock('s1'), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({ locked: true, version: 7 })
+    })
+
+    expect(client.getQueryState(['plan', 'rankings', 20, 0])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['plan', 'playerStats', 'p1'])?.isInvalidated).toBe(true)
   })
 })

@@ -188,7 +188,7 @@ describe('useDebouncedPublish', () => {
     expect(client.getQueryData<CloudSnapshot>(sessionKey())?.version).toBe(11)
   })
 
-  it('publishes the queued edit once when the screen unmounts', async () => {
+  it('publishes the queued edit once the in-flight write answers when the screen unmounts', async () => {
     const inFlight = deferred<CloudSnapshot>()
     publishMock().mockImplementation(() => inFlight.promise)
     const { client, api, unmount } = setup()
@@ -204,9 +204,14 @@ describe('useDebouncedPublish', () => {
 
     unmount()
     await flush()
+    // The flush waits for the open write; it goes out on the version that write produced.
+    expect(publishMock()).toHaveBeenCalledTimes(1)
+    inFlight.resolve(snapshot(10))
+    await flush()
 
     expect(publishMock()).toHaveBeenCalledTimes(2)
     expect(publishMock().mock.calls[1][0]).toBe(SESSION)
+    expect(publishMock().mock.calls[1][1].version).toBe(10)
     expect(publishMock().mock.calls[1][1].session.title).toBe('second')
     // A successful flush must not leave a "Changes not saved" record behind.
     expect(useStore.getState().pendingPublish).toBeNull()
@@ -240,6 +245,40 @@ describe('useDebouncedPublish', () => {
     // The write's own response is what the cache keeps.
     expect(client.getQueryData<CloudSnapshot>(sessionKey())?.version).toBe(10)
     expect(useStore.getState().cloudVersion).toBe(10)
+  })
+
+  it('sends the queued edit on the version the in-flight write produced when the screen unmounts', async () => {
+    // The server applies a write as it arrives; only the answer is still in flight.
+    let serverVersion = 9
+    const answers: Array<ReturnType<typeof deferred<CloudSnapshot>>> = []
+    publishMock().mockImplementation((_id, snap) => {
+      if (snap.version !== serverVersion) {
+        return Promise.reject(new ApiError('version mismatch', 'STALE_VERSION', 412))
+      }
+      serverVersion += 1
+      const answer = deferred<CloudSnapshot>()
+      answers.push(answer)
+      return answer.promise.then(() => snapshot(serverVersion))
+    })
+    const { api, unmount } = setup()
+
+    act(() => api.publishToCloud())
+    await advance(300)
+    expect(publishMock()).toHaveBeenCalledTimes(1)
+
+    useStore.getState().setTitle('second')
+    act(() => api.publishToCloud())
+    unmount()
+    await flush()
+
+    // The queued edit must wait for the first answer instead of racing it on version 9.
+    answers[0].resolve(snapshot(10))
+    await flush()
+
+    expect(publishMock()).toHaveBeenCalledTimes(2)
+    expect(publishMock().mock.calls[1][1].version).toBe(10)
+    expect(publishMock().mock.calls[1][1].session.title).toBe('second')
+    expect(useStore.getState().pendingPublish).toBeNull()
   })
 
   it('records and reports a failed unmount flush instead of swallowing it', async () => {

@@ -24,7 +24,8 @@ interface UpdatableRegistration {
 /**
  * A tournament tab can stay open all day, and the browser only checks for a new
  * worker on navigation or roughly daily. Check when the tab becomes visible
- * again, throttled so alt-tabbing does not hammer the server (PWA-26).
+ * again, and on a timer while it stays visible; both are throttled so
+ * alt-tabbing does not hammer the server (PWA-26).
  */
 export function installUpdateOnVisible(
   registration: UpdatableRegistration,
@@ -56,5 +57,9 @@ export function installUpdateOnVisible(
   }
 
   doc.addEventListener('visibilitychange', listener)
-  return () => doc.removeEventListener('visibilitychange', listener)
+  const timer = setInterval(listener, intervalMs)
+  return () => {
+    clearInterval(timer)
+    doc.removeEventListener('visibilitychange', listener)
+  }
 }

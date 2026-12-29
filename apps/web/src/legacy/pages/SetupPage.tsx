@@ -4,10 +4,9 @@ import { selectTotalGames } from '../store/selectors'
 import { PLAYERS_PER_GAME } from '../types'
 import type { SessionScoring } from '../types'
 import { timeToMinutes, minutesToTime, todayLocal } from '../utils/time'
-import { setActiveTimeZone } from '../../utils/day'
 import { courtLabel } from '../utils/courtLabel'
 import { useLegacySlug, useNavigate } from '../router'
-import { fetchCommunityConfigBundle } from '../../community/api'
+import { communityTimeZone, useCommunityConfig } from '../../community/useCommunityConfig'
 import type { ScoringPreset } from '../../community/api'
 import { Radio } from '../../components/Radio'
 import { t } from '../../i18n'
@@ -238,26 +237,15 @@ export default function SetupPage() {
   const dateId = useId()
   const startId = useId()
 
-  const [presets, setPresets] = useState<ScoringPreset[]>([])
-  const [defaultPreset, setDefaultPreset] = useState('')
+  const { config, presets, error: configError } = useCommunityConfig(slug === '' ? null : slug)
   const [openedOn] = useState(() => useStore.getState().session.date)
+  const fallback = config?.['session.default_scoring_preset']?.value
+  const defaultPreset = typeof fallback === 'string' ? fallback : ''
 
   useEffect(() => {
-    if (slug === '') return
-    let active = true
-    fetchCommunityConfigBundle(slug)
-      .then(({ presets: list, config }) => {
-        if (!active) return
-        setPresets(list)
-        const fallback = config['session.default_scoring_preset']?.value
-        setDefaultPreset(typeof fallback === 'string' ? fallback : '')
-        const zone = config['community.default_timezone']?.value
-        setActiveTimeZone(typeof zone === 'string' ? zone : null)
-        if (useStore.getState().session.date === openedOn) setDate(todayLocal())
-      })
-      .catch(() => { if (active) setPresets([]) })
-    return () => { active = false }
-  }, [slug, openedOn, setDate])
+    if (config === null) return
+    if (useStore.getState().session.date === openedOn) setDate(todayLocal(communityTimeZone(config)))
+  }, [config, openedOn, setDate])
 
   useEffect(() => {
     if (session.scoring !== undefined || presets.length === 0) return
@@ -328,6 +316,7 @@ export default function SetupPage() {
       </div>
 
       {/* Section 2: Match Format — FigCraft v4.1 grouped hairline vertical radio list */}
+      {configError !== null && <ErrorText>{t('community.error.load')}</ErrorText>}
       {presets.length > 0 && (
         <fieldset className="flex flex-col gap-2" disabled={session.locked}>
           <legend className="text-xs font-medium text-fg-dim px-1">{t('legacy.setup.format')}</legend>

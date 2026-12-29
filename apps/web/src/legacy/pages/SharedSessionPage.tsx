@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useParams, useNavigate, useLegacySlug } from '../router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -26,7 +26,6 @@ import type { TeamSwapTarget, SwapTarget } from '../utils/swap'
 import SummaryModal from '../components/SummaryModal'
 import { Toast } from '../../components/Toast'
 import { useAdmin } from '../context/AdminContext'
-import { useLastSession } from '../hooks/useLastSession'
 import { mutationToastHandlers } from '../hooks/useAutoDismiss'
 import { getSaveErrorMessage } from '../queries/errors'
 import { communityQueryKey } from '../queries/keys'
@@ -84,21 +83,6 @@ export default function SharedSessionPage() {
     refetchInterval: realtimeConnected ? false : isSaving ? false : 5_000,
     refetchOnWindowFocus: true,
   })
-
-  const { save } = useLastSession()
-
-  useEffect(() => {
-    if (!snapshot || !sessionId) return
-    save({
-      id: sessionId,
-      slug,
-      title: snapshot.session.title,
-      date: snapshot.session.date,
-      playerCount: snapshot.players.length,
-      totalGames: snapshot.schedule.length,
-      locked: !!snapshot.session.locked,
-    })
-  }, [save, sessionId, slug, snapshot])
 
   const header = (
     <TopBar

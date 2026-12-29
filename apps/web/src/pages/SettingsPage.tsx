@@ -319,6 +319,7 @@ function CommunitySettings({
   const [saved, setSaved] = useState<CommunityConfig | null>(null)
   const [edits, setEdits] = useState<Record<string, string | boolean>>({})
   const [message, setMessage] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   // Declared with the other hooks: the component returns early while loading.
   const save = useAsyncAction(
@@ -326,6 +327,11 @@ function CommunitySettings({
       const updated = await updateCommunityConfig(slug, patch)
       setSaved(updated)
       setEdits({})
+      // Other screens read the same cached config; drop it so they stop showing the old values.
+      settled(
+        queryClient.invalidateQueries({ queryKey: ['communityConfig', slug] }),
+        'community config refresh failed',
+      )
     },
     { describeError: describeSave, onError: setMessage },
   )

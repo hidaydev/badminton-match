@@ -43,6 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
     clearStoreDraft()
     forgetPosterPhoto()
+    // Written by an older build; nothing reads it now, so sign-out removes it.
+    window.localStorage.removeItem('last-visited-session')
     // Clears the adapter's module caches (player names) as well as the slug.
     setCommunitySlug('')
     // Cache Storage is shared by every account on this origin.

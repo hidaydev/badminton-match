@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useStore } from '../store'
 import { communityQueryKey } from '../queries/keys'
@@ -43,6 +43,9 @@ export default function ShareButton() {
   const [copied, setCopied] = useState(false)
   const [resolveOpen, setResolveOpen] = useState(false)
   const [knownPlayers, setKnownPlayers] = useState<PlayerSummary[]>([])
+  const copyResetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The copy window must not outlive the pill it belongs to.
+  useEffect(() => () => clearTimeout(copyResetTimer.current), [])
 
   // One cache entry for the live code, shared with the summary panel: rotating
   // or revoking there must not leave this pill handing out the old link.
@@ -156,7 +159,9 @@ export default function ShareButton() {
     try {
       await navigator.clipboard.writeText(shareUrl)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      // A second copy restarts the 2 s window instead of inheriting the first one.
+      clearTimeout(copyResetTimer.current)
+      copyResetTimer.current = setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error('Clipboard write failed', err)
       setError('Failed to copy link. Please copy it manually.')

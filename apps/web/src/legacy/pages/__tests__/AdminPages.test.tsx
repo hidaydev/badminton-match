@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,6 +8,7 @@ import { LegacySlugProvider } from '../../router'
 import AdminRatingsPage from '../admin/AdminRatingsPage'
 import AdminSessionsPage from '../admin/AdminSessionsPage'
 import AdminTournamentsPage from '../admin/AdminTournamentsPage'
+import { mockFetch } from '../../../test/fetchMock'
 
 // The page data is swapped per case. Every case runs as the community admin.
 const state = vi.hoisted(() => ({
@@ -100,6 +101,44 @@ describe('AdminRatingsPage unavailable reasons', () => {
 
     const remove = screen.getByRole('button', { name: t('admin.deleteSource') })
     expect(remove).toHaveAccessibleDescription(t('admin.deleteSourceFinalized'))
+  })
+})
+
+describe('AdminRatingsPage rebuild message', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('gives a newer rebuild message its own five seconds', async () => {
+    // The request reads the community slug from the address bar.
+    window.history.replaceState({}, '', '/c/acme/admin')
+    mockFetch({ 'POST /api/c/acme/ratings/rebuild': () => ({ body: {} }) })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    renderAdmin(<AdminRatingsPage />)
+    const rebuild = screen.getByRole('button', { name: t('admin.rebuild') })
+    const message = () => screen.queryByText(t('admin.rebuildDone'))
+    // Each step lets React flush the effect that arms the dismiss timer first.
+    const advance = async (ms: number) => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms)
+      })
+    }
+
+    fireEvent.click(rebuild)
+    await vi.waitFor(() => expect(message()).toBeInTheDocument())
+    await advance(4000)
+
+    fireEvent.click(rebuild)
+    await vi.waitFor(() => expect(message()).toBeInTheDocument())
+
+    // The first message would have expired at 5 s; the second must still be shown.
+    await advance(1500)
+    expect(message()).toBeInTheDocument()
+
+    await advance(3600)
+    expect(message()).not.toBeInTheDocument()
   })
 })
 

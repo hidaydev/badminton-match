@@ -356,3 +356,41 @@ describe('resolveSocketBase', () => {
     ).toBe('ws://127.0.0.1:8080')
   })
 })
+
+describe('useSessionRealtime refusals', () => {
+  it('stops retrying and clears reconnecting when the ticket is refused for good', async () => {
+    vi.useFakeTimers()
+    let tickets = 0
+    mockFetch({
+      'POST /api/c/majadu/sessions/s1/ws-ticket': () => {
+        tickets += 1
+        return { status: 403, body: { code: 'FORBIDDEN' } }
+      },
+    })
+    const { result } = renderRealtime(newClient())
+    await flush()
+    expect(tickets).toBe(1)
+    expect(result.current.reconnecting).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(tickets).toBe(1)
+    expect(FakeSocket.instances).toHaveLength(0)
+  })
+
+  it('keeps retrying a rate-limited ticket', async () => {
+    vi.useFakeTimers()
+    let tickets = 0
+    mockFetch({
+      'POST /api/c/majadu/sessions/s1/ws-ticket': () => {
+        tickets += 1
+        return { status: 429, body: { code: 'RATE_LIMITED' } }
+      },
+    })
+    renderRealtime(newClient())
+    await flush()
+
+    await vi.advanceTimersByTimeAsync(120_000)
+    await flush()
+    expect(tickets).toBeGreaterThan(1)
+  })
+})

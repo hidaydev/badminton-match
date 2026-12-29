@@ -1,22 +1,6 @@
 /** The community default from the seed; a community may set another zone. */
 export const DEFAULT_TIME_ZONE = 'Asia/Jakarta'
 
-let activeTimeZone = DEFAULT_TIME_ZONE
-
-/**
- * Publishes the effective `community.default_timezone` to the screens that
- * compute "today" before they have read the config (the session draft, the
- * tournament wizard, the poster). An unset or blank value keeps the default.
- */
-export function setActiveTimeZone(timeZone: string | null | undefined): void {
-  const trimmed = typeof timeZone === 'string' ? timeZone.trim() : ''
-  activeTimeZone = trimmed === '' ? DEFAULT_TIME_ZONE : trimmed
-}
-
-export function activeTimeZoneId(): string {
-  return activeTimeZone
-}
-
 /**
  * The API sends a timestamp; most screens only need its calendar day, and the
  * full value carries microseconds that no baseline can pin.

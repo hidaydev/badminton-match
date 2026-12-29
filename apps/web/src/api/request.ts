@@ -83,6 +83,9 @@ export async function request<T>(
     if (attempt > 0) {
       await new Promise((resolve) => setTimeout(resolve, delayMs))
     }
+    // A caller that aborted during the backoff must not get one more request:
+    // its abort fired before the listener below was attached.
+    if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 
     const timeout = new AbortController()
     const timeoutId = setTimeout(() => timeout.abort(), timeoutMs)

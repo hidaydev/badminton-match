@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatInstantDate } from '../day'
 import { dayInZone, todayLocal } from '../../legacy/utils/time'
-import { setActiveTimeZone } from '../day'
 
 // The point of the helper is that the process timezone does not decide the
 // day. Run the file at the far end of the date line to prove it.
@@ -13,7 +12,6 @@ const INSTANT = '2026-11-03T23:30:00Z'
 describe('instant formatting', () => {
   afterEach(() => {
     vi.useRealTimers()
-    setActiveTimeZone(null)
   })
 
   it('renders the instants calendar day in the community timezone', () => {
@@ -38,9 +36,9 @@ describe('instant formatting', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-03T16:30:00Z'))
 
-    expect(todayLocal()).toBe('2026-11-03')
-    setActiveTimeZone('Asia/Makassar')
-    expect(todayLocal()).toBe('2026-11-04')
+    expect(todayLocal('Asia/Jakarta')).toBe('2026-11-03')
+    expect(todayLocal('Asia/Makassar')).toBe('2026-11-04')
     expect(dayInZone('Asia/Jakarta')).toBe('2026-11-03')
+    expect(todayLocal()).toBe('2026-11-03')
   })
 })

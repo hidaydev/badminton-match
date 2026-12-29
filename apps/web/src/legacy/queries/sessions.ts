@@ -5,6 +5,7 @@ import { getSession, publishSession, listSessions, setSessionLock, patchGameScor
 import type { GranularSwapTarget } from './endpoints'
 import type { CloudSnapshot, SessionMeta } from './types'
 import { isVersionMismatch, isLockedError, isContentionError } from './errors'
+import { ApiError } from './retry'
 import type { SwapTarget, TeamSwapTarget } from '../utils/swap'
 import { rebuildPlayersFromSchedule } from '../utils/reconcilePlayers'
 import { applyChange } from '../utils/swap'
@@ -224,6 +225,9 @@ export function useSetSessionLock(sessionId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: communityQueryKey('session', sessionId) })
       void queryClient.invalidateQueries({ queryKey: communityQueryKey('sessions') })
+      // Locking approves the session, so the board and player stats change with it.
+      void queryClient.invalidateQueries({ queryKey: communityQueryKey('rankings') })
+      void queryClient.invalidateQueries({ queryKey: communityQueryKey('playerStats') })
     },
   })
 }
@@ -269,6 +273,13 @@ const PING_MS = 25_000
  * because in production the socket lives on the API origin: a Vercel rewrite
  * cannot carry an upgrade.
  */
+// A 4xx answer for the ticket will not change on the next try (403, 404). 429 is
+// the one client error that asks the caller to come back later.
+function isPermanentRefusal(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status === null) return false
+  return error.status >= 400 && error.status < 500 && error.status !== 429
+}
+
 export function useSessionRealtime(sessionId: string | undefined, enabled = true) {
   const queryClient = useQueryClient()
   const [connected, setConnected] = useState(false)
@@ -383,7 +394,12 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
           retry()
         }
         socket.onerror = () => socket?.close()
-      } catch {
+      } catch (error) {
+        if (isPermanentRefusal(error)) {
+          active = false
+          setReconnecting(false)
+          return
+        }
         retry()
       }
     }
