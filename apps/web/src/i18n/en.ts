@@ -1000,7 +1000,7 @@ export const en = {
   'privacy.cookies.flow':
     'majadu_auth_flow is a short-lived HttpOnly cookie used only during Google sign-in. It has no fixed lifetime and is cleared when the callback finishes.',
   'privacy.cookies.local':
-    'Local storage on your device holds majadu.community.slug (the community you last selected), last-visited-session (the id, title, date, and community slug of the last session you opened), badminton-store (an unsaved session draft with player names, schedule, and settings; cleared on sign-out), and score-red, score-blue, name-red, and name-blue (scoreboard values for that device).',
+    'Local storage on your device holds majadu.community.slug (the community you last selected), badminton-store (an unsaved session draft with player names, schedule, and settings; cleared on sign-out), and score-red, score-blue, name-red, and name-blue (scoreboard values for that device).',
   'privacy.cookies.offline':
     'The installed app caches the application shell, images, and fonts so it can open offline. It does not cache API responses.',
   'privacy.cookies.thirdParty':

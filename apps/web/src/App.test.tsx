@@ -56,6 +56,7 @@ describe('App auth gate', () => {
   })
 
   it('clears the session on logout', async () => {
+    window.localStorage.setItem('last-visited-session', JSON.stringify({ id: 's1', slug: 'acme' }))
     const fetchMock = mockFetch({
       'GET /api/auth/me': () => ({ body: sessionUser }),
       'GET /api/communities': () => ({
@@ -75,6 +76,7 @@ describe('App auth gate', () => {
 
     expect(await screen.findByRole('button', { name: t('login.action') })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: t('nav.logout') })).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('last-visited-session')).toBeNull()
     const logoutCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/logout'))
     expect((logoutCall as [string, RequestInit])[1].credentials).toBe('include')
   })
