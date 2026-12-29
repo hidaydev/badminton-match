@@ -2,6 +2,7 @@
 // this only keeps the editor from offering a set the API will refuse, and it
 // must be changed in step with the engine's validation rules.
 import type { SessionScoring, SetScore } from '../types'
+import { SCORE_CEILING } from '@majadu/scoreboard-ui'
 
 export interface SetVerdict {
   error: string | null
@@ -44,7 +45,7 @@ export function validateSet(rules: SessionScoring, set: SetScore, index: number)
   const prefix = `Set ${index}: `
   if (!Number.isInteger(set.a) || !Number.isInteger(set.b)) return `${prefix}scores must be whole numbers`
   if (set.a < 0 || set.b < 0) return `${prefix}scores cannot be negative`
-  if (set.a > 99 || set.b > 99) return `${prefix}scores must be between 0 and 99`
+  if (set.a > SCORE_CEILING || set.b > SCORE_CEILING) return `${prefix}scores must be between 0 and ${SCORE_CEILING}`
   if (set.a === set.b) return `${prefix}scores cannot be equal`
   const high = Math.max(set.a, set.b)
   const low = Math.min(set.a, set.b)
