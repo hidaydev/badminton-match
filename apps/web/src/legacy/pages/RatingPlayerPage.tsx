@@ -336,7 +336,7 @@ export default function RatingPlayerPage() {
             <CareerStats key={playerId} stats={stats} />
           ) : (
             <Card radius="xl">
-              <EmptyState title={t('player.noCareer')} />
+              <EmptyState title={t('player.noCareer')} description={t('player.noCareer.description')} />
             </Card>
           )}
         </section>
@@ -410,7 +410,7 @@ export default function RatingPlayerPage() {
 
           {safeHistory.length === 0 ? (
             <Card radius="xl">
-              <EmptyState title={t('player.noMatches')} />
+              <EmptyState title={t('player.noMatches')} description={t('player.noMatches.description')} />
             </Card>
           ) : (
             <>
