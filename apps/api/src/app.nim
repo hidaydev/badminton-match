@@ -762,7 +762,9 @@ proc finishAuth(request: Request, snapshot: Snapshot) =
       [("error", error.msg), ("path", request.path)])
     problem(request, 401, "INVALID_ID_TOKEN", "id token is invalid")
     return
-  if sha256Hex(claims["nonce"].getStr()) != flow.get("nonce_hash"):
+  # A missing claim reads as "" and fails the compare below, so the refusal is
+  # the 401 NONCE_MISMATCH, not a KeyError that the handler reports as a 500.
+  if sha256Hex(claims{"nonce"}.getStr()) != flow.get("nonce_hash"):
     authRejected("auth.login.rejected", "nonce mismatch")
     problem(request, 401, "NONCE_MISMATCH", "nonce mismatch")
     return

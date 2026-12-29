@@ -84,12 +84,14 @@ proc signToken(payload: string): string =
     removeFile(sigPath)
     removeDir(dir)
 
-proc issueToken(sub, email, nonce: string): string =
+proc issueToken(sub, email, nonce: string, withNonce = true): string =
   let now = getTime().toUnix
   let header = %*{"alg": "RS256", "kid": "test-1", "typ": "JWT"}
-  let claims = %*{
+  var claims = %*{
     "iss": oidcBase, "aud": clientId, "sub": sub, "email": email,
-    "email_verified": true, "nonce": nonce, "iat": now, "exp": now + 3600}
+    "email_verified": true, "iat": now, "exp": now + 3600}
+  if withNonce:
+    claims["nonce"] = %nonce
   let signingInput = b64url($header) & "." & b64url($claims)
   signingInput & "." & signToken(signingInput)
 
@@ -120,7 +122,7 @@ proc oidcHandle(request: Request) {.gcsafe.} =
         """{"id_token":"not-a-jwt"}""")
       return
     let token = issueToken(claims["sub"].getStr(), email,
-      claims["nonce"].getStr())
+      claims{"nonce"}.getStr(), claims.hasKey("nonce"))
     request.respond(200, @[("Content-Type", "application/json")],
       $(%*{"id_token": token, "token_type": "Bearer", "expires_in": 3600}))
   else:
@@ -773,6 +775,14 @@ suite "problem-code reachability: auth flow":
     let (state, _) = startFlow()
     let code = encodeCode("be19-sub", "be19-sub@example.com", "wrong-nonce")
     requireRow("nonce", "GET", "/auth/callback?code=" &
+      encodeUrl(code) & "&state=" & encodeUrl(state), "", "", 401,
+      "NONCE_MISMATCH", "nonce mismatch",
+      extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(state))])
+
+  test "a token without a nonce claim is a nonce mismatch, not a server error":
+    let (state, _) = startFlow()
+    let code = b64url($(%*{"sub": "be19-sub", "email": "be19-no-nonce@example.com"}))
+    requireRow("no-nonce", "GET", "/auth/callback?code=" &
       encodeUrl(code) & "&state=" & encodeUrl(state), "", "", 401,
       "NONCE_MISMATCH", "nonce mismatch",
       extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(state))])
