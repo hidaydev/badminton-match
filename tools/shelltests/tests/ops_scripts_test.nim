@@ -1027,6 +1027,38 @@ suite "webhook routing and deploy drift":
     check body.contains("keep-me")
     check mode600(target)
 
+  test "install-webhook refuses while the placeholder secret is still present":
+    # F-046: the template's placeholder secret must never be live. Both modes
+    # refuse, and the refused install leaves the host file untouched.
+    let fixture = newFixture("webhook-placeholder")
+    defer: removeDir(fixture.root)
+    let target = fixture.root / "config" / "webhook.json"
+    let original = "{\n  \"execute-command\": \"/srv/qouver/apps/majadu/scripts/deploy-vps.sh\",\n" &
+      "  \"command-working-directory\": \"/srv/qouver/apps/majadu\",\n" &
+      "  \"trigger-rule\": {\"match\": {\"secret\": \"YOUR_WEBHOOK_SECRET\"}}\n}\n"
+    touch(target, original)
+    let env = appDir(fixture) & @[("MAJADU_WEBHOOK_CONFIG", target)]
+    let checked = fixture.runShell(
+      fixture.installOpsScript("install-webhook.sh"), @["--check"], env)
+    check checked.exitCode == 1
+    check checked.stderr.contains("placeholder HMAC secret")
+    let installed = fixture.runShell(
+      fixture.installOpsScript("install-webhook.sh"), @[], env)
+    check installed.exitCode == 1
+    check installed.stderr.contains("placeholder HMAC secret")
+    check readFile(target) == original
+
+  test "install-webhook never creates the host file from the template":
+    let fixture = newFixture("webhook-no-template")
+    defer: removeDir(fixture.root)
+    let target = fixture.root / "config" / "webhook.json"
+    let result = fixture.runShell(
+      fixture.installOpsScript("install-webhook.sh"), @[],
+      appDir(fixture) & @[("MAJADU_WEBHOOK_CONFIG", target)])
+    check result.exitCode == 1
+    check result.stderr.contains("create it with the real HMAC secret")
+    check not fileExists(target)
+
   test "deploy-check alerts when deployed-version is missing":
     let fixture = newFixture("deploy-check-missing")
     defer: removeDir(fixture.root)
