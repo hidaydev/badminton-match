@@ -1,6 +1,6 @@
 # Majadu App — Design System
 
-Version: 4.0.0
+Version: 4.1.0
 Last reviewed: 2026-12-29
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
@@ -187,15 +187,20 @@ ring and the disabled recipe; a call site passes only behaviour props.
 
 ## Spacing & Radius
 
-The scales live in `@theme` (`--spacing`, `--radius-*`, `--shadow-*`, `--ease-*`).
-Four spacing steps, three radii, three elevations, two durations.
+Spacing has no token of its own. It is Tailwind's default scale, a 0.25rem grid
+(`gap-2` is 0.5rem, `p-3` is 0.75rem), and `src/index.css` does not override it.
+Dense rows use the half steps as well (`gap-1.5`, `py-2.5`); that is intended.
 
-| Step | Token | Tailwind | Usage |
-|------|-------|----------|-------|
-| `0.5rem` | Spacing | `p-2` / `gap-2` | Chip and icon padding; the gap inside one row |
-| `0.75rem` | Spacing | `p-3` / `gap-3` | Row padding (`Card padding="sm"`); the gap between rows |
-| `1rem` | Spacing | `p-4` | Card padding (`Card padding="md"`) |
-| `2rem` | Spacing | `mt-8` | The gap between page sections |
+The radius, elevation, easing and duration scales are named in `@theme` in
+`src/index.css`: three radii, three elevations, two easing curves and five
+durations. The steps below carry a meaning, and a reviewer checks them first:
+
+| Step | Classes | Usage |
+|------|---------|-------|
+| `0.5rem` | `gap-2` | Inside one row: icon to label, label to value, chip to chip |
+| `0.75rem` | `gap-3`, `p-3` | Between rows and columns of cards; `Card padding="sm"` |
+| `1rem` | `gap-4`, `p-4` | The gap between blocks of a page column (`src/community/DirectoryPage.tsx`); `Card padding="md"` |
+| `2rem` | `mt-8` | The top margin of a section that sets its own gap |
 
 | Radius | Token | Tailwind | Usage |
 |--------|-------|----------|-------|
@@ -241,11 +246,12 @@ Three gaps, one each per level. The owner's word for the old screens was
 |-------|-------|----------|
 | Inside a row | `gap-2` | Icon to label, label to value, chip to chip in one row |
 | Between rows | `gap-3` | The column of rows, the column of cards |
-| Between page sections | `mt-8` | One section of a page to the next |
+| Between page sections | `mt-8`, or the page column's `gap-4` | One section of a page to the next |
 
 - A page's first section does not open with `mt-*`; the page body's own top
-  padding is that gap. `SettingsPage.tsx`'s first `mt-6` becomes `mt-8` so the
-  first section matches the rest.
+  padding is that gap.
+- Both forms are in use. A page column may own the gap between its sections with
+  `gap-4` (`src/community/DirectoryPage.tsx`), and a section may own it with `mt-8`.
 - `mt-6` and `mt-5` are not section gaps. A page that needs a different gap has
   a layout reason and records it here.
 - `gap-2`/`gap-3` inside a `Card` follow the same steps; `p-*` on the card is a
@@ -885,7 +891,7 @@ nine pass; a failure names the recipe, not the screen.
 | 2 | Row and tile radii | a list row's `Card` carries `radius="xl"` with `padding="sm"`; a Home launcher tile passes `radius="xl"`, never `2xl` |
 | 3 | One tab strip | `ls apps/web/src/components/TabBar.tsx` and both test files are gone; `Tabs` declares `variant?: 'pill' \| 'underline'`; `grep -rn 'indigo' apps/web/src/legacy/components/SummaryModal.tsx` returns nothing in the tab classes |
 | 4 | One chip | `Chip` declares `variant?: 'outline' \| 'pill'`; `grep -rn 'rounded-full.*px-2.5' apps/web/src` hits no `<button>`; rankings and tournaments import `Chip` |
-| 5 | Section rhythm | `SettingsPage.tsx` has no `<section className="mt-6">`; page sections use `mt-8`, row columns `gap-3`, rows `gap-2` |
+| 5 | Section rhythm | `SettingsPage.tsx` has no `<section className="mt-6">`; page sections use `mt-8` or the page column's `gap-4`, row columns `gap-3`, rows `gap-2` |
 | 6 | Type floor | `grep -rn 'text-\[10px\]\|text-\[11px\]' apps/web/src \| wc -l` only goes down; this file no longer teaches either literal |
 | 7 | One text control | `grep -rn '<input' apps/web/src` matches only `Field.tsx`, `Checkbox.tsx`, `Radio.tsx` |
 | 8 | Real utilities | every class outside Tailwind that a component writes appears as `@utility` in `index.css`; `no-scrollbar` is one of them |
