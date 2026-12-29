@@ -219,6 +219,7 @@ proc bootstrap() =
 
 if dsn().len == 0:
   echo "SKIP year recap read (MAJADU_PG_DSN is not set)"
+  quit(77)
 else:
   bootstrap()
   recapOf = recapFor(database, communityId, tz, p, 2026)

@@ -59,6 +59,7 @@ proc statementsFor(sessionId: string): int =
 
 if dsn().len == 0:
   echo "SKIP session detail (MAJADU_PG_DSN is not set)"
+  quit(77)
 else:
   bootstrap()
   suite "session detail application read":

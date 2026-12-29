@@ -41,6 +41,7 @@ proc bootstrap() =
 
 if dsn().len == 0:
   echo "SKIP internal envelope (MAJADU_PG_DSN is not set)"
+  quit(77)
 else:
   bootstrap()
 

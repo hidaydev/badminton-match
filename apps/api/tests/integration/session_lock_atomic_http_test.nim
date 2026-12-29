@@ -98,6 +98,7 @@ proc dropIngestFault() =
 
 if dsn().len == 0:
   echo "SKIP session lock atomicity (MAJADU_PG_DSN is not set)"
+  quit(77)
 else:
   bootstrap()
 
