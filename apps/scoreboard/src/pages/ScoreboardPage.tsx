@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef, Fragment } from 'react'
-import { ScoreboardSide, ScoreboardDivider, ScoreboardFooter } from '../components/scoreboard'
+import { ScoreboardSide, ScoreboardDivider, ScoreboardFooter, SCORE_CEILING } from '../components/scoreboard'
 import type { ScoreboardSideProps } from '../components/scoreboard'
 import { useStorageUnavailable } from '../hooks/useStorageUnavailable'
 import { usePersistentStorage } from '../hooks/usePersistentStorage'
@@ -138,7 +138,7 @@ export default function ScoreboardPage() {
   // flag so a read-only document never mutates or animates a score.
   const addRed = useCallback(() => {
     if (!isWriter) return
-    setRed(r => Math.min(99, r + 1))
+    setRed(r => Math.min(SCORE_CEILING, r + 1))
     setServingSide('red')
     triggerPop('red')
     requestPersistence()
@@ -146,7 +146,7 @@ export default function ScoreboardPage() {
 
   const addBlue = useCallback(() => {
     if (!isWriter) return
-    setBlue(b => Math.min(99, b + 1))
+    setBlue(b => Math.min(SCORE_CEILING, b + 1))
     setServingSide('blue')
     triggerPop('blue')
     requestPersistence()
