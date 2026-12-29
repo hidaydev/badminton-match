@@ -84,14 +84,15 @@ proc signToken(payload: string): string =
     removeFile(sigPath)
     removeDir(dir)
 
-proc issueToken(sub, email, nonce: string, withNonce = true): string =
+proc issueToken(codeClaims: JsonNode): string =
+  ## The token carries the claims the code carries, so a test omits a claim by
+  ## leaving it out of the code.
   let now = getTime().toUnix
   let header = %*{"alg": "RS256", "kid": "test-1", "typ": "JWT"}
-  var claims = %*{
-    "iss": oidcBase, "aud": clientId, "sub": sub, "email": email,
-    "email_verified": true, "iat": now, "exp": now + 3600}
-  if withNonce:
-    claims["nonce"] = %nonce
+  var claims = %*{"iss": oidcBase, "aud": clientId, "email_verified": true,
+    "iat": now, "exp": now + 3600}
+  for key, value in codeClaims.pairs:
+    claims[key] = value
   let signingInput = b64url($header) & "." & b64url($claims)
   signingInput & "." & signToken(signingInput)
 
@@ -112,7 +113,7 @@ proc oidcHandle(request: Request) {.gcsafe.} =
       request.respond(400, @[("Content-Type", "application/json")],
         """{"error":"invalid_grant"}""")
       return
-    let email = claims["email"].getStr()
+    let email = claims{"email"}.getStr()
     if email == exchangeFailEmail:
       request.respond(400, @[("Content-Type", "application/json")],
         """{"error":"invalid_grant"}""")
@@ -121,8 +122,7 @@ proc oidcHandle(request: Request) {.gcsafe.} =
       request.respond(200, @[("Content-Type", "application/json")],
         """{"id_token":"not-a-jwt"}""")
       return
-    let token = issueToken(claims["sub"].getStr(), email,
-      claims{"nonce"}.getStr(), claims.hasKey("nonce"))
+    let token = issueToken(claims)
     request.respond(200, @[("Content-Type", "application/json")],
       $(%*{"id_token": token, "token_type": "Bearer", "expires_in": 3600}))
   else:
@@ -779,13 +779,29 @@ suite "problem-code reachability: auth flow":
       "NONCE_MISMATCH", "nonce mismatch",
       extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(state))])
 
-  test "a token without a nonce claim is a nonce mismatch, not a server error":
-    let (state, _) = startFlow()
-    let code = b64url($(%*{"sub": "be19-sub", "email": "be19-no-nonce@example.com"}))
+  test "a token missing a claim the flow reads is an invalid id token":
+    # Each claim is left out in turn, each on its own flow: none of them may
+    # reach a KeyError (a 500).
+    let stateNonce = startFlow().state
+    let withoutNonce = b64url($(%*{"sub": "be19-sub",
+      "email": "be19-no-nonce@example.com"}))
     requireRow("no-nonce", "GET", "/auth/callback?code=" &
-      encodeUrl(code) & "&state=" & encodeUrl(state), "", "", 401,
-      "NONCE_MISMATCH", "nonce mismatch",
-      extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(state))])
+      encodeUrl(withoutNonce) & "&state=" & encodeUrl(stateNonce), "", "", 401,
+      "INVALID_ID_TOKEN", "id token is invalid",
+      extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(stateNonce))])
+    let (stateSub, nonceSub) = startFlow()
+    let withoutSub = b64url($(%*{"email": "be19-no-sub@example.com",
+      "nonce": nonceSub}))
+    requireRow("no-sub", "GET", "/auth/callback?code=" &
+      encodeUrl(withoutSub) & "&state=" & encodeUrl(stateSub), "", "", 401,
+      "INVALID_ID_TOKEN", "id token is invalid",
+      extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(stateSub))])
+    let (stateEmail, nonceEmail) = startFlow()
+    let withoutEmail = b64url($(%*{"sub": "be19-sub", "nonce": nonceEmail}))
+    requireRow("no-email", "GET", "/auth/callback?code=" &
+      encodeUrl(withoutEmail) & "&state=" & encodeUrl(stateEmail), "", "", 401,
+      "INVALID_ID_TOKEN", "id token is invalid",
+      extra = [("Cookie", "majadu_auth_flow=" & sha256Hex(stateEmail))])
 
   test "a login for an anonymised subject is refused":
     let anonId = newUser(database, anonSub, "be19-anon@example.com", "Anon")
