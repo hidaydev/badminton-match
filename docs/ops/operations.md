@@ -52,10 +52,7 @@ rotation is a file replace plus the restart or re-login in the table.
 | Alert webhook | `env/alert.env` | new webhook URL in the provider, replace the file, mode 600 | `systemctl --user start majadu-alert@rotation-test.service` and look for the delivery | not recorded | not recorded |
 | Cosign public key | `env/cosign.pub` | follows the signing key, not a secret | `cosign verify --key env/cosign.pub <image>` | not recorded | not recorded |
 
-Paths in the table are relative to the app dir, `/srv/qouver/apps/majadu/`. The
-RC instance and the two credentials it owned (`majadu-rc/env/github-token`,
-`majadu-rc/env/vercel-token`, read by the removed `deploy-vps-rc.sh`) were purged
-on 2026-11-21, so this is the only credential set left.
+Paths in the table are relative to the app dir, `/srv/qouver/apps/majadu/`.
 
 The two date columns are the register, not a pointer to one: a credential whose
 row still says `not recorded` has no evidence that it was ever rotated, which is
