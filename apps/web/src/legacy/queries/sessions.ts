@@ -355,12 +355,17 @@ export function useSessionRealtime(sessionId: string | undefined, enabled = true
           }, PING_MS)
         }
         socket.onmessage = (event) => {
-          let frame: { type?: string; seq?: number }
+          let parsed: unknown
           try {
-            frame = JSON.parse(String(event.data)) as { type?: string; seq?: number }
+            parsed = JSON.parse(String(event.data))
           } catch {
             return
           }
+          // A frame is an object with a string `type`; anything else is ignored.
+          if (typeof parsed !== 'object' || parsed === null || typeof (parsed as { type?: unknown }).type !== 'string') {
+            return
+          }
+          const frame = parsed as { type: string; seq?: number }
           // Any frame proves the connection is alive; `pong` is the one the
           // server sends on its own schedule.
           lastPong = Date.now()
@@ -526,11 +531,11 @@ export function useTogglePlayed(sessionId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (vars: { key: string; nextPlayed?: boolean | string[] }) => {
-      const v = vars as { key: string; nextPlayed?: boolean | string[] }
+      const v = vars
       const { key } = v
       let nextPlayed: boolean | undefined
       if (typeof v.nextPlayed === 'boolean') nextPlayed = v.nextPlayed
-      else if (Array.isArray(v.nextPlayed)) nextPlayed = (v.nextPlayed as string[]).includes(key)
+      else if (Array.isArray(v.nextPlayed)) nextPlayed = v.nextPlayed.includes(key)
       if (typeof nextPlayed !== 'boolean') {
         // Legacy toggle caller (without nextPlayed): onMutate already wrote the
         // absolute intent to the cache, so read it from there. Inverting the
@@ -593,15 +598,15 @@ export function useSetScore(sessionId: string) {
 }
 
 export function useSwapPlayers(sessionId: string) {
-  return useGranularSwap(
+  return useGranularSwap<{ t1: SwapTarget; t2: SwapTarget }>(
     sessionId,
     'player',
     (old, vars) => {
-      const { t1, t2 } = vars as { t1: SwapTarget; t2: SwapTarget }
+      const { t1, t2 } = vars
       return swapPlayersInSnapshot(old, t1, t2)
     },
     (vars) => {
-      const { t1, t2 } = vars as { t1: SwapTarget; t2: SwapTarget }
+      const { t1, t2 } = vars
       return {
         a: { slot: t1.slot, court: t1.court, team: t1.team, position: t1.index },
         b: { slot: t2.slot, court: t2.court, team: t2.team, position: t2.index },
@@ -611,15 +616,15 @@ export function useSwapPlayers(sessionId: string) {
 }
 
 export function useSwapTeams(sessionId: string) {
-  return useGranularSwap(
+  return useGranularSwap<{ t1: TeamSwapTarget; t2: TeamSwapTarget }>(
     sessionId,
     'team',
     (old, vars) => {
-      const { t1, t2 } = vars as { t1: TeamSwapTarget; t2: TeamSwapTarget }
+      const { t1, t2 } = vars
       return swapTeamsInSnapshot(old, t1, t2)
     },
     (vars) => {
-      const { t1, t2 } = vars as { t1: TeamSwapTarget; t2: TeamSwapTarget }
+      const { t1, t2 } = vars
       return {
         a: { slot: t1.slot, court: t1.court, team: t1.team },
         b: { slot: t2.slot, court: t2.court, team: t2.team },
@@ -680,15 +685,15 @@ export function useReplacePlayer(sessionId: string) {
 }
 
 export function useSwapSlots(sessionId: string) {
-  return useGranularSwap(
+  return useGranularSwap<{ g1: SlotSwapTarget; g2: SlotSwapTarget }>(
     sessionId,
     'slot',
     (old, vars) => {
-      const { g1, g2 } = vars as { g1: SlotSwapTarget; g2: SlotSwapTarget }
+      const { g1, g2 } = vars
       return swapSlotsInSnapshot(old, g1, g2)
     },
     (vars) => {
-      const { g1, g2 } = vars as { g1: SlotSwapTarget; g2: SlotSwapTarget }
+      const { g1, g2 } = vars
       return { a: { slot: g1.slot, court: g1.court }, b: { slot: g2.slot, court: g2.court } }
     },
   )
