@@ -19,6 +19,9 @@ export function DirectoryList({ onPick }: { onPick: (slug: string) => void }) {
       })
   }, [])
 
+  // An optional list: it draws nothing while it loads, when it is empty and when
+  // the request fails. No message and no retry (docs/design-system.md, Optional
+  // lists).
   if (items.length === 0) return null
 
   return (

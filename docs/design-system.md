@@ -1,6 +1,6 @@
 # Majadu App — Design System
 
-Version: 3.0.0
+Version: 4.1.0
 Last reviewed: 2026-11-27
 
 > Formalized and adopted across the codebase. `./task docs-check` fails when
@@ -34,15 +34,47 @@ moved, and a red build is a better reminder than a note in a calendar.
 
 | Role | Font | Weight | Tailwind | Usage |
 |------|------|--------|----------|-------|
-| Body | IBM Plex Sans | 400, 500, 600, 700 | `font-sans` | All UI text |
-| Monospace | IBM Plex Mono | 400, 500 | `font-mono` | Labels, metadata, timestamps |
-| Decorative | Road Rage + Edosz | — | — | Instagram canvas date overlay only |
+| Body | IBM Plex Sans, unless the platform has a system UI face (see Font stacks) | 400, 500, 600, 700 | `font-sans` | All UI text |
+| Monospace | IBM Plex Mono, unless Geist Mono or SF Mono is installed | 400, 500 | `font-mono` | Labels, metadata, timestamps |
+| Decorative | Anton (active poster template); Road Rage and Edosz (template 1) | Anton 400 | — | Instagram poster canvas only |
 
-IBM Plex Sans/Mono and Road Rage & Edosz are all self-hosted through `@font-face`
-in `apps/web/index.html` (`display=swap`, files in `apps/web/public/fonts/` and
-`apps/web/public/`). Body uses `var(--font-sans)`.
-Road Rage is applied with a −9° skew so that its posture resembles Granesta v1.
-Both are third-party files: see `THIRD-PARTY-NOTICES.md`.
+### Font stacks
+
+The stacks are set in `@theme` in `apps/web/src/index.css`. A browser draws the
+first name in the list that the device has installed or the page has loaded.
+Body text uses `var(--font-sans)`:
+
+- `--font-sans`: `-apple-system`, `BlinkMacSystemFont`, `'SF Pro Text'`,
+  `'Inter'`, `'IBM Plex Sans'`, `system-ui`, `sans-serif`.
+- `--font-mono`: `'Geist Mono'`, `'SF Mono'`, `'IBM Plex Mono'`, `ui-monospace`,
+  `monospace`.
+
+Per platform:
+
+- Apple platforms: `-apple-system` and `BlinkMacSystemFont` name the system UI
+  face, which is installed, so it draws the body text. IBM Plex Sans is not drawn.
+- Android, Windows and Linux: none of the first four body names is installed, so
+  the self-hosted IBM Plex Sans draws.
+- `'Inter'` is in the stack and is never loaded. It draws only where a user has
+  installed it. It stays in the stack because removing it would change the face
+  for anyone who has it.
+- `'Geist Mono'` is not self-hosted. It draws only where it is installed.
+  `'SF Mono'` draws on macOS where it is installed. Elsewhere IBM Plex Mono draws.
+
+### Self-hosted faces
+
+`apps/web/index.html` declares five faces with `@font-face`: IBM Plex Sans
+(variable, 400 to 700), IBM Plex Mono (400 and 500), Anton (400), Road Rage and
+Edosz. Anton loads with `font-display: block`; the other four use `display=swap`.
+The Plex and Anton files are in `apps/web/public/fonts/`; Road Rage and Edosz are
+in `apps/web/public/`.
+
+The decorative faces appear only in canvas code, never in page CSS. Anton draws
+the day and month numerals of the active poster template (template 2, where
+`ACTIVE_TEMPLATE` is 2 in `apps/web/src/legacy/utils/canvas-templates/config.ts`).
+Road Rage and Edosz draw the same numerals in template 1, which is inactive.
+
+All five are third-party files: see `THIRD-PARTY-NOTICES.md`.
 
 ## Color Tokens (Tailwind v4 `@theme`)
 
@@ -155,47 +187,55 @@ ring and the disabled recipe; a call site passes only behaviour props.
 
 ## Spacing & Radius
 
-The scales live in `@theme` (`--spacing`, `--radius-*`, `--shadow-*`, `--ease-*`).
-Four spacing steps, three radii, three elevations, two durations.
+Spacing has no token of its own. It is Tailwind's default scale, a 0.25rem grid
+(`gap-2` is 0.5rem, `p-3` is 0.75rem), and `src/index.css` does not override it.
+Dense rows use the half steps as well (`gap-1.5`, `py-2.5`); that is intended.
 
-| Step | Token | Tailwind | Usage |
-|------|-------|----------|-------|
-| `0.5rem` | Spacing | `p-2` / `gap-2` | Chip and icon padding; the gap inside one row |
-| `0.75rem` | Spacing | `p-3` / `gap-3` | Row padding (`Card padding="sm"`); the gap between rows |
-| `1rem` | Spacing | `p-4` | Card padding (`Card padding="md"`) |
-| `2rem` | Spacing | `mt-8` | The gap between page sections |
+The radius, elevation, easing and duration scales are named in `@theme` in
+`src/index.css`: three radii, three elevations, two easing curves and five
+durations. The steps below carry a meaning, and a reviewer checks them first:
+
+| Step | Classes | Usage |
+|------|---------|-------|
+| `0.5rem` | `gap-2` | Inside one row: icon to label, label to value, chip to chip |
+| `0.75rem` | `gap-3`, `p-3` | Between rows and columns of cards; `Card padding="sm"` |
+| `1rem` | `gap-4`, `p-4` | The gap between blocks of a page column (`src/community/DirectoryPage.tsx`); `Card padding="md"` |
+| `2rem` | `mt-8` | The top margin of a section that sets its own gap |
 
 | Radius | Token | Tailwind | Usage |
 |--------|-------|----------|-------|
-| `0.5rem` | `--radius-lg` | `rounded-lg` | Chips, inputs |
-| `0.75rem` | `--radius-xl` | `rounded-xl` | Buttons, **list rows** |
-| `1rem` | `--radius-2xl` | `rounded-2xl` | **Launcher tiles**, sheet and panel surfaces |
+| `0.5rem` | `--radius-lg` | `rounded-lg` | Outline chips, the header icon controls |
+| `0.75rem` | `--radius-xl` | `rounded-xl` | Buttons, **list rows**, **launcher tiles**, inputs, toast |
+| `1rem` | `--radius-2xl` | `rounded-2xl` | Top corners of the bottom sheet, `ActionsMenu`, `UpdateBanner`, the scoreboard footer |
+
+`Card` uses `xl` by default and in every current use; no screen passes `2xl`.
 
 | Elevation | Token | Tailwind | Usage |
 |-----------|-------|----------|-------|
-| Raised | `--shadow-sm` | `shadow-sm` | Chips, badges |
-| Panel | `--shadow-md` | `shadow-md` | Cards, menus |
-| Sheet | `--shadow-lg` | `shadow-lg` | Overlays |
+| Raised | `--shadow-sm` | `shadow-sm` | The selected pill tab (`Tabs`) |
+| Panel | `--shadow-md` | `shadow-md` | Defined in `@theme`; no component uses it |
+| Sheet | `--shadow-lg` | `shadow-lg` | Bottom sheet (`Overlay`), toast, action and account menus |
 
 ### Row and container recipes — Batch B
 
 One row recipe and one tile recipe. A screen picks one; it does not restyle a
-`Card` to look like the other.
+`Card` to look like the other. Both use the one card radius in use, `xl`.
 
 | Site | Recipe | Where |
 |------|--------|-------|
 | List row | `Card radius="xl" padding="sm"` | Sessions, players, settings rows, standings rows |
-| Launcher tile | `Card radius="2xl"` (the default) | Both Home grids |
+| Launcher tile | `Card variant="interactive" radius="xl"`, with the tile's own `px-3 py-3 min-h-11` at the call site | The Home tools grid in `src/legacy/pages/HomePage.tsx` |
 
-- `Card` defaults stay `radius="2xl"` and `padding="none"`, so the tile recipe is
-  written by leaving the radius out, not by passing `radius="2xl"`.
-- A list row that passes `radius="2xl"` or a page that spells
-  `rounded-xl border border-border-subtle bg-surface` is drift.
+- `Card` defaults are `radius="xl"` and `padding="none"`. A call site that wants
+  the default radius leaves the prop out.
+- A `Card` with `radius="2xl"` is not used by any screen. A row or tile that
+  passes it is drift, and so is a page that spells
+  `rounded-xl border border-border-subtle bg-surface`.
 - `padding="sm"` is the row's inner padding (p-3); a row does not add its own
   `px-*`/`py-*` on top of it.
 
 Checkable: a list row is a `Card` with `radius="xl"` and `padding="sm"` in the
-same opening tag; a Home launcher tile has no `radius` prop.
+same opening tag; a Home launcher tile passes `radius="xl"`, never `2xl`.
 
 ### Section rhythm — Batch B
 
@@ -206,11 +246,12 @@ Three gaps, one each per level. The owner's word for the old screens was
 |-------|-------|----------|
 | Inside a row | `gap-2` | Icon to label, label to value, chip to chip in one row |
 | Between rows | `gap-3` | The column of rows, the column of cards |
-| Between page sections | `mt-8` | One section of a page to the next |
+| Between page sections | `mt-8`, or the page column's `gap-4` | One section of a page to the next |
 
 - A page's first section does not open with `mt-*`; the page body's own top
-  padding is that gap. `SettingsPage.tsx`'s first `mt-6` becomes `mt-8` so the
-  first section matches the rest.
+  padding is that gap.
+- Both forms are in use. A page column may own the gap between its sections with
+  `gap-4` (`src/community/DirectoryPage.tsx`), and a section may own it with `mt-8`.
 - `mt-6` and `mt-5` are not section gaps. A page that needs a different gap has
   a layout reason and records it here.
 - `gap-2`/`gap-3` inside a `Card` follow the same steps; `p-*` on the card is a
@@ -320,8 +361,8 @@ Five variants. Each has one job, and the class strings stay in
 | Variant | Tokens | Use when | Never |
 |---|---|---|---|
 | `primary` | `bg-accent`, `text-ground`, `font-semibold` | The single forward action of the screen or of one card | Twice in the same card, or next to another `primary` |
-| `secondary` | `border-border`, `text-fg`, hover on `bg-elevated` | A real alternative next to a primary: cancel, retry, back, paging | As a decorative twin of primary when the action is the only one |
-| `danger` | `border-border`, `text-error`, hover on `bg-elevated` | An action that destroys or overwrites data | A reversible action, or a neutral dismiss |
+| `secondary` | `border-border`, `bg-elevated`, `text-fg`; hover `bg-border/60` | A real alternative next to a primary: cancel, retry, back, paging | As a decorative twin of primary when the action is the only one |
+| `danger` | `border-error/40`, `bg-error/10`, `text-error`; hover `bg-elevated` | An action that destroys or overwrites data | A reversible action, or a neutral dismiss |
 | `ghost` | `text-fg-dim`, no border, underline on hover | Low-emphasis inline action inside a card, row or block of text | As a row's primary action |
 | `dashed` | dashed `border-border`, `text-fg-dim`, hover border `accent` | An empty slot that adds an item (player, pair, fixed match) | Anywhere the slot is already filled |
 
@@ -345,8 +386,8 @@ not shipped.
 | Default | Readable at WCAG AA on its surface | Variant tokens |
 | Hover | Visible change with no layout shift | Filter or background change, never size |
 | Focus-visible | 2px accent ring with offset, visible on dark and light surfaces | `focus-ring` utility |
-| Active | Scale `0.99`, no ring change | Utility class |
-| Disabled | 50% opacity, `cursor: not-allowed`, no active scale, no hover change | `disabled` attribute |
+| Active | Button scales to `0.97`; Chip and `Card variant="interactive"` scale to `0.99`; no ring change | Class in the component |
+| Disabled | 50% opacity (`disabled-dim`), `cursor: not-allowed`, no active scale on Button and Chip. Hover styles still apply to a disabled Button | `disabled` attribute |
 | Loading | `aria-busy="true"`, unchanged label, spinner, submit blocked | `loading` prop |
 | Pressed / selected | `aria-pressed` or `aria-selected`, accent border plus accent ink | Toggle and chip only |
 
@@ -454,10 +495,10 @@ chip keeps 44px, and the overflow is visible as a partial chip, never a cut
 ### Card
 
 `src/components/Card.tsx` — the panel container. `padding` is `none` (default),
-`sm` (p-3), `md` (p-4) or `lg` (p-6); `radius` is `2xl` (default), `xl` or `lg`.
+`sm` (p-3), `md` (p-4) or `lg` (p-6); `radius` is `xl` (default), `2xl` or `lg`.
 The three radii stay available on purpose, but the recipe picks one: **a list row
-is `radius="xl" padding="sm"`; a launcher tile is `radius="2xl"`** (see *Row and
-container recipes — Batch B*). `variant` is `panel` (default), `flush` or
+is `radius="xl" padding="sm"`; a launcher tile is `radius="xl"` with
+`variant="interactive"`** (see *Row and container recipes — Batch B*). `variant` is `panel` (default), `flush` or
 `interactive`: `flush` adds `overflow-hidden` for children that draw their own
 dividers, such as a list or a table. The remaining div props pass through.
 `CARD_RECIPE` is exported for the one component that has to spell the recipe on a
@@ -750,6 +791,16 @@ Anti-example: a toast for a field error, or two toasts stacked at once.
 `ErrorText`, `ClientOutdatedBanner` and `Toast` above are the three status
 surfaces. A success message is a `role="status"` paragraph owned by the page.
 
+### Optional lists
+
+A list the page can do without draws nothing while it loads, when it is empty
+and when its request fails. It shows no spinner, no message and no retry. The
+community directory (`apps/web/src/community/DirectoryList.tsx`) follows this
+rule: its fetch catches a failure and sets an empty list, so a failed request
+looks the same as an empty directory. Nothing in the code shows a message for a
+failed optional list; a list that needs one is a different decision and gets an
+`ErrorText` with its own key.
+
 ## Overlay (bottom sheet)
 
 One primitive, one variant. The implementation lives in
@@ -837,10 +888,10 @@ nine pass; a failure names the recipe, not the screen.
 | # | Rule | Check |
 |---|------|-------|
 | 1 | One page-title recipe | `grep -rn 'sm:text-2xl' apps/web/src/components apps/web/src/pages` returns nothing for a heading; `PageHeader.tsx` holds `text-lg font-bold` and `sm:text-xl` |
-| 2 | Row and tile radii | a list row's `Card` carries `radius="xl"` with `padding="sm"`; a Home launcher tile passes no `radius` |
+| 2 | Row and tile radii | a list row's `Card` carries `radius="xl"` with `padding="sm"`; a Home launcher tile passes `radius="xl"`, never `2xl` |
 | 3 | One tab strip | `ls apps/web/src/components/TabBar.tsx` and both test files are gone; `Tabs` declares `variant?: 'pill' \| 'underline'`; `grep -rn 'indigo' apps/web/src/legacy/components/SummaryModal.tsx` returns nothing in the tab classes |
 | 4 | One chip | `Chip` declares `variant?: 'outline' \| 'pill'`; `grep -rn 'rounded-full.*px-2.5' apps/web/src` hits no `<button>`; rankings and tournaments import `Chip` |
-| 5 | Section rhythm | `SettingsPage.tsx` has no `<section className="mt-6">`; page sections use `mt-8`, row columns `gap-3`, rows `gap-2` |
+| 5 | Section rhythm | `SettingsPage.tsx` has no `<section className="mt-6">`; page sections use `mt-8` or the page column's `gap-4`, row columns `gap-3`, rows `gap-2` |
 | 6 | Type floor | `grep -rn 'text-\[10px\]\|text-\[11px\]' apps/web/src \| wc -l` only goes down; this file no longer teaches either literal |
 | 7 | One text control | `grep -rn '<input' apps/web/src` matches only `Field.tsx`, `Checkbox.tsx`, `Radio.tsx` |
 | 8 | Real utilities | every class outside Tailwind that a component writes appears as `@utility` in `index.css`; `no-scrollbar` is one of them |
