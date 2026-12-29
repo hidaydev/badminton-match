@@ -19,7 +19,6 @@ Reference: [`handbook/data-model.md`](handbook/data-model.md): v2 database schem
 |---|---|
 | `handbook/` | runtime: product overview, architecture, schema, routes, status (with open items), requirements register, scoring presets, `coverage-debt.json`, `coverage-exclusions.json`, `flaky-tests.json`, `deps.lock` format |
 | `ops/` | access and incidents, releases, OAuth, cutover, pre-push hook, RC environment |
-| `qa/` | exploratory charters and session notes |
 | `docs/` root | [`decisions.md`](decisions.md), [`design-system.md`](design-system.md), [`privacy.md`](privacy.md), [`test-plan.md`](test-plan.md) |
 
 ## Conventions
