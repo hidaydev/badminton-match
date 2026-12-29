@@ -1,7 +1,7 @@
 # deps.lock — pinned toolchain, Nim packages, and gate tools.
 # Format: docs/handbook/deps-format.md. Verify with ./task deps-check.
 # tree = sha256 over the sorted entry lines below (comments excluded).
-tree 6f8dae84af019a0eb126779107858325a241c69c3795bf81381057678520a29f
+tree ca7a284fdade2d5c5228dd3ea15cbfba05edc658d238edd6f5c1b664a8576bd7
 
 # Nim toolchain
 nim 2.4.2 toolchain:nim -
@@ -47,7 +47,6 @@ advisory nim:qippy 2e9110652dea36ac2f4b7e111e152e3150ef3848 none
 
 # Frontend gate tools (T-072)
 playwright 1.65.1 npm:playwright -
-@axe-core/playwright 4.14.0 npm:@axe-core/playwright -
 
 # CI-only scanner (SEC-05). The workflow downloads this exact asset and verifies
 # the fourth field with sha256sum, so the lock is the pin and the workflow is the
