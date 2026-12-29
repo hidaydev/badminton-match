@@ -32,23 +32,9 @@ proc count*(db: Db, communityId: string): int =
     @[textParam(communityId)])
   if row.isSome: parseInt(row.get.get("total")) else: 0
 
-proc setRole*(db: Db, communityId, userId: string, role: Role): bool =
-  ## Returns false when the user is not a member, so the route can answer 404
-  ## instead of pretending the role changed.
-  db.execUpdate(
-    """update community.membership set role = $1
-       where community_id = $2::uuid and user_id = $3::uuid""",
-    @[textParam($role), textParam(communityId), textParam(userId)]) > 0
-
 proc add*(db: Db, communityId, userId: string, role: Role): bool =
   db.read(proc(conn: DbConn): bool =
     addMemberConn(conn, communityId, userId, role))
-
-proc remove*(db: Db, communityId, userId: string): bool =
-  db.execUpdate(
-    """delete from community.membership
-       where community_id = $1::uuid and user_id = $2::uuid""",
-    @[textParam(communityId), textParam(userId)]) > 0
 
 type
   MemberWrite* = enum

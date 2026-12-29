@@ -102,10 +102,11 @@ suite "community access":
 
   test "changing and removing a role is reported":
     discard membership.add(db, communityId, outsiderId, rMember)
-    check membership.setRole(db, communityId, outsiderId, rHost)
-    check not membership.setRole(db, communityId, "11111111-1111-1111-1111-111111111111", rHost)
-    check membership.remove(db, communityId, outsiderId)
-    check not membership.remove(db, communityId, outsiderId)
+    check membership.setRoleChecked(db, communityId, outsiderId, rHost) == mwOk
+    check membership.setRoleChecked(db, communityId,
+      "11111111-1111-1111-1111-111111111111", rHost) == mwNotFound
+    check membership.removeChecked(db, communityId, outsiderId) == mwOk
+    check membership.removeChecked(db, communityId, outsiderId) == mwNotFound
 
   test "a guarded role change names why it was refused":
     discard membership.add(db, communityId, outsiderId, rMember)
