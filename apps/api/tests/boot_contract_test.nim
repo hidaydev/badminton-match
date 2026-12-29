@@ -64,6 +64,16 @@ suite "loadOidcConfig":
       check config.clientSecret == ""
       check config.redirectUri == "https://majadu.test/api/auth/callback")
 
+  test "a plain http provider url is refused when the redirect is https":
+    withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
+      putEnv("OIDC_TOKEN_URL", "http://id.test/token")
+      check "must be https" in messageOf(proc() = discard loadOidcConfig()))
+
+  test "plain http provider urls stay allowed for a local http redirect":
+    withOidcEnv("client-1", "http://127.0.0.1:5173/api/auth/callback", proc() =
+      putEnv("OIDC_TOKEN_URL", "http://127.0.0.1:9090/token")
+      check loadOidcConfig().tokenUrl == "http://127.0.0.1:9090/token")
+
   test "configured urls win over the defaults":
     withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
       putEnv("OIDC_AUTHORIZE_URL", "https://id.test/authorize")
