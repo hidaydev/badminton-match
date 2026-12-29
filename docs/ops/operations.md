@@ -435,6 +435,7 @@ written while serving it carry it too, so `journalctl | grep <request_id>`
 reconstructs the request. Once the textfile agent above is installed, those
 four series are the minimum the dashboard needs; nothing else in the registry is
 required to answer "is it slow, is it failing, is it the pool".
+
 ## 7. CI budget: what a wall-clock number does and does not say
 
 `QOUVER_CICD_STANDARD.md` (private, not in this repository) §11 caps the CI wall, the share one job may own and the
