@@ -23,4 +23,6 @@ nonce) base64url-encoded; replay protection is deliberately absent because this 
 a test double.
 
 `test_key.pem` is a **public test key**, not a secret. Never trust it outside
-tests; the API must pin the real Google JWKS in production.
+tests; the API must pin the real Google JWKS in production. No file under `ops/env`
+may set `OIDC_ISSUER`, `OIDC_JWKS_URL`, `OIDC_TOKEN_URL` or `OIDC_AUTHORIZE_URL` to
+this stub.
