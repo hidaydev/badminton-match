@@ -22,6 +22,7 @@ var
   database: Db
   communityId: string
   hostCookie: string
+  signerCookie: string
   players: seq[string]
 
 proc bootstrap() =
@@ -39,6 +40,10 @@ proc bootstrap() =
   let hostId = newUser(database, "lock-atomic-host", hostEmail, "Host")
   newMember(database, communityId, hostId, "host")
   hostCookie = cookieFor(database, hostId)
+  let signerId = newUser(database, "lock-atomic-signer",
+    "lock-atomic-signer@example.com", "Signer")
+  newMember(database, communityId, signerId, "admin")
+  signerCookie = cookieFor(database, signerId)
   for name in ["Ani", "Budi", "Cakra", "Dewi"]:
     players.add(newPlayer(database, communityId, name))
   startServer(newTestApp(database), port, baseUrl)
@@ -174,6 +179,23 @@ else:
       check after.status == "draft"
       check after.events == 0
       check after.audits == 0
+
+    test "a signed-off session cannot be unlocked, and its event stays":
+      ## The sign-off is read inside the unlock's own transaction, so the revert
+      ## it would make never runs and the points it carries stay on the board.
+      let sessionId = scheduledSession("Signed lock")
+      expectStatus(call(baseUrl, HttpPost,
+        "/c/" & slug & "/sessions/" & sessionId & "/lock", hostCookie,
+        ifMatch = "\"3\""), 200)
+      expectStatus(call(baseUrl, HttpPatch,
+        "/c/" & slug & "/rating-sources/" & sessionId, signerCookie,
+        """{"finalized":true}"""), 200)
+      expectProblem(call(baseUrl, HttpPost,
+        "/c/" & slug & "/sessions/" & sessionId & "/unlock", hostCookie,
+        ifMatch = "\"4\""), 403, "FORBIDDEN")
+      let after = artefacts(sessionId)
+      check after.status == "locked"
+      check after.events == 1
 
   purgeCommunity(database, slug)
   database.close()

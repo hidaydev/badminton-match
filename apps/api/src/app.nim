@@ -42,6 +42,7 @@ import player/claim as playerClaim
 import player/merge as playerMerge
 import rating/domain/rating as ratingDomain
 import rating/infrastructure/ingest as ratingIngest
+import rating/infrastructure/ledger as ratingLedger
 import rating/infrastructure/jobs as ratingJobs
 import rating/infrastructure/tournament as ratingTournament
 import rating/infrastructure/params as ratingParams
@@ -1483,26 +1484,35 @@ proc setSessionLock(request: Request, ctx: CommunityContext, user: AuthUser,
   if version.isNone: return
   # A sign-off freezes the source: unlocking withdraws its event, and re-locking
   # used to rewrite `approved_at`/`approved_by`, so a host could re-stamp a
-  # result an admin had approved. Both directions refuse now.
-  if ratingIngest.sourceFinalized(database(), ctx.communityId, sessionId):
-    problem(request, 403, "FORBIDDEN", "rating source is finalized")
-    return
+  # result an admin had approved. Both directions refuse now. The sign-off is
+  # read on the write's own connection, so a finalize cannot slip in between
+  # the check and the revert it guards.
   var outcome: sessionWrite.WriteResult
   var removed = 0
+  var finalized = false
   var params: ratingDomain.RatingParams
   if locked:
     params = ratingParamsFor(ctx, snapshot)
-  auditedWrite(proc(tx: Db, conn: DbConn) =
-    outcome = sessionWrite.setLock(tx, ctx.communityId, sessionId,
-      user.id, version.get, locked)
-    if outcome.status == wsOk:
-      if locked:
-        discard ratingIngest.ingestSession(tx, ctx.communityId,
-          sessionId, params)
-      else:
-        removed = ratingIngest.revertSource(tx, ctx.communityId, sessionId)
-      auditConn(conn, (if locked: "session.lock" else: "session.unlock"),
-        ctx, user, "session", sessionId, outcome.record))
+  try:
+    auditedWrite(proc(tx: Db, conn: DbConn) =
+      if ratingLedger.sourceFinalizedConn(conn, ctx.communityId, sessionId):
+        finalized = true
+        raise newException(WriteRefusal, "rating source is finalized")
+      outcome = sessionWrite.setLock(tx, ctx.communityId, sessionId,
+        user.id, version.get, locked)
+      if outcome.status == wsOk:
+        if locked:
+          discard ratingIngest.ingestSession(tx, ctx.communityId,
+            sessionId, params)
+        else:
+          removed = ratingIngest.revertSource(tx, ctx.communityId, sessionId)
+        auditConn(conn, (if locked: "session.lock" else: "session.unlock"),
+          ctx, user, "session", sessionId, outcome.record))
+  except WriteRefusal:
+    discard
+  if finalized:
+    problem(request, 403, "FORBIDDEN", "rating source is finalized")
+    return
   case outcome.status
   of wsOk:
     # Approval is the rating gate: locking rates the session now, unlocking
