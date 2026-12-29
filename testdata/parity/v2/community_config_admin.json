@@ -33,9 +33,41 @@
           "source": "platform",
           "value": 30
         },
+        "recap.open_until": {
+          "source": "platform",
+          "value": "2026-12-31"
+        },
+        "recap.year": {
+          "source": "platform",
+          "value": 2026
+        },
         "session.default_scoring_preset": {
           "source": "platform",
           "value": "majadu30"
+        },
+        "session.generator_carry_bonus": {
+          "source": "platform",
+          "value": 4
+        },
+        "session.generator_opponent_penalty": {
+          "source": "platform",
+          "value": 1
+        },
+        "session.generator_over_carry_penalty": {
+          "source": "platform",
+          "value": 0
+        },
+        "session.generator_partner_penalty": {
+          "source": "platform",
+          "value": 3
+        },
+        "session.generator_same_tier_bonus": {
+          "source": "platform",
+          "value": 2
+        },
+        "session.generator_tier_diff_weight": {
+          "source": "platform",
+          "value": 2
         }
       },
       "scoringPresets": [
