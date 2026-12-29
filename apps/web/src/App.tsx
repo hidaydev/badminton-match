@@ -15,6 +15,7 @@ import { DirectoryList } from './community/DirectoryList'
 import DirectoryPage from './community/DirectoryPage'
 import { JoinRequestCard } from './community/JoinRequestCard'
 import { useCommunity } from './community/CommunityContext'
+import { useCommunityConfig } from './community/useCommunityConfig'
 import { t } from './i18n'
 import InvitePage from './pages/InvitePage'
 import LoginPage from './pages/LoginPage'
@@ -151,6 +152,10 @@ function LegacyShell() {
   // community, not a preference to fall back from. Rendering the usual tree
   // would query that slug (the adapter reads the URL) with this account's role.
   const isMember = memberships.some((membership) => membership.slug === slug)
+  // Start the config read with the shell, so the date defaults of the screens
+  // below can read the community's zone as early as the read allows. The screens
+  // share this cache entry and do not issue a second request.
+  useCommunityConfig(isMember ? slug : null)
 
   // A community switch must not reuse the previous slug's cache or draft.
   // `prepareCommunityDraft` only applies a persisted draft tagged with `slug`.
