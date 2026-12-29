@@ -27,25 +27,6 @@ export function serializeMatchSnapshot(snapshot: MatchSnapshot): string {
   return JSON.stringify(snapshot)
 }
 
-export function parseMatchSnapshot(text: string): MatchSnapshot | null {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    return null
-  }
-  if (typeof raw !== 'object' || raw === null) return null
-
-  const record = raw as Record<string, unknown>
-  const snapshot = { ...DEFAULTS }
-  for (const key of MATCH_KEYS) {
-    const value = record[key]
-    if (typeof value !== 'string') return null
-    snapshot[key] = value
-  }
-  return snapshot
-}
-
 // Prefers the native share sheet so a host can send the match to any app.
 // Cancelling the sheet is not a failure, and a denied share falls back to the
 // clipboard. Neither path may interrupt scoring on an insecure or old browser.
