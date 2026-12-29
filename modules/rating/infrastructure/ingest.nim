@@ -121,8 +121,9 @@ proc sourceFinalized*(db: Db, communityId, sourceId: string): bool =
 
 proc eventSource(db: Db, communityId, eventId: string): Option[string] =
   ## The source behind an event, so a route that names an event can still ask
-  ## about (and toggle) the source's sign-off. Events without a source (manual
-  ## adjustments) have nothing to report.
+  ## about (and toggle) the source's sign-off. An event without a source has
+  ## nothing to report. No production path writes one, and a rebuild deletes
+  ## every event, sourced or not.
   let row = db.queryOne(
     """select source_id::text as source_id from rating.events
        where community_id = $1::uuid and id = $2::uuid""",
@@ -133,7 +134,7 @@ proc eventSource(db: Db, communityId, eventId: string): Option[string] =
 
 proc eventFinalized*(db: Db, communityId, eventId: string): bool =
   ## The delete route names an event, but the sign-off belongs to its source.
-  ## An event without a source (manual adjustment) is never final.
+  ## An event without a source is never final.
   let source = eventSource(db, communityId, eventId)
   source.isSome and sourceFinalized(db, communityId, source.get)
 
