@@ -149,7 +149,3 @@ proc keyByName*(name: string): Option[ConfigKey] =
     if $candidate.key == name:
       return some(candidate.key)
   none(ConfigKey)
-
-proc isRequired*(): bool =
-  ## Every registry key is required in L1. A missing key stops the process.
-  true

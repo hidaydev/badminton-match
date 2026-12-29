@@ -398,8 +398,6 @@ proc getInt*(row: Row, name: string): int =
     raise newException(ValueError,
       "column is not an integer: " & name & " = " & value)
 
-proc getInt64*(row: Row, name: string): int64 = system.int64(row.getInt(name))
-
 proc getBool*(row: Row, name: string): bool =
   ## PostgreSQL renders a boolean as `t`/`f` in the text result format.
   case row.get(name)

@@ -198,6 +198,3 @@ proc purgeCounting*(db: Db, retentionDays: int, communities: var int,
       if existing.table == outcome.table:
         existing.deleted += outcome.deleted
         break
-
-proc purgeWithConfig*(db: Db, snapshot: Snapshot): seq[PurgeOutcome] =
-  purge(db, snapshot.intValue(%*{}, keyJanitorRetentionDays))

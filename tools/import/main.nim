@@ -220,14 +220,6 @@ proc v2Source*(v1Source: string): string =
   ## strings, so the mapping has a direct case.
   if v1Source == "manual": "manual" else: "legacy_snapshot"
 
-proc timezoneOf*(db: Db, communityId: string): string =
-  let row = db.queryOne(
-    "select timezone from platform.community where id = $1::uuid",
-    @[textParam(communityId)])
-  if row.isNone:
-    fail(program, "community " & communityId & " does not exist")
-  row.get.get("timezone")
-
 proc calendarDate*(db: Db, instant, timezone: string): string =
   ## A v1 timestamp is an instant; the community's calendar date is the day that
   ## instant falls on *there*. 23:30 WIB is the same day in Jakarta and the next

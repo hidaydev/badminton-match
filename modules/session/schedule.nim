@@ -490,19 +490,3 @@ proc skipGame*(db: Db, communityId, sessionId, gameKey: string,
     clearSets(conn, communityId, sessionId, key.get[0], key.get[1]))
   if outcome != ssOk: return outcome
   ssOk
-
-proc listParticipants*(db: Db, communityId, sessionId: string): seq[JsonNode] =
-  for row in db.query(
-    """select p.id as player_id, p.canonical_name, p.tier,
-              sp.is_absent
-       from session.participants sp
-       join player.players p on p.id = sp.player_id
-       where sp.community_id = $1::uuid and sp.session_id = $2::uuid
-       order by p.canonical_name""",
-    @[textParam(communityId), textParam(sessionId)]):
-    result.add(%*{
-      "playerId": row.get("player_id"),
-      "name": row.get("canonical_name"),
-      "tier": if row["tier"].isNone: newJNull() else: %row.get("tier"),
-      "absent": row.get("is_absent") == "t",
-    })

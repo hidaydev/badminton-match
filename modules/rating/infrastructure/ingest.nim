@@ -284,8 +284,3 @@ proc removeEventConn*(conn: DbConn, communityId, eventId: string): int =
     """delete from rating.events
        where community_id = $1::uuid and id = $2::uuid""",
     @[textParam(communityId), textParam(eventId)])
-
-proc removeEvent*(db: Db, communityId, eventId: string): int =
-  ## Deletes one event by id, leaving the caller to rebuild derived state.
-  db.txRet(proc(conn: DbConn): int =
-    removeEventConn(conn, communityId, eventId))
