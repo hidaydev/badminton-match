@@ -25,6 +25,10 @@ Reference: [`handbook/data-model.md`](handbook/data-model.md): v2 database schem
 
 - One fact, one place: schema in `data-model.md`, status, test numbers and open
   items in `current-status.md` (section 8 has the open items).
+- Tracker IDs: `T-`, `QA-`, `SEC-`, `REL-`, `DB-`, `UX-`, `BEP-`, `ISO-`, `O-` and
+  `D-` IDs refer to an internal tracker that is not part of this repository.
+  `ADR`, `RSK`, `REQ` and `A11Y` IDs are defined here: `decisions.md`,
+  `handbook/requirements.md` and `ops/accessibility.md`.
 - Everything published here is written in English, including internal notes. Code,
   comments, and commit messages follow the same rule.
 - Chat with the owner stays in Indonesian.
