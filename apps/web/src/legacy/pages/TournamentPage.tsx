@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useParams, Navigate, Link } from '../router'
+import { useLegacySlug, useParams, Navigate, Link } from '../router'
+import { communityTimeZone, useCommunityConfig } from '../../community/useCommunityConfig'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useGetTournament,
@@ -66,6 +67,8 @@ export default function TournamentPage() {
   // gets the same screen with the score and group editors turned off.
   const { isAdmin } = useAdmin()
   const canEdit = isAdmin
+  const slug = useLegacySlug()
+  const { config } = useCommunityConfig(slug)
   const [tab, setTab] = useState<Tab>('groups')
   const [localGroups, setLocalGroups] = useState<Record<GroupId, (string | null)[]>>(
     () => ({ A: [null, null, null, null], B: [null, null, null, null], C: [null, null, null, null], D: [null, null, null, null] })
@@ -111,7 +114,7 @@ export default function TournamentPage() {
       D: toSlots(committedGroups.D),
     })
   }
-  const date = classic?.date ?? todayLocal()
+  const date = classic?.date ?? todayLocal(communityTimeZone(config))
 
   const groupsFull = GROUP_IDS.every((g) => committedGroups[g].length === 4)
 

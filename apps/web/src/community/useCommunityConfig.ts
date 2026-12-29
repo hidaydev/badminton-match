@@ -1,9 +1,8 @@
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../auth/api'
 import type { CommunityConfig, ScoringPreset } from './api'
 import { fetchCommunityConfigBundle } from './api'
-import { DEFAULT_TIME_ZONE, setActiveTimeZone } from '../utils/day'
+import { DEFAULT_TIME_ZONE } from '../utils/day'
 
 export type CommunityConfigError = 'notFound' | 'failed'
 
@@ -45,13 +44,6 @@ export function useCommunityConfig(slug: string | null): CommunityConfigState {
   })
 
   const bundle = query.data
-  // Screens that compute a default date before they read the config see the
-  // community's zone from here on instead of assuming Jakarta. The effect runs
-  // on a cached answer too, which a fetch-time side effect would miss.
-  useEffect(() => {
-    if (bundle !== undefined) setActiveTimeZone(communityTimeZone(bundle.config))
-  }, [bundle])
-
   return {
     config: bundle?.config ?? null,
     presets: bundle?.presets ?? [],

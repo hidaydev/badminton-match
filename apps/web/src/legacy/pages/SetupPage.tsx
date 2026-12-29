@@ -4,9 +4,9 @@ import { selectTotalGames } from '../store/selectors'
 import { PLAYERS_PER_GAME } from '../types'
 import type { SessionScoring } from '../types'
 import { timeToMinutes, minutesToTime, todayLocal } from '../utils/time'
-import { setActiveTimeZone } from '../../utils/day'
 import { courtLabel } from '../utils/courtLabel'
 import { useLegacySlug, useNavigate } from '../router'
+import { communityTimeZone } from '../../community/useCommunityConfig'
 import { fetchCommunityConfigBundle } from '../../community/api'
 import type { ScoringPreset } from '../../community/api'
 import { Radio } from '../../components/Radio'
@@ -251,9 +251,7 @@ export default function SetupPage() {
         setPresets(list)
         const fallback = config['session.default_scoring_preset']?.value
         setDefaultPreset(typeof fallback === 'string' ? fallback : '')
-        const zone = config['community.default_timezone']?.value
-        setActiveTimeZone(typeof zone === 'string' ? zone : null)
-        if (useStore.getState().session.date === openedOn) setDate(todayLocal())
+        if (useStore.getState().session.date === openedOn) setDate(todayLocal(communityTimeZone(config)))
       })
       .catch(() => { if (active) setPresets([]) })
     return () => { active = false }

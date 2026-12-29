@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import App from '../../App'
-import { setActiveTimeZone } from '../../utils/day'
 import { useStore } from '../../legacy/store'
 import { mockFetch } from '../../test/fetchMock'
 
@@ -41,7 +40,6 @@ describe('community timezone', () => {
 
   afterEach(() => {
     useStore.getState().resetSession()
-    setActiveTimeZone(null)
     vi.useRealTimers()
   })
 
@@ -59,5 +57,15 @@ describe('community timezone', () => {
     render(<App />)
 
     expect(await defaultDate()).toBe('2026-11-04')
+  })
+
+  it('opens the tournament wizard on the community zone day', async () => {
+    window.history.replaceState({}, '', '/c/acme/tournaments/new/classic')
+    handlers('Asia/Makassar')
+
+    render(<App />)
+
+    // The wizard shows the seed day until the config lands, so wait for the zone.
+    await waitFor(async () => expect(await defaultDate()).toBe('2026-11-04'))
   })
 })

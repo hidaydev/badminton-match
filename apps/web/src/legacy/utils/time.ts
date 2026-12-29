@@ -2,7 +2,7 @@
 // Pure time/scheduling utilities — zero dependencies ke store atau framework.
 
 import type { CourtTime, SessionConfig } from '../types'
-import { activeTimeZoneId } from '../../utils/day'
+import { DEFAULT_TIME_ZONE } from '../../utils/day'
 
 /**
  * The community's calendar day as yyyy-mm-dd, in the zone the community set
@@ -11,8 +11,7 @@ import { activeTimeZoneId } from '../../utils/day'
  * The backend compares `session_date` against the community's zone for
  * auto-lock, so a default computed in UTC (or fixed to Jakarta for a community
  * in another zone) can be a day off and lock a session the moment it is
- * created. `setCommunityTimeZone` publishes the effective value once the
- * config read returns.
+ * created. Callers pass the zone from the loaded config (`communityTimeZone`).
  */
 export function dayInZone(timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -25,9 +24,12 @@ export function dayInZone(timeZone: string): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-/** Today in the active community's zone. */
-export function todayLocal(): string {
-  return dayInZone(activeTimeZoneId())
+/**
+ * Today in the community's zone. The default is the seed zone, used only until
+ * the config has loaded; screens that know the zone pass it.
+ */
+export function todayLocal(timeZone: string = DEFAULT_TIME_ZONE): string {
+  return dayInZone(timeZone)
 }
 
 export function timeToMinutes(t: string): number {
