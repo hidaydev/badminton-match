@@ -271,11 +271,10 @@ proc loadRankStreaks(conn: DbConn, communityId: string,
   ## The v1 `rank_streak` medal: the longest run of consecutive event dates on
   ## which the player sat at `streakRank` or better. The sequence is the
   ## community's distinct event dates, not calendar days, so a week without a
-  ## match neither
-  ## extends nor breaks a run, and a date with no snapshot row for the player
-  ## breaks it: an unrecorded rank is not evidence of staying on top. Only rows
-  ## carrying a rank count, which is why the history starts when `ranksnapshot`
-  ## began writing the column rather than with the earliest event.
+  ## match neither extends nor breaks a run, and a date with no snapshot row
+  ## for the player breaks it: an unrecorded rank is not evidence of staying on
+  ## top. Only rows carrying a rank count, which is why the history starts when
+  ## `ranksnapshot` began writing the column rather than with the earliest event.
   var dates: seq[string] = @[]
   for row in conn.query(
     """select distinct local_date::text as day from rating.events
@@ -344,9 +343,12 @@ proc loadFacts(conn: DbConn, communityId: string,
       rankStreak: streak.best,
       rankStreakEnd: streak.endedOn))
 
-const definitionsSql =
-  """select key, category, threshold from achievement.definitions
-     order by key"""
+proc definitionRows(db: Db): seq[Row] =
+  ## The badge catalogue. `achievement.definitions` is platform-wide and has no
+  ## community column, so this read is allowlisted by routine name.
+  db.query(
+    """select key, category, threshold from achievement.definitions
+       order by key""")
 
 proc catalogFromRows(rows: seq[Row]): seq[Badge] =
   ## The ladder rungs as the database holds them, so a threshold edit reaches
@@ -371,7 +373,7 @@ proc rankStreakFloor(rows: seq[Row]): Option[int] =
         result = some(rung)
 
 proc loadCatalog*(db: Db): seq[Badge] =
-  catalogFromRows(db.query(definitionsSql))
+  catalogFromRows(definitionRows(db))
 
 proc catalogKeys(badges: seq[Badge]): seq[string] =
   for badge in badges:
@@ -486,7 +488,7 @@ proc backfill*(db: Db, communityId, asOf: string,
       communitySettings(bound, communityId), keyRankStreakTopN)
     let ranks = loadRanks(bound, communityId, asOf, params)
     let facts = loadFacts(conn, communityId, ranks, streakRank)
-    let definitions = conn.query(definitionsSql)
+    let definitions = definitionRows(db.boundTo(conn))
     let badges = catalogFromRows(definitions)
     let streakFloor = rankStreakFloor(definitions)
     let keys = catalogKeys(badges)

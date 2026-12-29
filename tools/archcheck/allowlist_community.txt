@@ -57,3 +57,4 @@ modules/community/infrastructure/community_store.nim:directory
 # community column, and an earned row joins it by key. The routine reads the
 # catalogue to resolve a ladder, not a community's rows.
 modules/achievement/infrastructure/backfill.nim:listForPlayer
+modules/achievement/infrastructure/backfill.nim:definitionRows
