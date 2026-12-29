@@ -1,17 +1,12 @@
 // src/config/achievements.ts, the achievement visual palette.
 //
 // Reasons (R-31):
-// - MEDAL_TONES: the Bronze..Onyx rank ladder. One metallic hue family per
-//   level so the level reads at a glance without changing the app core palette.
 // - EVENT_TONES: event medals (tournament/season) are deliberately more varied
 //   so every event feels unique, mirroring Ingress event medals. This is a
 //   deliberate palette exception: the colours are muted and still work on the
 //   dark UI; indigo/violet are still avoided per the app redesign rules.
 
 import { PALETTE } from '../../theme/palette'
-
-// Bronze, Silver, Gold, Platinum, Onyx.
-export const MEDAL_TONES = ['#c08552', '#c7ccd1', PALETTE.accent, '#a5d8e0', '#9aa4b2']
 
 // Tier names 1..5, used for the ladder in the detail popup.
 export const MEDAL_TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Onyx']

@@ -12,7 +12,7 @@ const PADDING = {
 
 export type CardPadding = keyof typeof PADDING
 
-/** Adoption keeps the corner a site already had (docs/design/panel-mapping.md §2). */
+/** Adoption keeps the corner a site already had. */
 const RADIUS = {
   '2xl': 'rounded-2xl',
   xl: 'rounded-xl',
@@ -22,7 +22,8 @@ const RADIUS = {
 export type CardRadius = keyof typeof RADIUS
 
 /**
- * `interactive` is for the whole-surface target (docs/design/cta-recipe.md §3):
+ * `interactive` is for the whole-surface target (see "Choosing a primitive" in
+ * docs/design-system.md):
  * the card itself is the control, so it is rendered as the caller's `as`
  * element rather than wrapped in a button.
  */

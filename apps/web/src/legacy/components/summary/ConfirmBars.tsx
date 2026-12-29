@@ -1,7 +1,7 @@
 import type { Player, ScheduleSlot } from '../../types'
 import type { SwapTarget, TeamSwapTarget } from '../../utils/swap'
 import type { SlotSwapTarget } from '../../utils/slotSwap'
-import { useEscapeKey } from '../../hooks/useEscapeKey'
+import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { BOTTOM_BAR_CHROME } from '@/components/bottomBar'
 import { Card } from '@/components/Card'
 import Icon from '@/components/Icon'

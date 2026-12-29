@@ -1,5 +1,5 @@
 import { t } from '@/i18n'
-import { useEscapeKey } from '../../hooks/useEscapeKey'
+import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import Icon from '../../../components/Icon'
 
 interface ActionsMenuProps {

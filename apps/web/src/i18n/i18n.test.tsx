@@ -50,7 +50,7 @@ function sourceFiles(dir: string): string[] {
 describe('i18n', () => {
   it('fills named placeholders', () => {
     expect(t('nav.signedInAs', { name: 'Ada' })).toBe('Signed in as Ada')
-    expect(t('session.game.key', { round: 2, court: 3 })).toContain('3')
+    expect(t('classic.group', { group: 3 })).toContain('3')
   })
 
   it('keeps every dictionary value a non-empty string', () => {

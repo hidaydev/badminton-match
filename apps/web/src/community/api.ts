@@ -53,11 +53,6 @@ export async function fetchCommunityConfig(slug: string): Promise<CommunityConfi
   return (await fetchCommunityConfigBundle(slug)).config
 }
 
-/** The platform's format list; reference data, not a community setting. */
-export async function fetchScoringPresets(slug: string): Promise<ScoringPreset[]> {
-  return (await fetchCommunityConfigBundle(slug)).presets
-}
-
 /**
  * Narrow one or more community values. The server refuses anything above the
  * platform value, so this is not an arbitrary write. The write answers with the

@@ -55,16 +55,6 @@ export const PARTAI_CLASSES: [TeamClass, TeamClass][] = [
   ['B+', 'B'],
 ]
 
-/** i-th partai: team A → player id in class C+ (A+ / B+). */
-export function partaiClassA(i: number): TeamClass {
-  return PARTAI_CLASSES[i][0]
-}
-
-/** i-th partai: team A → player id in class C (A / B). */
-export function partaiClassB(i: number): TeamClass {
-  return PARTAI_CLASSES[i][1]
-}
-
 /** Target score: group 30, final 42. */
 export function teamTarget(phase: TeamPhase): number {
   return phase === 'final' ? 42 : 30

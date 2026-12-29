@@ -37,7 +37,7 @@ regexes = [
   # stdin so the token never reaches argv.
   '''^"\$\{MAJADU_GHCR_USER:-hidaydev\}"$''',
 
-  # docs/qa/sessions/QAE-03-test-routes.md:36. The API's own startup refusal
+  # QAE-03 (test routes) transcript, line 36. The API's own startup refusal
   # line, quoted in a QA transcript; the flag name is the whole match.
   '''^MAJADU_TEST_ROUTES=1$''',
 

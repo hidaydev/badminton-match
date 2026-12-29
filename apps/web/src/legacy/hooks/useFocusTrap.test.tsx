@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { useFocusTrap } from './useFocusTrap'
+import { useFocusTrap } from '../../hooks/useFocusTrap'
 
 function Dialog({ onClose }: { onClose(): void }) {
   const ref = useRef<HTMLDivElement>(null)

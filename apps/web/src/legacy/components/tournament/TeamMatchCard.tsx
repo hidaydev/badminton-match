@@ -1,4 +1,4 @@
-// apps/web/src/components/tournament/TeamMatchCard.tsx
+// apps/web/src/legacy/components/tournament/TeamMatchCard.tsx
 import { useState } from 'react'
 import { teamMatchOutcome, teamTarget, PARTAI_CLASSES, teamName, DEFAULT_TEAM_COURTS, type TeamMatch, type TeamInfo } from '../../utils/teamTournament'
 import Icon from '../../../components/Icon'

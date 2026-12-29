@@ -7,9 +7,9 @@ import { Spinner } from './Spinner'
  * design doc: every button is `min-h-11 rounded-xl`, the primary one is the only
  * one that is `font-semibold`, and none of them use flex centring.
  *
- * `ghost` and `dashed` were added for the call sites the CTA recipe classifies
- * them at (docs/design/cta-recipe.md §3.1); the three original variants keep
- * their class strings unchanged.
+ * `ghost` and `dashed` were added for the call sites that the "Button variants"
+ * table in docs/design-system.md classifies them at; the three original variants
+ * keep their class strings unchanged.
  */
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dashed'
 type Size = 'md' | 'sm'

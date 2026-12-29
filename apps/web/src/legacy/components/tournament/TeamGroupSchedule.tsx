@@ -1,4 +1,4 @@
-// apps/web/src/components/tournament/TeamGroupSchedule.tsx
+// apps/web/src/legacy/components/tournament/TeamGroupSchedule.tsx
 import { useState } from 'react'
 import {
   teamName,

@@ -1,7 +1,7 @@
 # class: C
 name: Registry retention
 
-# U3 (docs/CICD_SIMPLIFY_PLAN.md): this repository published `:main` and `:sha-<short>`
+# U3 (CI simplify plan, not tracked in this repository): this repository published `:main` and `:sha-<short>`
 # on every push to main and `:vX.Y.Z` on every release, with nothing ever deleting an
 # old manifest. This caps the package at the 10 newest versions, the same class C file
 # the other five publishing repositories carry.

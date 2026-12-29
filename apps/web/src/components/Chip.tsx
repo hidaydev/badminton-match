@@ -2,9 +2,10 @@ import type { ComponentPropsWithoutRef } from 'react'
 import { Spinner } from './Spinner'
 
 /**
- * The filter or single-choice pill (docs/design/cta-recipe.md §3). One look, two
- * densities: the difference between an off and an on chip is `aria-pressed`,
- * not a colour pair the caller picks, so a screen reader hears the state too.
+ * The filter or single-choice pill (see "Choosing a primitive" in
+ * docs/design-system.md). One look, two densities: the difference between an off
+ * and an on chip is `aria-pressed`, not a colour pair the caller picks, so a
+ * screen reader hears the state too.
  */
 type Size = 'md' | 'sm'
 type Variant = 'outline' | 'pill'
