@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Button } from '../../components/Button'
 import Icon from '../../components/Icon'
-import { useEscapeKey } from '../hooks/useEscapeKey'
+import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { t } from '../../i18n'
 
 interface UpdateBannerProps {
