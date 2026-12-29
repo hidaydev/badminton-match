@@ -1,8 +1,9 @@
 # Site-level log policy for the Majadu handlers on api.qouver.com.
 #
-# The share code and the one-use websocket ticket are query parameters, and this
-# access log is shared with every other application on the site, so naming only
-# the pages writes live tickets into a file that outlives the link. cutover.sh
+# The share code and the one-use websocket ticket are query parameters, and the
+# invite token is a path segment (`/majadu/invites/<token>/accept`). This access
+# log is shared with every other application on the site, so naming only the
+# pages writes live tickets into a file that outlives the link. cutover.sh
 # refuses a Caddyfile, or an installed copy of this file, that names fewer.
 #
 # Install (cutover.sh does this in its preflight) as:
@@ -21,7 +22,7 @@
 # The RC instance (/majadu-rc/...) was purged on 2026-11-21, so its prefixes are
 # gone from this matcher. A host that still carries them is harmless: log_skip
 # on a path nothing serves skips nothing.
-@share path /majadu/s/* /majadu/ws/*
+@share path /majadu/s/* /majadu/ws/* /majadu/invites/*
 log_skip @share
 log {
 	import log_access

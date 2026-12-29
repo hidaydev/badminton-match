@@ -1186,6 +1186,13 @@ suite "cutover.sh":
     check result.exitCode == 2
     check result.stderr.contains("has no @share log matcher")
 
+  test "the log-share companion skips invite paths as well as share paths":
+    # F-045: an invite token in the path is a bearer capability, so the matcher
+    # that keeps share codes out of the access log names the invite path too.
+    let body = readFile(repoDir / "ops" / "caddy" / "log-share.caddy")
+    check body.contains("/majadu/invites/*")
+    check body.contains("log_skip @share")
+
   test "--check accepts the installed log-share companion":
     let fixture = newFixture("cutover-matcher-companion")
     defer: removeDir(fixture.root)
