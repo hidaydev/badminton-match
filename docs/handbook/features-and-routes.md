@@ -128,6 +128,7 @@ Notes:
   `legacy/config/instagramTemplates.ts`).
 - Post and story sizes are constants in `apps/web/src/legacy/config/canvas.ts`, not
   community config.
+
 ## 3. API operations
 
 Source: `packages/contracts/openapi/core.yaml` + `community.yaml` → `api.yaml`;
