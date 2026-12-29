@@ -2,13 +2,36 @@
 # Reject a push that puts internal audits or review notes back in the public
 # repository. They live in .local/ (gitignored); the published history was
 # rewritten once (T-108) and this hook keeps it that way.
+#
+# Git writes one line per ref it pushes to stdin: <local ref> <local sha>
+# <remote ref> <remote sha>. Each pushed commit is checked, not HEAD, so a push
+# of another branch or tag cannot carry the paths past the hook. A deleted ref
+# has the all-zero local sha and no tree to check. With nothing on stdin (a
+# manual run) HEAD is checked.
 set -eu
 
-if paths=$(git ls-tree -r --name-only HEAD | grep -E '^docs/(audits?|plan/reviews)/'); then
-  echo "pre-push: these paths belong in .local/, not the public repository:" >&2
-  printf '%s\n' "$paths" | head -10 >&2
-  echo "pre-push: move them to .local/audits or .local/plan-reviews and commit the removal." >&2
-  exit 1
+zero=0000000000000000000000000000000000000000
+status=0
+
+check_commit() {
+  if paths=$(git ls-tree -r --name-only "$1" | grep -E '^docs/(audits?|plan/reviews)/'); then
+    echo "pre-push: these paths belong in .local/, not the public repository ($2):" >&2
+    printf '%s\n' "$paths" | head -10 >&2
+    echo "pre-push: move them to .local/audits or .local/plan-reviews and commit the removal." >&2
+    status=1
+  fi
+}
+
+pushed=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  pushed=1
+  if [ "$local_sha" != "$zero" ]; then
+    check_commit "$local_sha" "$local_ref"
+  fi
+done
+
+if [ "$pushed" -eq 0 ]; then
+  check_commit HEAD HEAD
 fi
 
-exit 0
+exit "$status"
