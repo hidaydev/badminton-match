@@ -21,6 +21,11 @@ const
   allowedOrigin* = "http://127.0.0.1:5173"
   keysJson* = """{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}"""
 
+# The seed allows no browser origin. Every suite that imports this harness sends
+# `allowedOrigin` on its calls, so the servers it starts name that origin the way
+# a deployment does, in CORS_ALLOWED_ORIGINS.
+putEnv("CORS_ALLOWED_ORIGINS", allowedOrigin)
+
 # QA-26: the OS assigns the port. A hand-maintained table already had two suites
 # on 18103, and the failure mode is a ten second startup poll that blames the
 # server. Bind to port 0, read the number back, close, and let the suite use it;
@@ -181,9 +186,6 @@ proc startServer*(app: App, port: Port, baseUrl: string,
                   websocket = false) =
   ## `websocket` keeps the live-channel suite on the same harness: it needs the
   ## WebSocket handler registered next to the HTTP one.
-  # The seed allows no browser origin, so the suite names the origin its calls
-  # send, exactly as a deployment would in CORS_ALLOWED_ORIGINS.
-  putEnv("CORS_ALLOWED_ORIGINS", allowedOrigin)
   runningApp = app
   install(app)
   let settings = apiServerConfig(4)
