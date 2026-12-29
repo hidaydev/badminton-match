@@ -59,4 +59,23 @@ describe('ShareButton copy feedback', () => {
     })
     expect(copy()).not.toBeNull()
   })
+
+  it('cancels the copy window when the pill unmounts', async () => {
+    window.history.replaceState({}, '', '/c/acme/session')
+    mockFetch({ 'GET /api/c/acme/sessions/s1/share': () => ({ body: { code: 'abc' } }) })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn(async () => undefined) },
+      configurable: true,
+    })
+    useStore.setState({ cloudSessionId: 's1' })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { unmount } = renderShare()
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: t('legacy.share.copy') })).not.toBeNull())
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: t('legacy.share.copy') })))
+
+    const clear = vi.spyOn(globalThis, 'clearTimeout')
+    unmount()
+
+    expect(clear).toHaveBeenCalled()
+  })
 })

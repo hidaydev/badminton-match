@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useStore } from '../store'
 import { communityQueryKey } from '../queries/keys'
@@ -44,6 +44,8 @@ export default function ShareButton() {
   const [resolveOpen, setResolveOpen] = useState(false)
   const [knownPlayers, setKnownPlayers] = useState<PlayerSummary[]>([])
   const copyResetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The copy window must not outlive the pill it belongs to.
+  useEffect(() => () => clearTimeout(copyResetTimer.current), [])
 
   // One cache entry for the live code, shared with the summary panel: rotating
   // or revoking there must not leave this pill handing out the old link.
