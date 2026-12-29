@@ -47,6 +47,14 @@ var
 
 initLock(cacheLock)
 
+proc isLoopbackHttp(url: string): bool =
+  ## Plain http is allowed only to the literal loopback hosts. The check reads
+  ## the parsed host, so `127.0.0.1.evil.test` and `127.0.0.1@evil.test` fail,
+  ## and `localhost` stays out because its meaning depends on the resolver.
+  let parsed = parseUri(url)
+  parsed.scheme == "http" and parsed.username.len == 0 and
+    parsed.password.len == 0 and parsed.hostname in ["127.0.0.1", "::1"]
+
 proc loadOidcConfig*(): OidcConfig =
   result.authorizeUrl = getEnv("OIDC_AUTHORIZE_URL", "https://accounts.google.com/o/oauth2/v2/auth")
   result.tokenUrl = getEnv("OIDC_TOKEN_URL", "https://oauth2.googleapis.com/token")
@@ -58,10 +66,11 @@ proc loadOidcConfig*(): OidcConfig =
   if result.clientId.len == 0 or result.redirectUri.len == 0:
     raise newException(ValueError, "OIDC_CLIENT_ID and OIDC_REDIRECT_URI are required")
   # An https redirect is a deployment, and the client secret and the code must
-  # not reach the provider over plain http. Local http runs keep working.
+  # not reach the provider over plain http. The one exception is a literal
+  # loopback address, which never leaves the host, so local stubs keep working.
   if result.redirectUri.startsWith("https://"):
     for url in [result.authorizeUrl, result.tokenUrl, result.jwksUrl]:
-      if url.startsWith("http://"):
+      if not (url.startsWith("https://") or isLoopbackHttp(url)):
         raise newException(ValueError,
           "OIDC endpoint URLs must be https when OIDC_REDIRECT_URI is https")
 

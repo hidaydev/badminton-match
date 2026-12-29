@@ -74,6 +74,20 @@ suite "loadOidcConfig":
       putEnv("OIDC_TOKEN_URL", "http://127.0.0.1:9090/token")
       check loadOidcConfig().tokenUrl == "http://127.0.0.1:9090/token")
 
+  test "a literal loopback http url passes under an https redirect, look-alikes do not":
+    withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
+      putEnv("OIDC_TOKEN_URL", "http://127.0.0.1:18178/token")
+      check loadOidcConfig().tokenUrl == "http://127.0.0.1:18178/token"
+      putEnv("OIDC_TOKEN_URL", "http://[::1]:18178/token")
+      check loadOidcConfig().tokenUrl == "http://[::1]:18178/token"
+      for lookAlike in ["http://127.0.0.1.evil.test/token",
+                        "http://127.0.0.1@evil.test/token",
+                        "http://127.0.0.1:18178@evil.test/token",
+                        "http://localhost:18178/token",
+                        "http://127.0.0.2:18178/token"]:
+        putEnv("OIDC_TOKEN_URL", lookAlike)
+        check "must be https" in messageOf(proc() = discard loadOidcConfig()))
+
   test "configured urls win over the defaults":
     withOidcEnv("client-1", "https://majadu.test/api/auth/callback", proc() =
       putEnv("OIDC_AUTHORIZE_URL", "https://id.test/authorize")
