@@ -6,10 +6,11 @@
 // table both sides must agree on is `./__tests__/scoreValidation.test.ts`
 // against `modules/session/tests/scoring_test.nim`.
 import { SCORE_CEILING } from '@majadu/scoreboard-ui'
+import { t } from '../../i18n'
 
 export function validateScore(a: number, b: number): string | null {
-  if (a === b) return 'Scores cannot be equal'
-  if (a < 0 || b < 0) return 'Scores cannot be negative'
-  if (a > SCORE_CEILING || b > SCORE_CEILING) return `Scores must be between 0 and ${SCORE_CEILING}`
+  if (a === b) return t('legacy.score.equal')
+  if (a < 0 || b < 0) return t('legacy.score.negative')
+  if (a > SCORE_CEILING || b > SCORE_CEILING) return t('legacy.score.range', { max: SCORE_CEILING })
   return null
 }

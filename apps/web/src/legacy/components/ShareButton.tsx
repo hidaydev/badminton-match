@@ -164,7 +164,7 @@ export default function ShareButton() {
       copyResetTimer.current = setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error('Clipboard write failed', err)
-      setError('Failed to copy link. Please copy it manually.')
+      setError(t('share.copyFailed'))
     }
   }
 

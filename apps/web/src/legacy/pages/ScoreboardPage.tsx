@@ -36,7 +36,7 @@ function readLS(key: string) {
 }
 
 async function enterFullscreenLandscape(): Promise<string | null> {
-  if (!document.fullscreenEnabled) return 'Fullscreen not supported on this browser'
+  if (!document.fullscreenEnabled) return t('scoreboard.fullscreenUnsupported')
   try {
     await document.documentElement.requestFullscreen()
   } catch (e) {
@@ -194,7 +194,7 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
       overlay.onClose()
     } catch (err) {
       console.error('Save failed', err)
-      setSaveError(`Save failed: ${err instanceof Error ? err.message : String(err)}`)
+      setSaveError(t('scoreboard.saveFailed', { message: err instanceof Error ? err.message : String(err) }))
     } finally {
       setIsSaving(false)
     }

@@ -1,6 +1,7 @@
 // useScoreDraft: inline score draft state (expand input, validate, save).
 import { useRef, useState } from 'react'
 import type { GameScore, SessionScoring, SetScore } from '../../types'
+import { t } from '@/i18n'
 import { validateScore } from '../../utils/scoreValidation'
 import { matchComplete, validateSet, validateSets } from '../../utils/scoring'
 import { getSaveErrorMessage } from '../../queries/errors'
@@ -117,14 +118,14 @@ export function useScoreDraft(
       rows.pop()
     }
     if (rows.length === 0) {
-      setScoreError('Enter at least one set')
+      setScoreError(t('summary.score.noSet'))
       return
     }
     const sets: SetScore[] = []
     for (let index = 0; index < rows.length; index += 1) {
       const parsed = parseRow(rows[index])
       if (parsed === null) {
-        setScoreError(`Set ${index + 1} is empty`)
+        setScoreError(t('summary.score.setEmpty', { set: index + 1 }))
         return
       }
       const error = rules ? validateSet(rules, parsed, index + 1) : validateScore(parsed.a, parsed.b)

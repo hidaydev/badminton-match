@@ -134,7 +134,7 @@ function SlotSwapConfirmBar({
           </div>
         </div>
       }
-      warning="Cannot be undone"
+      warning={t('summary.warning.undoable')}
       onCancel={onCancel}
       onConfirm={onConfirm}
       saving={saving}
@@ -176,7 +176,7 @@ function TeamSwapConfirmBar({
           <span className="text-accent font-semibold">{t2names}</span>
         </>
       }
-      warning="Cannot be undone"
+      warning={t('summary.warning.undoable')}
       onCancel={onCancel}
       onConfirm={onConfirm}
       saving={saving}
@@ -212,7 +212,7 @@ function ChangeConfirmBar({
           <span className="text-fg-dim ml-1">{t('legacy.confirmBars.slotCourt', { slot: pendingChange.target.slot + 1, court: courtLabel(pendingChange.target.court) })}</span>
         </>
       }
-      warning="Cannot be undone"
+      warning={t('summary.warning.undoable')}
       extraWarning={pendingChange.b2b ? `${pendingChange.newName} plays back-to-back` : undefined}
       onCancel={onCancel}
       onConfirm={onConfirm}
@@ -305,7 +305,7 @@ export default function ConfirmBars({
               <span className="text-accent font-semibold">{playerMap.get(pendingSwap.t2.playerId)?.name}</span>
             </>
           }
-          warning="Cannot be undone"
+          warning={t('summary.warning.undoable')}
           onCancel={onCancelSwap}
           onConfirm={onConfirmSwap}
           saving={saving}
@@ -317,7 +317,7 @@ export default function ConfirmBars({
           tone="danger"
           description={
             absentPending.size === 0
-              ? 'Remove all absent tags'
+              ? t('summary.action.removeAllAbsent')
               : [...playerMap.values()].filter(p => absentPending.has(p.id)).map(p => p.name).join(', ')
           }
           warning="Won't receive rating deltas"
@@ -332,10 +332,10 @@ export default function ConfirmBars({
           tone="accent"
           description={
             [...skipPending.entries()].length === 0
-              ? 'Clear all skips'
+              ? t('summary.action.clearSkips')
               : [...skipPending.entries()].map(([k, s]) => `${k}: ${[...s].map(id => playerMap.get(id)?.name ?? id).join(', ')}`).join(' · ')
           }
-          warning="Skipped players won't receive rating deltas"
+          warning={t('summary.warning.skipRating')}
           onCancel={onCancelSkip}
           onConfirm={onConfirmSkip}
           saving={saving}

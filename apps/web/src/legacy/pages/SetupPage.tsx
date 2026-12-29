@@ -309,7 +309,7 @@ export default function SetupPage() {
               options={startOpts}
               onChange={setSessionStart}
               disabled={session.locked}
-              label="Session start time"
+              label={t('setup.startTimeLabel')}
             />
           </Field>
         </div>

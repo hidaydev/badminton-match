@@ -1,4 +1,5 @@
 import AnnotatedPlayerName from '../AnnotatedPlayerName'
+import { t } from '@/i18n'
 import type { SwapTarget } from '../../utils/swap'
 import { HIGHLIGHTED_PLAYERS, TEAM_HIGHLIGHTS, TEAM_HIGHLIGHT_ENABLED } from '../../config/teamHighlights'
 
@@ -96,7 +97,7 @@ export default function PlayerChipRenderer({
               ? 'bg-surface border-border-subtle text-fg-dim line-through opacity-60'
               : 'bg-elevated border-border text-fg hover:border-warning hover:text-warning'
         }`}
-        title={isSkipped ? 'Skipped in this game — tap to un-skip' : 'Tap to skip in this game (excludes from rating)'}
+        title={isSkipped ? t('summary.skip.undo') : t('summary.skip.do')}
       >
         <AnnotatedPlayerName name={playerName} className="min-w-0 break-words" />
         {isSkipped && <span className="ml-1 shrink-0" aria-hidden="true">⊘</span>}
@@ -230,7 +231,7 @@ export default function PlayerChipRenderer({
     <span
       className={`${shape} min-w-0 ${chipWidth} text-xs leading-snug ${align === 'right' ? 'justify-end' : 'justify-start'} ${idleTone}`}
       style={teamTheme ? { position: 'relative', overflow: 'visible' } : undefined}
-      title={showSkippedIdle ? 'Skipped in this game' : undefined}
+      title={showSkippedIdle ? t('summary.skip.idle') : undefined}
     >
       {teamTheme && (
         <img

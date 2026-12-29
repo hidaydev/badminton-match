@@ -255,7 +255,7 @@ export default function SharedSessionPage() {
         onSetLocked={canEdit ? async (nextLocked) => {
           const version = snapshot.version
           if (version == null) {
-            setSaveError('Session version is not loaded. Reload and try again.')
+            setSaveError(t('legacy.shared.versionMissing'))
             return
           }
           try {
