@@ -3,7 +3,7 @@ import { drawMatchPost, drawBracketRoundCover, drawPositionPost } from '../../ut
 import type { TournamentMatch, TournamentPair } from '../../utils/tournament'
 import { QF_IDS, SF_IDS, FINAL_ID, THIRD_PLACE_ID } from '../../utils/tournament'
 import { canvasToBlob, shareOrDownload } from '../../utils/share'
-import { loadOverlayImages } from '../../utils/overlays'
+import { loadOverlayImages, OVERLAY_PATHS } from '../../utils/overlays'
 import { useImageUploadMap } from '../../hooks/useImageUploadMap'
 import Icon from '../../../components/Icon'
 import ScoreModal from './ScoreModal'
@@ -106,14 +106,6 @@ function KnockoutMatchCard({
   )
 }
 
-const OVERLAY_PATHS = {
-  logo: '/instagram-logo.png',
-  badge: '/tournament-badge.png',
-  chevrons: '/chevrons.png',
-  sponsor: '/sponsor-logo.png',
-  summaryBg: '/summary-bg.png',
-} as const
-
 type Overlays = Awaited<ReturnType<typeof loadOverlayImages>>
 
 export default function BracketTab({ pairs, matches, canEdit, onSetMatchScore, onOpenModal, isFetching, refetch }: BracketTabProps) {
@@ -128,7 +120,7 @@ export default function BracketTab({ pairs, matches, canEdit, onSetMatchScore, o
 
   /** Export-only artwork (≈2 MB) loads on the first export, not when the tab opens. */
   const ensureOverlays = () => {
-    overlaysPromise.current ??= loadOverlayImages(OVERLAY_PATHS)
+    overlaysPromise.current ??= loadOverlayImages(OVERLAY_PATHS.classic)
     return overlaysPromise.current
   }
 

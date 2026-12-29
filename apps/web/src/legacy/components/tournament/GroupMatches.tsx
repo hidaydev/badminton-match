@@ -9,7 +9,7 @@ import Icon from '../../../components/Icon'
 import ScoreModal from './ScoreModal'
 import { drawMatchPost, drawGroupSummary } from '../../utils/canvasPost'
 import { canvasToBlob, shareOrDownload } from '../../utils/share'
-import { loadOverlayImages } from '../../utils/overlays'
+import { loadOverlayImages, OVERLAY_PATHS } from '../../utils/overlays'
 import { t } from '../../../i18n'
 import { StandingsTable } from '../../../components/StandingsTable'
 import { FileInput } from '../../../components/Field'
@@ -39,13 +39,7 @@ export default function GroupMatches({ pairs, groups, matches, canEdit, onSetMat
   // Export-only artwork (about 1.7 MB) loads on the first export, not when the tab opens.
   const overlaysPromise = useRef<Promise<Overlays> | null>(null)
   const ensureOverlays = () => {
-    overlaysPromise.current ??= loadOverlayImages({
-      logo: '/instagram-logo.png',
-      badge: '/tournament-badge.png',
-      summaryBg: '/summary-bg.png',
-      chevrons: '/chevrons.png',
-      sponsor: '/sponsor-logo.png',
-    }).catch((): Overlays => {
+    overlaysPromise.current ??= loadOverlayImages(OVERLAY_PATHS.classic).catch((): Overlays => {
       // A missing file leaves the overlays empty: the post still exports,
       // without its artwork. Say so instead of losing it silently.
       setOverlayError(true)

@@ -33,7 +33,7 @@ import { useImageUploadMap } from '../hooks/useImageUploadMap'
 import { useAutoDismiss } from '../hooks/useAutoDismiss'
 import { drawPositionPost, loadImage } from '../utils/canvasPost'
 import { canvasToBlob, shareOrDownload } from '../utils/share'
-import { loadOverlayImages } from '../utils/overlays'
+import { loadOverlayImages, OVERLAY_PATHS } from '../utils/overlays'
 import { t } from '../../i18n'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -69,14 +69,7 @@ export default function TeamTournamentPage() {
 
   // Export-only artwork loads on the first export, not when the page opens.
   const ensureOverlays = () => {
-    overlaysPromise.current ??= loadOverlayImages({
-      logo: '/majadu-logo.png',
-      badge: '/tournament-badge.png',
-      chevrons: '/chevrons.png',
-      sponsor: '/team-sponsor-logo.png',
-      summaryBg: '/summary-bg.jpg',
-      cardLogo: '/anniversary-card-logo.png',
-    }).catch(() => {
+    overlaysPromise.current ??= loadOverlayImages(OVERLAY_PATHS.team).catch(() => {
       // Missing artwork must not stop the page; it only costs the post its
       // logo, so surface that instead of leaving an unhandled rejection.
       setOverlayError(t('tournament.error.overlays'))
