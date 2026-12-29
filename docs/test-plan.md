@@ -79,7 +79,7 @@ that check is not a second gate: `--order-check` is opt-in, and a plain
 | Concurrency | two writers, one winner | `integration/session_concurrency_http_test.nim`, `e2e/session-occ.spec.ts` |
 | Migration | schema reachable, upgrade from N-1 preserves rows | `tools/dbtools/tests/integration/migrations_test.nim` |
 | Cutover | v1 data arrives intact | `tools/import/tests/integration/import_test.nim` (including the verify canary) |
-| Coverage | the ratchet, per file and total (local only since `bf84905b`; the per-file 80 % floor still gates through `./task check`) | `./task coverage`, `task.d/fixtures/coverage/` models |
+| Coverage | the ratchet, per file and total (local only since `bf84905b`; the per-file 80 % floor still gates through `./task check`, in `task.d/coverage-debt.sh`) | `./task coverage`, `task.d/fixtures/coverage/` models |
 | Accessibility | WCAG A/AA on every route | `e2e/a11y.spec.ts` + `e2e/a11y-exemptions.json` |
 | Reflow | 320 CSS pixels without horizontal scroll | `e2e/reflow.spec.ts` |
 | Visual | reviewed baselines on both platforms | `e2e/visual.spec.ts`, `e2e/nav.spec.ts` |
@@ -99,7 +99,7 @@ or work that needs an environment this repository cannot provide.
 | Import fixture is synthetic plus production-shaped | partial | QA | `testdata/import/` |
 | Web coverage threshold is below the API's | open | web | `apps/web/vitest.config.ts` |
 | Scoreboard has no API round-trip in e2e | open | QA | `e2e/scoreboard.spec.ts` |
-| 14 files sit under the 80 percent line floor | dated exception | QA | `docs/handbook/coverage-debt.json` |
+| 14 files sit under the 80 percent floor of `task.d/coverage-debt.sh` | dated exception | QA | `docs/handbook/coverage-debt.json` |
 | Branch coverage is reported, not gated | open | QA | `task.d/coverage.sh` |
 
 ## 6. Adding a test

@@ -122,6 +122,12 @@ communities) is still used; v2 pages that were never mounted in the router
 | Web | `pnpm check:web` | TypeScript, ESLint, Tailwind guard, Vitest |
 | E2E | `./task e2e` | Playwright: a11y, visual, navigation, writes, OCC, offline, compatibility, role boundary; 170 runs across two devices and no skip, 65 of them drive a flow or the API socket (56 phone flows plus 9 API runs); snapshots per platform in `e2e/__screenshots__/{platform}/` |
 
+There are two per-file coverage floors, and each number names its gate. `./task coverage`
+(`task.d/coverage.sh`, `PER_FILE_FLOOR=50`) counts the files under 50% per file and fails
+when that count grows. `./task check` runs `task.d/coverage-debt.sh`, which fails on any
+file under 80% that has no entry in `docs/handbook/coverage-debt.json`; each entry has an
+owner and an expiry.
+
 E2E runs on two devices: **iPhone 17** (WebKit, 402×874, DPR 3) and
 **POCO F5** (Chromium, 393×873, DPR 2.75), `maxDiffPixels: 0`.
 
