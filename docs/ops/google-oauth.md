@@ -5,13 +5,9 @@ broken: which Google client is used, what callback URL is registered, where the
 secret is, and what to do on rotation or revocation.
 
 Status: the login code exists (`modules/account/infrastructure/oidc.nim` and
-`apps/api/src/app.nim` → `/auth/start`, `/auth/callback`) and the flow was
-exercised with the real Google client on 2026-11-09 on the RC origin, where two
-sign-ins completed end to end; that origin (`majadu-rc.vercel.app`) and its
-backend were purged on 2026-11-21, so the only registered callback now is the
-production one. Production has been live since the v2.0.0
-cutover, but a production sign-in has not been recorded here as of 2026-11-16;
-see §6 and `.local/incidents/iso-02-real-login.md`.
+`apps/api/src/app.nim` → `/auth/start`, `/auth/callback`). The only registered
+callback is the production one (§2). No production sign-in is recorded in this
+repository; §6 lists what is not yet proven.
 
 ## 1. What the process reads
 
@@ -145,15 +141,7 @@ the janitor's next run, such a row just fails to match at callback.
 
 ## 6. What is not yet proven
 
-- The production origin (`https://majadu.vercel.app`) has not been exercised.
-  `https://majadu.vercel.app/api/auth/callback` is registered as an authorized
-  redirect URI on the same client the RC uses (owner confirmed 2026-11-09), so
-  the registration half is done; complete one sign-in on the production origin
-  after the merge.
-- The `Set-Cookie` behaviour is proven on the RC origin, where two sign-ins
-  completed on 2026-11-09 through the Vercel rewrite
-  (`.local/incidents/iso-02-real-login.md`). A preview alias sharing a cookie jar
-  with another origin was not tested and is not a supported login origin.
-- `client_secret` and `-d:ssl` are done: the secret is sent
-  (`oidc.nim:76-77`) and the image is built with `-d:ssl`
-  (`apps/api/Dockerfile:27`).
+- No sign-in on the production origin (`https://majadu.vercel.app`) is recorded in
+  this repository. The callback in §2 must complete one sign-in there.
+- A preview alias that shares a cookie jar with another origin was not tested and
+  is not a supported login origin.
