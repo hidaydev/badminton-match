@@ -30,9 +30,9 @@ const
   ##
   ## RAM: Nim reserves 8192 KB of stack per thread, so the 2 vCPU host runs 8
   ## workers and reserves 64 MB inside a container capped at MemoryMax=512M.
-  ## Connections: 10 per process, 20 across the prod and rc units, well under
-  ## PostgreSQL's default max_connections=100 and leaving room for a migration,
-  ## the janitor and a backup session.
+  ## Connections: 10 per process, well under PostgreSQL's default
+  ## max_connections=100 and leaving room for a migration, the janitor and a
+  ## backup session.
   poolHeadroom = 2
 
 proc apiWorkerThreads*(cores: int): int =

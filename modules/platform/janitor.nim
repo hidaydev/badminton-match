@@ -1,8 +1,6 @@
-import std/[json, times]
+import std/times
 import db/db
 import clock
-import config/registry
-import config/store
 
 type
   PurgeOutcome* = object
@@ -198,6 +196,3 @@ proc purgeCounting*(db: Db, retentionDays: int, communities: var int,
       if existing.table == outcome.table:
         existing.deleted += outcome.deleted
         break
-
-proc purgeWithConfig*(db: Db, snapshot: Snapshot): seq[PurgeOutcome] =
-  purge(db, snapshot.intValue(%*{}, keyJanitorRetentionDays))
