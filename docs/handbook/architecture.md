@@ -271,21 +271,12 @@ touches the games it names, so a partial schedule remains valid
 - All UI text lives in `apps/web/src/i18n/en.ts`; tests reject hardcoded JSX text
   (`apps/web/README.md`).
 
-## 12. v1 (Go), now removed
+## 12. v1 provenance
 
-The Go v1 source (`apps/api/cmd/`, `apps/api/internal/`, `apps/api/api/`, `go.mod`,
-`go.sum`, `Makefile`) was removed in T-082, on the assumption that the image
-`localhost/majadu-api:v1-final` was kept as the rollback path. That tag was
-deleted from the host on 2026-11-21 and no archive was made, so neither the
-image nor the source is available any more (ADR-024); the only rollback left is
-the `:prev` rotation between v2 deploys. The frozen v1 contract lives in
-`testdata/parity/v1/` (cases, `cases.tsv`, and `routes.txt`) and needs no Go
-source.
-
-Module docstrings that mention `*.go` are provenance notes ("ported from"),
-not files still in the tree. `ops/` already uses the v2 env (`MAJADU_PG_DSN` and
-friends in §3); the `/majadu` prefix was kept after cutover, so it is not a
-v1 leftover.
+The tree has no Go source (`git ls-files '*.go'` is empty). Module docstrings and
+comments cite v1 paths such as `store/swap.go:36-70` as provenance only. The frozen
+v1 contract is `testdata/parity/v1/` (`cases.tsv`, `routes.txt`, and the captured
+responses) and needs no Go source to replay.
 
 ## 13. Testing & gates
 
