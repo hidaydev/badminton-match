@@ -36,7 +36,7 @@ Majadu follows clean architecture with strict boundary enforcement.
 
 ```text
  Client layer (PWA)          React 19, TypeScript, Tailwind CSS 4, Vite 8
- Delivery and API layer      Nim 2.4, Mummy HTTP and WebSocket server
+ Delivery and API layer      Nim 2.4, qummy HTTP and WebSocket server
  Domain core                 9 pure modules: rules, entities, invariants
  Shared platform library     DB binder, clock, logger, metrics, UUIDv7
  Data layer                  PostgreSQL 19 in production, 18.6 in CI and dev
@@ -52,7 +52,7 @@ Majadu follows clean architecture with strict boundary enforcement.
 
 | Part | Language | Version |
 |---|---|---|
-| API | Nim (Mummy) | 2.4 |
+| API | Nim (qummy) | 2.4 |
 | Web and scoreboard | React + TypeScript | React 19, Vite, Tailwind 4 |
 | Database | PostgreSQL | 18 |
 | Migrations | SQL | 56, append-only |

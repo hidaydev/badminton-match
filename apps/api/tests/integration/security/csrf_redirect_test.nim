@@ -1,6 +1,5 @@
 import std/[httpclient, json, options, unittest]
 import db/db
-import mummy
 import sha256
 import tests/fixtures
 import ../../http_support

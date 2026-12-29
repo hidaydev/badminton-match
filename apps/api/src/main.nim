@@ -1,5 +1,5 @@
-import std/[atomics, cpuinfo, json, net, os, posix, strutils]
-import mummy
+import std/[atomics, cpuinfo, json, net, os, posix]
+import qummy
 import app
 import build_info
 import clock
@@ -86,35 +86,23 @@ proc serveMetrics(args: MetricsArgs) {.thread.} =
   ## it and no proxy needs a rule pointing here.
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError as error:
+  except QummyError as error:
     # A failed bind must be visible: the process keeps serving the public API
     # without metrics, and only this line says why.
     {.cast(gcsafe).}:
       logError("metrics listener stopped", [("detail", error.msg)])
 
-proc timeoutFromEnv(name: string, fallback: int): int =
-  ## The web bounds belong to this process, not to `db.openDb`: a malformed
-  ## value falls back to the documented default instead of refusing to start,
-  ## because losing the bound to a typo would be the failure it prevents.
-  let raw = getEnv(name).strip()
-  if raw.len == 0:
-    return fallback
-  try:
-    result = parseInt(raw)
-  except ValueError:
-    result = fallback
-  if result < 0:
-    result = fallback
-
 type
   BootedApi* = object
-    ## What `main` needs from a booted process: the installed handler and the
-    ## two body limits, both decided once from the config snapshot.
+    ## What `main` needs from a booted process: the installed handler, the
+    ## two body limits, both decided once from the config snapshot, and whether
+    ## cookies are secure, which decides the HSTS header on every answer.
     handler*: RequestHandler
     guardBytes*: int
     socketBytes*: int
+    cookieSecure*: bool
 
-proc bootHandler*(config: ServerConfig, threads: int): BootedApi =
+proc bootHandler*(config: ProcessConfig, threads: int): BootedApi =
   ## Wires the real application. Every dependency is required here so a
   ## misconfigured process refuses to start instead of serving 500s.
   ##
@@ -165,9 +153,10 @@ proc bootHandler*(config: ServerConfig, threads: int): BootedApi =
   logInfo("body limits", [
     ("guardBytes", $limits.guardBytes),
     ("socketBytes", $limits.socketBytes)])
-  install(newApp(database, oidc, keyring, config))
+  let app = newApp(database, oidc, keyring, config)
+  install(app)
   result = BootedApi(handler: handler(), guardBytes: limits.guardBytes,
-    socketBytes: limits.socketBytes)
+    socketBytes: limits.socketBytes, cookieSecure: app.cookieSecure)
 
 proc refuseStartup(message: string) {.noreturn.} =
   ## A misconfigured process must name the reason and exit, not leave an
@@ -176,13 +165,17 @@ proc refuseStartup(message: string) {.noreturn.} =
   quit(1)
 
 proc newApiServer*(booted: BootedApi, threads: int): Server =
-  ## The one place the body cap reaches the socket, so a boot test can exercise
-  ## the same wiring `main` uses instead of repeating it.
-  newServer(booted.handler, websocketHandler(), workerThreads = threads,
-    maxBodyLen = booted.socketBytes, logHandler = structuredLogHandler)
+  ## The one place the body cap and the rejection headers reach the socket, so a
+  ## boot test can exercise the same wiring `main` uses instead of repeating it.
+  ## The rejection headers are the set every answer carries (app.send), so a
+  ## 400, 413 or 503 that qummy writes before any handler also has them.
+  var settings = apiServerConfig(threads)
+  settings.maxBodyLen = booted.socketBytes
+  settings.rejectHeaders = securityHeaders(booted.cookieSecure)
+  newServer(booted.handler, websocketHandler(), structuredLogHandler, settings)
 
 proc main() =
-  var config: ServerConfig
+  var config: ProcessConfig
   try:
     config = loadConfig()
   except ValueError as error:
@@ -208,7 +201,7 @@ proc main() =
   if config.metricsPort > 0:
     createThread(metricsWorker, serveMetrics,
       MetricsArgs(
-        server: newServer(metricsHandler(), workerThreads = 1),
+        server: newServer(metricsHandler(), config = apiServerConfig(1)),
         port: Port(config.metricsPort),
       ))
 
@@ -233,7 +226,7 @@ proc main() =
   ])
   try:
     apiServer.serve(config.port, "0.0.0.0")
-  except MummyError as error:
+  except QummyError as error:
     logError("serve failed", [("detail", error.msg)])
     quit(1)
 

@@ -1,6 +1,6 @@
 import std/[httpclient, json, options, strutils, unittest]
 import db/db
-import mummy
+import qummy
 import community/infrastructure/community_store
 import share/crypto
 import share/store as shareStore

@@ -1,5 +1,5 @@
 import std/[json, os, strutils]
-import mummy
+import qummy
 import platform/config/store
 
 type
@@ -91,12 +91,12 @@ proc socketBodyCeiling*(): int =
 
 proc bodyLimits*(snapshot: Snapshot): tuple[guardBytes, socketBytes: int] =
   ## The guard is the configured value; the socket cap is the registry ceiling
-  ## for that key, never the configured value. mummy drops the connection before
-  ## any handler runs once a body passes `maxBodyLen`, so a socket cap equal to
-  ## the limit would answer an oversized request with a closed socket instead of
-  ## the documented 413. Every limit an operator may store is below the ceiling,
-  ## so the guard, not the transport, decides for every legal configuration;
-  ## only a body past the ceiling is dropped, and no answer is possible there.
+  ## for that key, never the configured value, so the guard answers every legal
+  ## configuration with the 413 envelope. A body past the ceiling is answered by
+  ## qummy before any handler runs, with a 413 that has no problem document.
+  ## That answer carries these same security headers: main sets them as
+  ## qummy's rejectHeaders, which every transport rejection (400, 413, 503)
+  ## sends. qummy closes the socket once that response is sent.
   let configured = snapshot.intValue(%*{}, keySecurityMaxBodyBytes)
   (configured, max(configured, socketBodyCeiling()))
 

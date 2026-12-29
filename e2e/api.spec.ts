@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { connect } from 'node:net'
 import { join } from 'node:path'
 import { expect, request, test } from 'playwright/test'
 import type { APIRequestContext } from 'playwright/test'
@@ -139,24 +140,67 @@ test('QAE-02: the boundary is the configured limit, one byte either side', async
   await api.dispose()
 })
 
-test('QAE-02: a body past the transport ceiling leaves the API serving', async () => {
+/** The response headers the API sends on every answer, without HSTS (plain http). */
+const securityHeaderNames = [
+  'content-security-policy',
+  'permissions-policy',
+  'referrer-policy',
+  'x-content-type-options',
+  'x-frame-options',
+]
+
+/**
+ * The status line and headers of one POST that claims `contentLength` bytes and
+ * sends none of them. A client that sent the body could see a reset while the
+ * answer is still unread; the head alone gets the answer deterministically.
+ */
+function rejectedHead(url: string, path: string, contentLength: number): Promise<string> {
+  const target = new URL(url)
+  return new Promise((resolve, reject) => {
+    const socket = connect({ host: target.hostname, port: Number(target.port || 80) })
+    let raw = ''
+    socket.setTimeout(10_000, () => socket.destroy(new Error('no answer from the API')))
+    socket.on('connect', () => {
+      socket.write(
+        `POST ${path} HTTP/1.1\r\nHost: ${target.host}\r\n` +
+          'Content-Type: application/json\r\n' +
+          `Content-Length: ${contentLength}\r\n\r\n`,
+      )
+    })
+    socket.on('data', (chunk: Buffer) => {
+      raw += chunk.toString('latin1')
+    })
+    socket.on('error', reject)
+    socket.on('close', () => resolve(raw))
+  })
+}
+
+test('QAE-02: a body past the transport ceiling is qummy\'s 413 with the security headers', async () => {
   const api = await request.newContext({ baseURL: apiURL })
 
-  // mummy closes the socket before any handler runs once a body passes its own
-  // `maxBodyLen` (16 MiB, the registry ceiling). No answer is possible there,
-  // so the outcome is either the 413 the guard sends or no HTTP response at
-  // all; what must never happen is a 5xx or a dead process.
-  let answered: number | null = null
-  try {
-    const response = await api.post('/c/qae-probe/join-requests', {
-      data: paddedBody(20 * 1024 * 1024),
-      headers: { 'Content-Type': 'application/json' },
-    })
-    answered = response.status()
-  } catch {
-    answered = null
+  // qummy refuses a Content-Length past its own `maxBodyLen` (16 MiB, the
+  // registry ceiling) before any handler runs. The answer has no problem
+  // document; it carries the same security headers as a normal answer (qummy's
+  // rejectHeaders, set in newApiServer), and qummy closes the socket after it.
+  const normal = await api.get('/healthz')
+  const raw = await rejectedHead(apiURL, '/c/qae-probe/join-requests', 20 * 1024 * 1024)
+  const separator = raw.indexOf('\r\n\r\n')
+  expect(separator).toBeGreaterThan(0)
+  const [statusLine, ...lines] = raw.slice(0, separator).split('\r\n')
+  expect(statusLine).toMatch(/^HTTP\/1\.1 413 /)
+  const headers = new Map(
+    lines.map((line) => {
+      const colon = line.indexOf(':')
+      return [line.slice(0, colon).toLowerCase(), line.slice(colon + 1).trim()] as const
+    }),
+  )
+  expect(headers.get('connection')).toBe('close')
+  expect(headers.get('content-length')).toBe('0')
+  expect(raw.length).toBe(separator + 4)
+  for (const name of securityHeaderNames) {
+    expect(normal.headers()[name]).toBeDefined()
+    expect(headers.get(name)).toBe(normal.headers()[name])
   }
-  expect([null, 413]).toContain(answered)
 
   const health = await api.get('/healthz')
   expect(health.status()).toBe(200)
@@ -262,9 +306,10 @@ test('QAE-06: no line the API writes is plain text', async () => {
 })
 
 test('QAE-06: the transport drop is a JSON line, not a bare sentence', async () => {
-  // Past the 16 MiB transport ceiling mummy closes the socket itself. No route
-  // or status exists for that request, which is the half of the finding still
-  // open, but the line it writes must still be the same JSON object.
+  // Past the 16 MiB transport ceiling qummy rejects the body itself. No route
+  // or problem document exists for that request, which is the half of the
+  // finding still open, but the line it writes must still be the same JSON
+  // object.
   const api = await request.newContext({ baseURL: apiURL })
   const before = apiLogLines().filter((line) => line.includes('body too long'))
     .length

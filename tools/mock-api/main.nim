@@ -1,6 +1,7 @@
 import std/[os, strutils]
-import mummy
+import qummy
 import api/src/routes_gen
+from api/src/server import apiServerConfig
 
 proc matches*(routePath, actual: string): bool =
   ## Exported for `tests/mockapi_test.nim` only (D-5): the matcher is the one
@@ -29,7 +30,7 @@ proc handle(request: Request) {.gcsafe.} =
 proc main() =
   let port = parseInt(getEnv("MOCK_API_PORT", "8090"))
   echo "mock-api: " & $routeCount & " operations on port " & $port
-  let server = newServer(handle, workerThreads = 2)
+  let server = newServer(handle, config = apiServerConfig(2))
   server.serve(Port(port), "127.0.0.1")
 
 when isMainModule:

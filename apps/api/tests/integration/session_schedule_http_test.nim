@@ -123,13 +123,12 @@ suite "session schedule HTTP":
     check session["participants"].len == 4
     check session["participants"][0]["name"].getStr() == "Ani"
     # A poll that already holds this version is a 304 without the body; a
-    # stale validator still gets the full read.
+    # stale validator still gets the full read. The probe reads the headers
+    # only: a 304 has no Content-Length, so `call` would wait for a body.
     let etag = "\"" & $session["version"].getInt() & "\""
-    let notModified = call(baseUrl, HttpGet,
+    let notModified = callHeadersOnly(baseUrl,
       "/c/sched-club/sessions/" & sessionId, hostCookie, extra = [("If-None-Match", etag)])
-    let notModifiedBody = notModified.body
     expectStatus(notModified, 304)
-    check notModifiedBody.len == 0
     let staleEtag = call(baseUrl, HttpGet,
       "/c/sched-club/sessions/" & sessionId, hostCookie, extra = [("If-None-Match", "\"1\"")])
     expectStatus(staleEtag, 200)

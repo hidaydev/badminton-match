@@ -1,4 +1,4 @@
-## BE-11: a crash still answers the one envelope, and mummy's own lines are
+## BE-11: a crash still answers the one envelope, and qummy's own lines are
 ## structured.
 ##
 ## The guard is exercised through a real socket, because the response is the
@@ -6,7 +6,7 @@
 ## `code = INTERNAL` and the request id of the request.
 
 import std/[json, strutils, unittest]
-import mummy
+import qummy
 import db/db
 import waiters
 import ../../src/app
@@ -16,17 +16,6 @@ import ../http_support
 let
   port = testPort()
   baseUrl = "http://127.0.0.1:" & $uint16(port)
-
-type
-  ServeArgs = object
-    server: Server
-    port: Port
-
-proc serveThread(args: ServeArgs) {.thread.} =
-  try:
-    args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
-    discard
 
 proc defectHandler(): RequestHandler =
   ## The route chain minus the routing: the same `guarded` the real `route`
@@ -43,10 +32,9 @@ var
 proc bootstrap() =
   database = openDb(dsn(), 1)
   install(newTestApp(database))
-  let server = newServer(defectHandler(), workerThreads = 2,
-    logHandler = structuredLogHandler)
-  var thread: Thread[ServeArgs]
-  createThread(thread, serveThread, ServeArgs(server: server, port: port))
+  let server = newServer(defectHandler(), logHandler = structuredLogHandler,
+    config = apiServerConfig(2))
+  serveInBackground(server, port)
   # SQ-26: a bounded poll, not a fixed number of sleeps. The defect handler
   # answers 500 on purpose, so that is the readiness condition here.
   waitForHttp(baseUrl & "/healthz", status = 500)
@@ -86,20 +74,20 @@ else:
       check serverErrorSeries(text) == before + 1
       check text.contains("""status="500"}""")
 
-    test "mummy's own lines render as the same JSON object":
-      let line = renderServerLog(mummy.ErrorLevel,
-        ["Dropped connection, body too long"])
+    test "qummy's own lines render as the same JSON object":
+      let line = renderServerLog(qummy.ErrorLevel,
+        ["Rejected connection, body too long"])
       let parsed = parseJson(line)
       check parsed["level"].getStr() == "error"
       check parsed["msg"].getStr() == "server"
       check parsed["detail"].getStr().contains("body too long")
       # The internal-failure path adds an id to the envelope; this line has none
-      # because there is no request: mummy drops the body before a handler runs.
+      # because there is no request: qummy rejects the body before a handler runs.
       check parsed.hasKey("request_id")
       check parsed.hasKey("ts")
 
-    test "a line from mummy is redacted like an application line":
-      let line = renderServerLog(mummy.ErrorLevel,
+    test "a line from qummy is redacted like an application line":
+      let line = renderServerLog(qummy.ErrorLevel,
         ["path /s/abcdef dropped"])
       check line.contains("/s/{code}")
       check not line.contains("abcdef")

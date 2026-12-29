@@ -8,7 +8,7 @@
 ## line, so only a child process can observe them.
 
 import std/[monotimes, net, os, osproc, strutils, times, unittest]
-import mummy
+import qummy
 import ../hex
 import ../http_min
 import ../waiters
@@ -41,7 +41,7 @@ type
 proc serveStub(args: StubArgs) {.thread.} =
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
+  except QummyError:
     discard
 
 proc answer(request: Request) {.gcsafe.} =
@@ -136,12 +136,15 @@ suite "http_min":
     check (getMonoTime() - started).inMilliseconds < 5000
 
   test "the status and the body come back from a local listener":
-    ## The stub is mummy, the same server `apps/api/tests/http_support.nim`
+    ## The stub is qummy, the same server `apps/api/tests/http_support.nim`
     ## runs: a raw `net` listener in this tree does not deliver bytes to a
     ## `net` client in this environment, and the unit under test is the client,
     ## not the server.
     let port = freePort()
-    let stub = newServer(answer, workerThreads = 1)
+    var settings = defaultServerConfig()
+    settings.workerThreads = 1
+    settings.installSignalHandlers = false
+    let stub = newServer(answer, config = settings)
     var worker: Thread[StubArgs]
     createThread(worker, serveStub, StubArgs(server: stub, port: port))
     # SQ-26: bounded poll on the port, not fifty sleeps.

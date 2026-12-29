@@ -12,7 +12,7 @@ Next entry points: [`architecture.md`](architecture.md),
 ```text
 apps/web   React 19.2 · Vite 8 · TypeScript 6 · Tailwind 4 · React Router 7
    │        browser → same-origin /api (Vite proxy in dev, vercel.json in prod)
-apps/api   Nim 2.4.0 · mummy (HTTP + WebSocket) · db connector
+apps/api   Nim 2.4.2 · qummy 0.15.0 (HTTP + WebSocket) · db connector
    │
 Postgres 19.0 (production; CI and local dev still 18.6) · schema per domain
             (platform, community, player, session, tournament, rating,

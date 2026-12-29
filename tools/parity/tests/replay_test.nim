@@ -7,7 +7,8 @@
 ## `replay` fail, not only a stub that agrees with the case.
 
 import std/[exitprocs, json, net, os, osproc, strtabs, strutils, unittest]
-import mummy
+import qummy
+from api/src/server import apiServerConfig
 
 import ../main
 
@@ -91,7 +92,7 @@ type
 proc serveStub(args: StubArgs) {.thread.} =
   try:
     args.server.serve(args.port, "127.0.0.1")
-  except MummyError:
+  except QummyError:
     discard
 
 proc freePort(): Port =
@@ -115,7 +116,7 @@ proc stubBase(): string =
   ## it; nothing after the last suite reads it.
   if not stubStarted:
     stubPort = freePort()
-    stubServer = newServer(answer, workerThreads = 1)
+    stubServer = newServer(answer, config = apiServerConfig(1))
     createThread(stubThread, serveStub, StubArgs(server: stubServer,
       port: stubPort))
     var ready = false

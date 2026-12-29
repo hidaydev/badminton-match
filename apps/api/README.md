@@ -7,7 +7,7 @@ not a separate document in this folder.
 
 ## Stack
 
-- Nim 2.4.0, `mummy` as the HTTP server (thread pool, WebSocket)
+- Nim 2.4.2, `qummy` 0.15.0 as the HTTP server (thread pool, WebSocket)
 - PostgreSQL 19.0 in production, 18.6 in CI and dev; one schema per domain
   (`platform`, `community`, `player`, `session`, `tournament`, `rating`,
   `achievement`, `auth`, `account`); role `bm2_app` for runtime, `bm2_owner` for

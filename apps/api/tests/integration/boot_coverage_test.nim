@@ -73,7 +73,7 @@ suite "bootHandler against a real database":
         "select count(*)::int as total from platform.community").get.get("total")) >= 2
       var booted: BootedApi
       bootEnv("prod", proc() =
-        booted = bootHandler(ServerConfig(port: Port(8080)), 1))()
+        booted = bootHandler(ProcessConfig(port: Port(8080)), 1))()
       check booted.guardBytes > 0
     finally:
       deleteCommunity(db, first)
@@ -90,7 +90,7 @@ suite "bootHandler against a real database":
       insertCommunity(db, slug)
       var booted: BootedApi
       bootEnv("", proc() =
-        booted = bootHandler(ServerConfig(port: Port(8080)), 1))()
+        booted = bootHandler(ProcessConfig(port: Port(8080)), 1))()
       check booted.guardBytes > 0
       # The socket cap is the registry ceiling for the guard, so it can only be
       # greater than or equal to the configured body limit.
