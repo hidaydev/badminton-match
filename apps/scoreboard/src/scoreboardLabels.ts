@@ -2,6 +2,7 @@ import type { ScoreboardLabels } from '@majadu/scoreboard-ui'
 
 // The scoreboard has no i18n layer of its own, so every string it renders
 // comes from here. Components read it directly or receive it as props.
+// ErrorBoundary keeps its own literals: it is the last-resort screen.
 const scoreName = (displayName: string, score: number, gamePoint = false) =>
   gamePoint
     ? `${displayName}, ${score}, game point, tap to score`
@@ -30,10 +31,21 @@ export interface InstallLabels {
 }
 
 export interface AppLabels extends ScoreboardLabels {
+  pageTitle: string
   install: InstallLabels
   fullscreenUnsupported: string
   /** Prefix; the browser's reason is appended after a colon. */
   fullscreenFailed: string
+  storageUnavailable: string
+  persistenceAtRisk: string
+  exportFailed: string
+  exportShared: string
+  exportCopied: string
+  anotherWindow: string
+  offline: string
+  updateAvailable: string
+  updateReload: string
+  updateLater: string
 }
 
 export const SCOREBOARD_LABELS: AppLabels = {
@@ -69,6 +81,17 @@ export const SCOREBOARD_LABELS: AppLabels = {
   keepScoring: 'Keep scoring',
   fullscreenUnsupported: 'Fullscreen not supported on this browser',
   fullscreenFailed: 'Fullscreen failed',
+  pageTitle: 'Scoreboard',
+  storageUnavailable: 'Scores are not being saved on this device',
+  persistenceAtRisk: 'Scores may be cleared by the browser',
+  exportFailed: 'Could not export the match',
+  exportShared: 'Match shared',
+  exportCopied: 'Match copied to clipboard',
+  anotherWindow: 'Another window is keeping score',
+  offline: 'Offline, scores stay on this device',
+  updateAvailable: 'A new version is available',
+  updateReload: 'Reload',
+  updateLater: 'Later',
   install: {
     title: 'Install app',
     name: 'Install MAJADU Score',

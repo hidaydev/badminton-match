@@ -180,9 +180,9 @@ export default function ScoreboardPage() {
     const result = await shareMatchExport(text)
     if (result === 'cancelled') return
 
-    if (result === 'failed') setExportNotice('Could not export the match')
-    else if (result === 'shared') setExportNotice('Match shared')
-    else setExportNotice('Match copied to clipboard')
+    if (result === 'failed') setExportNotice(SCOREBOARD_LABELS.exportFailed)
+    else if (result === 'shared') setExportNotice(SCOREBOARD_LABELS.exportShared)
+    else setExportNotice(SCOREBOARD_LABELS.exportCopied)
 
     if (exportNoticeTimer.current) clearTimeout(exportNoticeTimer.current)
     exportNoticeTimer.current = setTimeout(() => setExportNotice(null), 3000)
@@ -259,9 +259,9 @@ export default function ScoreboardPage() {
   )
 
   const statusNote = storageUnavailable
-    ? 'Scores are not being saved on this device'
+    ? SCOREBOARD_LABELS.storageUnavailable
     : persistenceStatus === 'not-persisted' || persistenceStatus === 'error'
-      ? 'Scores may be cleared by the browser'
+      ? SCOREBOARD_LABELS.persistenceAtRisk
       : null
 
   // Keyed by side, not by position: swapping must not give the red half the
@@ -284,7 +284,7 @@ export default function ScoreboardPage() {
 
   return (
     <main className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} overflow-hidden select-none`} style={containerStyle}>
-      <h1 className="sr-only">Scoreboard</h1>
+      <h1 className="sr-only">{SCOREBOARD_LABELS.pageTitle}</h1>
       {sides.map((side, i) => (
         <Fragment key={side.id}>
           {i > 0 && (isPortrait ? footer : <ScoreboardDivider />)}
@@ -328,7 +328,7 @@ export default function ScoreboardPage() {
           className="fixed top-[calc(2rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-lg text-2xs text-white/90 text-center pointer-events-none"
           style={{ background: 'rgba(0,0,0,0.65)', border: '1px solid rgba(255,255,255,0.15)' }}
         >
-          Another window is keeping score
+          {SCOREBOARD_LABELS.anotherWindow}
         </div>
       )}
       {!isOnline && (
@@ -337,7 +337,7 @@ export default function ScoreboardPage() {
           className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-lg text-2xs text-white/80 text-center pointer-events-none"
           style={{ background: 'rgba(0,0,0,0.6)', letterSpacing: '0.08em' }}
         >
-          Offline, scores stay on this device
+          {SCOREBOARD_LABELS.offline}
         </div>
       )}
       {!isPortrait && footer}
