@@ -393,3 +393,12 @@ suite "ws ticket HTTP":
     expectStatus(status, 204)
     check socket.receiveText() == revokedFrame
     closeWs(socket)
+
+  test "issuing a new share link revokes the watchers of the one it replaces":
+    let watcher = openWs("127.0.0.1", int(port),
+      shareWsPath(liveShareCode, shareTicketFor(liveShareCode)))
+    let rotated = call(baseUrl, HttpPost,
+      "/c/ws-http/sessions/" & liveSessionId & "/share", hostCookie)
+    expectStatus(rotated, 201)
+    check watcher.receiveText() == revokedFrame
+    closeWs(watcher)

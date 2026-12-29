@@ -1244,10 +1244,13 @@ proc createShare(request: Request, ctx: CommunityContext, user: AuthUser,
   let configuredTtl = snapshot.intValue(%*{}, keyShareLinkTtlDays)
   let ttlDays = shareStore.linkTtlDays(status.get, configuredTtl)
   # Issuing a link revokes the previous one in the same transaction, so its
-  # watchers and their tickets go too.
-  let previous = shareStore.unrevokedLinks(database(), ctx.communityId, sessionId)
+  # watchers and their tickets go too. The ids come from the revoke that runs
+  # inside the write, so a link another request issued a moment earlier is
+  # never missed.
   var code = ""
+  var previous: seq[string] = @[]
   auditedWrite(proc(tx: Db, conn: DbConn) =
+    previous = shareStore.revokeLive(tx, ctx.communityId, sessionId)
     code = shareStore.issue(tx, application.keyring,
       ctx.communityId, sessionId, user.id, ttlDays)
     auditConn(conn, "share.issue", ctx, user, "session", sessionId,
