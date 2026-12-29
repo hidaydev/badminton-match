@@ -267,9 +267,10 @@ A release is not done until all eight are true:
    gate for a release is `apps/api/tests/integration/community_isolation_matrix_test.nim`:
    it walks every contract route whose path carries `{slug}`, calls each one from
    a session scoped to community B against a row of community A, and fails on a
-   `{slug}` route that ships without a probe. Row level security is **not** a
-   condition of this release; RLS option (a) of `docs/db/rls-tenancy-options.md`
-   is the next release's gate and is owned by Adit.
+   `{slug}` route that ships without a probe. Row level security is a separate
+   database-side guard: migration `db/migrations/0061_rls_tenant_policies.sql` turns
+   it on, and `apps/api/tests/integration/rls_isolation_test.nim` and the
+   `tenant_scope_*` suites beside it cover it.
 
 If any of them fails, use §5, do not patch on the server.
 
