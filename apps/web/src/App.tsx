@@ -12,20 +12,11 @@ import { PageHeader } from './components/PageHeader'
 import { RouteChange } from './components/RouteChange'
 import { CommunityProvider } from './community/CommunityProvider'
 import { DirectoryList } from './community/DirectoryList'
-import DirectoryPage from './community/DirectoryPage'
 import { JoinRequestCard } from './community/JoinRequestCard'
 import { useCommunity } from './community/CommunityContext'
 import { useCommunityConfig } from './community/useCommunityConfig'
 import { t } from './i18n'
-import InvitePage from './pages/InvitePage'
 import LoginPage from './pages/LoginPage'
-import NotFoundPage from './pages/NotFoundPage'
-import PlayerDetailPage from './pages/PlayerDetailPage'
-import PlayersPage from './pages/PlayersPage'
-import PrivacyPage from './pages/PrivacyPage'
-import TermsPage from './pages/TermsPage'
-import SettingsPage from './pages/SettingsPage'
-import OwnerSetupPage from './pages/SetupPage'
 import SharedSessionPage from './pages/SharedSessionPage'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { installUpdateOnVisible } from './pwa/updateCheck'
@@ -40,9 +31,6 @@ import ErrorBoundary from './legacy/components/ErrorBoundary'
 import { ButtonLink } from './components/Button'
 import { EmptyState } from './components/EmptyState'
 import HomePage from './legacy/pages/HomePage'
-import SetupPage from './legacy/pages/SetupPage'
-import PlayersWizardPage from './legacy/pages/PlayersPage'
-import SessionListPage from './legacy/pages/SessionListPage'
 import { LegacySlugProvider, Navigate as LegacyNavigate, Outlet as LegacyOutlet } from './legacy/router'
 import { setCommunitySlug } from './legacy/queries/endpoints'
 import { useStore, prepareCommunityDraft } from './legacy/store'
@@ -71,6 +59,20 @@ const MatchResultPreview = safeLazy(() => import('./legacy/pages/MatchResultPrev
 const NewTournamentPage = safeLazy(() => import('./legacy/pages/NewTournamentPage'))
 const NewTournamentWizard = safeLazy(() => import('./legacy/pages/NewTournamentWizard'))
 const LegacySharedSessionPage = safeLazy(() => import('./legacy/pages/SharedSessionPage'))
+// Route-only screens load on their own route, not with the entry chunk. LoginPage,
+// HomePage and the v2 SharedSessionPage stay eager: they are the first screens.
+const DirectoryPage = safeLazy(() => import('./community/DirectoryPage'))
+const InvitePage = safeLazy(() => import('./pages/InvitePage'))
+const NotFoundPage = safeLazy(() => import('./pages/NotFoundPage'))
+const PlayerDetailPage = safeLazy(() => import('./pages/PlayerDetailPage'))
+const PlayersPage = safeLazy(() => import('./pages/PlayersPage'))
+const PrivacyPage = safeLazy(() => import('./pages/PrivacyPage'))
+const TermsPage = safeLazy(() => import('./pages/TermsPage'))
+const SettingsPage = safeLazy(() => import('./pages/SettingsPage'))
+const OwnerSetupPage = safeLazy(() => import('./pages/SetupPage'))
+const SetupPage = safeLazy(() => import('./legacy/pages/SetupPage'))
+const PlayersWizardPage = safeLazy(() => import('./legacy/pages/PlayersPage'))
+const SessionListPage = safeLazy(() => import('./legacy/pages/SessionListPage'))
 
 // Mock-only preview screens. They are useful while developing the summary grid
 // and medal badges, but a production build must not serve them.
@@ -320,12 +322,12 @@ function AuthedRoutes() {
   return (
     <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route path="/directory" element={<ErrorBoundary routeName="directory"><DirectoryPage /></ErrorBoundary>} />
+      <Route path="/directory" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="directory"><DirectoryPage /></ErrorBoundary></Suspense>} />
       <Route
         path="/owner/communities"
         element={
           <OwnerOnly>
-            <ErrorBoundary routeName="owner-communities"><OwnerSetupPage /></ErrorBoundary>
+            <Suspense fallback={<Loading />}><ErrorBoundary routeName="owner-communities"><OwnerSetupPage /></ErrorBoundary></Suspense>
           </OwnerOnly>
         }
       />
@@ -333,7 +335,7 @@ function AuthedRoutes() {
       <Route path="/c/:slug" element={<LegacyShell />}>
         <Route element={<HomeLayout />}>
           <Route index element={<ErrorBoundary routeName="home"><HomePage /></ErrorBoundary>} />
-          <Route path="sessions" element={<ErrorBoundary routeName="sessions"><SessionListPage /></ErrorBoundary>} />
+          <Route path="sessions" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="sessions"><SessionListPage /></ErrorBoundary></Suspense>} />
           <Route path="sessions/:id" element={<LegacySessionRedirect />} />
           <Route path="rankings" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="rankings"><RankingsPage /></ErrorBoundary></Suspense>} />
           <Route path="rankings/:playerId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="rankings-player"><RatingPlayerPage /></ErrorBoundary></Suspense>} />
@@ -354,9 +356,9 @@ function AuthedRoutes() {
           <Route path="instagram-post" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="instagram-post"><InstagramPostPage /></ErrorBoundary></Suspense>} />
 
           {/* v2-only screens: settings and player claims did not exist before. */}
-          <Route path="settings" element={<RequireAdmin><ErrorBoundary routeName="settings"><SettingsPage /></ErrorBoundary></RequireAdmin>} />
-          <Route path="players" element={<ErrorBoundary routeName="players"><PlayersPage /></ErrorBoundary>} />
-          <Route path="players/:playerId" element={<ErrorBoundary routeName="player-detail"><PlayerDetailPage /></ErrorBoundary>} />
+          <Route path="settings" element={<RequireAdmin><Suspense fallback={<Loading />}><ErrorBoundary routeName="settings"><SettingsPage /></ErrorBoundary></Suspense></RequireAdmin>} />
+          <Route path="players" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="players"><PlayersPage /></ErrorBoundary></Suspense>} />
+          <Route path="players/:playerId" element={<Suspense fallback={<Loading />}><ErrorBoundary routeName="player-detail"><PlayerDetailPage /></ErrorBoundary></Suspense>} />
           {/* The old export screen is gone; its URL now points at the post editor. */}
           <Route path="export" element={<LegacyNavigate to="/instagram-post" replace />} />
 
@@ -370,8 +372,8 @@ function AuthedRoutes() {
         </Route>
 
         <Route element={<SessionLayout />}>
-          <Route path="session/new" element={<RequireStaff><ErrorBoundary routeName="session-setup"><SetupPage /></ErrorBoundary></RequireStaff>} />
-          <Route path="session/players" element={<RequireStaff><RequireSession><ErrorBoundary routeName="session-players"><PlayersWizardPage /></ErrorBoundary></RequireSession></RequireStaff>} />
+          <Route path="session/new" element={<RequireStaff><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-setup"><SetupPage /></ErrorBoundary></Suspense></RequireStaff>} />
+          <Route path="session/players" element={<RequireStaff><RequireSession><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-players"><PlayersWizardPage /></ErrorBoundary></Suspense></RequireSession></RequireStaff>} />
           <Route path="session/constraints" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-constraints"><ConstraintsPage /></ErrorBoundary></Suspense></RequirePlayers></RequireStaff>} />
           <Route path="session/generate" element={<RequireStaff><RequirePlayers><Suspense fallback={<Loading />}><ErrorBoundary routeName="session-generate"><GeneratePage /></ErrorBoundary></Suspense></RequirePlayers></RequireStaff>} />
           <Route path="view" element={<ErrorBoundary routeName="session-view"><SharedViewPage /></ErrorBoundary>} />
@@ -382,10 +384,10 @@ function AuthedRoutes() {
 
         {/* A path inside the community that no screen owns. It stays under
             `/c/:slug` so the slug is still available to link back to. */}
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<Suspense fallback={<Loading />}><NotFoundPage /></Suspense>} />
       </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="*" element={<Suspense fallback={<Loading />}><NotFoundPage /></Suspense>} />
     </Routes>
   )
 }
@@ -442,11 +444,11 @@ export default function App() {
                 <Route path="/s/:code" element={<ErrorBoundary routeName="shared-link"><SharedSessionPage /></ErrorBoundary>} />
                 {/* Accepting is how an account gets its first membership, so
                     this route cannot sit behind the community shell. */}
-                <Route path="/invites/:token" element={<InvitePage />} />
+                <Route path="/invites/:token" element={<Suspense fallback={<Loading />}><InvitePage /></Suspense>} />
                 {/* Public legal pages: readable without a session and outside
                     the community shell. */}
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<Suspense fallback={<Loading />}><PrivacyPage /></Suspense>} />
+                <Route path="/terms" element={<Suspense fallback={<Loading />}><TermsPage /></Suspense>} />
                 <Route
                   path="*"
                   element={
