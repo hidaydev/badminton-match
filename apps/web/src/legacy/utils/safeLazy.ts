@@ -13,6 +13,29 @@ export function isChunkLoadError(error: unknown): boolean {
   )
 }
 
+const RETRY_KEY = 'majadu_chunk_reload_retry'
+
+/**
+ * The retry guard lives in sessionStorage. Storage can be blocked or throw
+ * (private modes, disabled storage); without it the page must not reload, so
+ * a blocked store means no retry, never a broken route.
+ */
+function retryStore(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
+function clearRetryGuard() {
+  try {
+    retryStore()?.removeItem(RETRY_KEY)
+  } catch {
+    // Blocked storage has nothing to clear.
+  }
+}
+
 /**
  * safeLazy — Wrapper untuk React.lazy yang otomatis men-trigger window.location.reload()
  * saat terjadi error chunk loading (misal: akibat deployment baru di Vercel yang mengubah hash bundle JS).
@@ -27,20 +50,23 @@ export function safeLazy<T extends ComponentType<any>>(
   return lazy(async () => {
     try {
       const page = await factory()
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        window.sessionStorage.removeItem('majadu_chunk_reload_retry')
-      }
+      clearRetryGuard()
       return page
     } catch (error) {
       if (typeof window !== 'undefined' && isChunkLoadError(error)) {
-        const key = 'majadu_chunk_reload_retry'
-        const hasRetried = window.sessionStorage?.getItem(key)
-        if (!hasRetried) {
-          window.sessionStorage?.setItem(key, 'true')
-          window.location.reload()
-          return new Promise<{ default: T }>(() => {})
+        const store = retryStore()
+        if (store !== null) {
+          try {
+            if (!store.getItem(RETRY_KEY)) {
+              store.setItem(RETRY_KEY, 'true')
+              window.location.reload()
+              return new Promise<{ default: T }>(() => {})
+            }
+            store.removeItem(RETRY_KEY)
+          } catch {
+            // Storage refused the guard; reloading without it could loop, so fall through.
+          }
         }
-        window.sessionStorage?.removeItem(key)
       }
       throw error
     }

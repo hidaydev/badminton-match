@@ -168,4 +168,21 @@ describe('ScoreboardPage standalone mode', () => {
       expect(window.localStorage.getItem('score-blue')).toBe('1')
     })
   })
+
+  it('keeps scoring when the browser blocks storage', () => {
+    const blocked = () => {
+      throw new DOMException('storage is blocked', 'SecurityError')
+    }
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+    try {
+      renderStandalone()
+
+      fireEvent.click(scoreFace('Red', 0))
+
+      expect(scoreFace('Red', 1)).toBeInTheDocument()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
 })

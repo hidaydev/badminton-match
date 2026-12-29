@@ -10,8 +10,26 @@ import { t } from '../../i18n'
 const LS_RED = 'score-red'
 const LS_BLUE = 'score-blue'
 
+// Storage can be blocked or full. The scoreboard then keeps the values for this
+// visit only, instead of throwing out of the route.
+function readStored(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeStored(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Blocked or full: the value stays in memory.
+  }
+}
+
 function readLS(key: string) {
-  const v = localStorage.getItem(key)
+  const v = readStored(key)
   if (v === null) return 0
   const parsed = parseInt(v, 10)
   return Number.isFinite(parsed) ? parsed : 0
@@ -58,12 +76,12 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const [blue, setBlue] = useState(() => overlay ? overlay.initialScoreB : readLS(LS_BLUE))
   const [redName, setRedName] = useState(() => {
     if (overlay) return overlay.pairAName
-    const v = localStorage.getItem('name-red')
+    const v = readStored('name-red')
     return (v === 'Red' || v === null) ? '' : v
   })
   const [blueName, setBlueName] = useState(() => {
     if (overlay) return overlay.pairBName
-    const v = localStorage.getItem('name-blue')
+    const v = readStored('name-blue')
     return (v === 'Blue' || v === null) ? '' : v
   })
   const [editingRed, setEditingRed] = useState(false)
@@ -83,10 +101,10 @@ export default function ScoreboardPage({ overlay }: { overlay?: OverlayConfig } 
   const blueTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fsErrorTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => { if (!overlay) localStorage.setItem(LS_RED, String(red)) }, [red, overlay])
-  useEffect(() => { if (!overlay) localStorage.setItem(LS_BLUE, String(blue)) }, [blue, overlay])
-  useEffect(() => { if (!overlay) localStorage.setItem('name-red', redName) }, [redName, overlay])
-  useEffect(() => { if (!overlay) localStorage.setItem('name-blue', blueName) }, [blueName, overlay])
+  useEffect(() => { if (!overlay) writeStored(LS_RED, String(red)) }, [red, overlay])
+  useEffect(() => { if (!overlay) writeStored(LS_BLUE, String(blue)) }, [blue, overlay])
+  useEffect(() => { if (!overlay) writeStored('name-red', redName) }, [redName, overlay])
+  useEffect(() => { if (!overlay) writeStored('name-blue', blueName) }, [blueName, overlay])
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement)
