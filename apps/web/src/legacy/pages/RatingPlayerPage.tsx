@@ -206,7 +206,7 @@ export default function RatingPlayerPage() {
                 </div>
               ) : rankRow ? (
                 <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-2xl sm:text-3xl font-extrabold font-mono text-accent leading-none tabular-nums">
+                  <span className="text-2xl sm:text-3xl font-bold font-mono text-accent leading-none tabular-nums">
                     {Math.round(rankRow.points).toLocaleString('en-US')}
                   </span>
                   <span className="text-xs font-sans text-fg-dim">{t('legacy.ratingPlayer.pts')}</span>
@@ -234,7 +234,7 @@ export default function RatingPlayerPage() {
             <div className="py-3 px-2 text-center flex flex-col justify-center">
               <div className="text-lg sm:text-xl font-bold font-mono leading-none flex items-center justify-center gap-1 tabular-nums">
                 <span className="text-success">{t('legacy.ratingPlayer.wins', { wins: wins })}</span>
-                <span className="text-fg-dim text-xs font-light">–</span>
+                <span className="text-fg-dim text-xs font-normal">–</span>
                 <span className="text-error">{t('legacy.ratingPlayer.losses', { losses: losses })}</span>
               </div>
               <span className="text-2xs font-sans text-fg-dim mt-1.5 font-medium">

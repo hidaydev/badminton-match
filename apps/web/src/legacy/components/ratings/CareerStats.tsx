@@ -139,7 +139,7 @@ export default function CareerStats({ stats }: { stats: PlayerStats }) {
               <div className="py-3 px-2 text-center flex flex-col justify-center">
                 <div className="text-lg sm:text-xl font-bold font-mono leading-none flex items-center justify-center gap-1 tabular-nums">
                   <span className="text-success">{t('legacy.career.winsShort', { wins: stats.tournamentStats.wins })}</span>
-                  <span className="text-fg-dim text-xs font-light">–</span>
+                  <span className="text-fg-dim text-xs font-normal">–</span>
                   <span className="text-error">{t('legacy.career.lossesShort', { losses: stats.tournamentStats.losses })}</span>
                 </div>
                 <span className="text-2xs font-sans text-fg-dim mt-1.5 font-medium">
