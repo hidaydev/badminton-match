@@ -25,7 +25,7 @@ Shipped and in production: sessions and courts, tournaments (classic draws and t
 ratings, achievements, player management with claim and merge, multi-tenancy, sealed share links,
 the social canvas, and live updates over WebSocket with an HTTP fallback.
 
-The contract is 76 operations across an OpenAPI definition, backed by 64 migrations on PostgreSQL
+The contract is 76 operations across an OpenAPI definition, backed by 68 migrations on PostgreSQL
 keyed and scoped by `community_id`. Production runs PostgreSQL 19.0; CI and local dev pin the
 `postgres:18.6` image, and every migration is exercised there. `./task docs-check` fails the build
 when a document quotes a different number.
@@ -68,7 +68,7 @@ modules/                   Domain logic: account, community, player, session,
 shared/platform-lib/       Core primitives: db, clock, log, metrics, uuidv7
 packages/contracts/openapi/  OpenAPI definitions (core.yaml + community.yaml)
 packages/web-client/       Generated TypeScript API client
-db/                        56 append-only migrations, seeds, platform config
+db/                        68 append-only migrations, seeds, platform config
 ops/                       Podman quadlet, Caddy, backup, restore
 tools/                     dbtools, contract-gen, archcheck, parity, release
 e2e/                       Playwright suites (a11y, visual, multi-browser)
@@ -130,7 +130,7 @@ All validation runs through the single `./task` dispatcher.
 | `./task test` | integration tests against isolated PostgreSQL databases (`--timing`, `WORKERS=N` to shard) |
 | `./task ci` | composite gate: linting, contract parity, builds and integration tests |
 | `./task coverage` | per-module line coverage, ratcheted against the committed baseline JSON |
-| `./task docs-check` | documentation counts (64 migrations, 76 operations), link and path integrity, release order, pinned tool versions, design-system review age |
+| `./task docs-check` | documentation counts (68 migrations, 76 operations), link and path integrity, release order, pinned tool versions, design-system review age |
 | `./task parity v2 verify` | golden contract replay: 144 fixtures against the frozen and live corpora |
 | `./task e2e` | multi-browser end-to-end (iPhone 17 WebKit, POCO F5 Chromium, desktop, WebSocket) |
 | `pnpm check:web` | TypeScript, ESLint, Tailwind token validation, Vitest coverage |
