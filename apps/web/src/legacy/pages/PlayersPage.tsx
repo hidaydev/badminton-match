@@ -30,7 +30,7 @@ import { PAGE_TITLE } from '../../components/PageHeader'
 import { Chip } from '../../components/Chip'
 import { EmptyState } from '../../components/EmptyState'
 import { Card } from '../../components/Card'
-import { Input, SearchInput } from '../../components/Field'
+import { CONTROL, Input, SearchInput } from '../../components/Field'
 import { WizardCta } from '../components/wizard/WizardCta'
 
 // Convert canonical tier string (D..A+) to numeric (1..8)
@@ -279,10 +279,10 @@ function BulkImport({ onClose, existingCount, max, canonicalPlayers }: {
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={"1. Rakha ✅\n2. Vina ✅\n3. Fakhri ✅"}
+        placeholder={'1. Player name\n2. Player name\n3. Player name'}
         aria-label={t('wizard.players.bulkTitle')}
         rows={6}
-        className="bg-ground border border-border rounded-xl px-3 py-2.5 text-fg placeholder:text-fg-dim text-sm font-sans focus-ring resize-none"
+        className={`${CONTROL} w-full resize-none py-2.5 font-sans placeholder:text-fg-dim`}
       />
       {preview.length > 0 && (
         <div className="flex flex-col gap-1.5">

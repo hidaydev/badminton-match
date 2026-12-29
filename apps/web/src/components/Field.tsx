@@ -10,7 +10,7 @@ import Icon from './Icon'
  * An error also marks the control `aria-invalid`, which is what turns on the
  * invalid border and ring already declared on the shared control class.
  */
-const CONTROL =
+export const CONTROL =
   'min-h-11 rounded-xl border border-fg-dim/70 bg-elevated px-3 text-sm text-fg focus-ring disabled:cursor-not-allowed disabled-dim-soft read-only:opacity-60 aria-invalid:border-error aria-invalid:ring-1 aria-invalid:ring-error'
 
 /**
