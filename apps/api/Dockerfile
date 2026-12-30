@@ -2,7 +2,7 @@
 # digest is the multi-arch manifest list that nimlang/nim:2.4.2 resolved to on
 # 2026-12-29; qummy needs Nim 2.4.2 or newer. Dependabot bumps it and
 # ./task deps-check refuses a Dockerfile that drifts from deps.lock.
-FROM docker.io/nimlang/nim:2.4.2@sha256:1ea3d38e4ac7d2ec0ea304c0f8ca923cdcbe3d94953dc93ccac5e3541e28ec73 AS build
+FROM docker.io/nimlang/nim:2.4.4@sha256:b1a122dab489df93c0d16aaf3875933f756f8241e3e4932296d7727b26b0a127 AS build
 # The API talks to Google over https, which needs `-d:ssl` and therefore the
 # OpenSSL headers at compile time. The tools above do not, so the flag stays on
 # the API line only.
