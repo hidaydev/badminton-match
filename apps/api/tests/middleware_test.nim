@@ -42,3 +42,32 @@ suite "authorization gate":
     check statusFor(gUnauthenticated) == 401
     check statusFor(gForbidden) == 403
     check statusFor(gNotFound) == 404
+
+  test "every decision carries its own error code and name":
+    check codeFor(gAllowed) == "OK"
+    check codeFor(gUnauthenticated) == "UNAUTHENTICATED"
+    check codeFor(gForbidden) == "FORBIDDEN"
+    check codeFor(gNotFound) == "NOT_FOUND"
+    check $gUnauthenticated == "unauthenticated"
+    check $gNotFound == "not found"
+
+  test "a missing session is refused before the owner check":
+    let management = Access(isSession: true, ownerOnly: true)
+    check gate(management, none(Actor), none(CommunityContext)) == gUnauthenticated
+    check gate(management, none(Actor), ctx(rAdmin)) == gUnauthenticated
+
+  test "a management route refuses a community admin who is not the platform owner":
+    let management = Access(isSession: true, ownerOnly: true)
+    check gate(management, actor(owner = false), ctx(rAdmin)) == gForbidden
+
+  test "a session route with no role list admits any member and refuses a stranger":
+    let anyMember = Access(isSession: true)
+    check gate(anyMember, actor(), ctx(rMember)) == gAllowed
+    check gate(anyMember, actor(), none(CommunityContext)) == gNotFound
+
+  test "the deny default refuses every caller, the platform owner included":
+    let deny = Access(deny: true)
+    check gate(deny, none(Actor), none(CommunityContext)) == gUnauthenticated
+    check gate(deny, actor(), none(CommunityContext)) == gNotFound
+    check gate(deny, actor(), ctx(rAdmin)) == gForbidden
+    check gate(deny, actor(owner = true), ctx(rAdmin)) == gForbidden
