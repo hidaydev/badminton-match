@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_TEAM_COURTS,
+  TEAM_NAMES,
+  buildGroupDraw,
   computeTeamStandings,
   generateTeamDraw,
   teamMatchDirty,
@@ -164,6 +166,34 @@ describe('generateTeamDraw', () => {
     expect(() => generateTeamDraw(['t1', 't2', 't3', 't4', 't5'])).toThrow(
       'generateTeamDraw membutuhkan tepat 6 tim',
     )
+  })
+})
+
+describe('buildGroupDraw', () => {
+  it('publishes matches that reference the teams it saves, with each roster following its name', () => {
+    // Stored teams carry server ids (UUIDs) and rosters; the manual draw puts them in another order.
+    const stored: TeamInfo[] = TEAM_NAMES.map((name, i) => ({
+      id: `00000000-0000-4000-8000-00000000000${i}`,
+      name,
+      players: [{ name: `${name} player`, cls: 'A' as const }],
+    }))
+    const slotToNamed = [3, 0, 5, 1, 4, 2]
+
+    const { teams, matches } = buildGroupDraw(stored, slotToNamed)
+
+    const ids = teams.map((t) => t.id)
+    expect(ids).toEqual(['t1', 't2', 't3', 't4', 't5', 't6'])
+    expect(teams.map((t) => t.name)).toEqual(slotToNamed.map((k) => TEAM_NAMES[k]))
+    expect(teams.every((t) => t.players[0].name === `${t.name} player`)).toBe(true)
+
+    expect(matches).toHaveLength(9)
+    for (const m of matches) {
+      expect(ids).toContain(m.teamA)
+      expect(ids).toContain(m.teamB)
+    }
+    for (const id of ids) {
+      expect(matches.filter((m) => m.teamA === id || m.teamB === id)).toHaveLength(3)
+    }
   })
 })
 

@@ -3,13 +3,12 @@ import { Link, useParams } from '../router'
 import { useGetTournament, usePublishTeamTournament, normalizeTeamMatches, getSaveErrorMessage } from '../queries'
 import {
   computeTeamStandings,
-  generateTeamDraw,
   teamMatchOutcome,
   teamMatchDirty,
   teamTarget,
   teamName,
   teamLogoPath,
-  buildTeamsByDraw,
+  buildGroupDraw,
   TEAM_NAMES,
   PARTAI_CLASSES,
   type TeamMatch,
@@ -182,21 +181,8 @@ export default function TeamTournamentPage() {
   }
 
   const handleUndian = () => {
-    const ids = teams.map((t) => t.id)
-    const draw = generateTeamDraw(ids)
-    const matches: TeamMatch[] = draw.map(([a, b, court], i) => ({
-      id: `g-${i + 1}`,
-      phase: 'group',
-      teamA: a,
-      teamB: b,
-      partai: [{ scoreA: null, scoreB: null }, { scoreA: null, scoreB: null }, { scoreA: null, scoreB: null }],
-      courts: [court, court, court],
-    }))
-    // Move the team ENTRIES (slot id, name, roster) according to the draw, not
-    // just the labels, so the roster follows the name wherever the team is
-    // placed.
-    const perm = slotToNamed ?? teams.map((_, i) => i)
-    const namedTeams = buildTeamsByDraw(teams, perm)
+    // Team entries move with their names and rosters, and the matches use the new slot ids.
+    const { teams: namedTeams, matches } = buildGroupDraw(teams, slotToNamed ?? teams.map((_, i) => i))
     setLocalMatches(matches)
     publishPatch({ matches, teams: namedTeams })
     setTab('jadwal')

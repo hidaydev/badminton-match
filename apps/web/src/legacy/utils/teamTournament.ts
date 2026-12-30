@@ -222,6 +222,25 @@ export function buildTeamsByDraw(teams: TeamInfo[], slotToNamed: number[]): Team
   return out
 }
 
+/**
+ * The group draw as one publish: the team entries move to their slots (ids t1..t6, see
+ * buildTeamsByDraw) and the nine group matches are drawn on those same ids. Drawing on the
+ * old ids left the matches pointing at teams that were no longer saved (the server refused
+ * the publish with team_reference).
+ */
+export function buildGroupDraw(teams: TeamInfo[], slotToNamed: number[]): { teams: TeamInfo[]; matches: TeamMatch[] } {
+  const named = buildTeamsByDraw(teams, slotToNamed)
+  const matches: TeamMatch[] = generateTeamDraw(named.map((t) => t.id)).map(([a, b, court], i) => ({
+    id: `g-${i + 1}`,
+    phase: 'group',
+    teamA: a,
+    teamB: b,
+    partai: [{ scoreA: null, scoreB: null }, { scoreA: null, scoreB: null }, { scoreA: null, scoreB: null }],
+    courts: [court, court, court],
+  }))
+  return { teams: named, matches }
+}
+
 /** 6 canonical team names (fixed): the keys of the logo mapping. Each must appear exactly once per tournament. */
 export const TEAM_NAMES = [
   'RED RAPTORS',
