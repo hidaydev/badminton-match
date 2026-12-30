@@ -21,11 +21,14 @@ proc gate*(access: Access, actor: Option[Actor],
   ## One decision point for every community route. Order matters: a missing
   ## session is 401 before anything else, then membership (404) so a foreign
   ## community looks absent, then the role check (403).
-  if access.isPublic:
+  # A deny row is never public and never owner-only, even when a stray flag says
+  # so: `can` refuses it for everyone (SQ-06). It then takes the same 401, 404
+  # and 403 path as the plain deny default.
+  if access.isPublic and not access.deny:
     return gAllowed
   if actor.isNone:
     return gUnauthenticated
-  if access.ownerOnly:
+  if access.ownerOnly and not access.deny:
     # Management actions belong to the platform owner and never depend on a
     # community membership.
     return if actor.get.isPlatformOwner: gAllowed else: gForbidden

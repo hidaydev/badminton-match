@@ -71,3 +71,12 @@ suite "authorization gate":
     check gate(deny, actor(), none(CommunityContext)) == gNotFound
     check gate(deny, actor(), ctx(rAdmin)) == gForbidden
     check gate(deny, actor(owner = true), ctx(rAdmin)) == gForbidden
+
+  test "a deny row stays closed even when a public or owner-only flag is set":
+    let publicDeny = Access(isPublic: true, deny: true)
+    check gate(publicDeny, none(Actor), none(CommunityContext)) == gUnauthenticated
+    check gate(publicDeny, actor(), none(CommunityContext)) == gNotFound
+    check gate(publicDeny, actor(), ctx(rAdmin)) == gForbidden
+    let ownerDeny = Access(ownerOnly: true, deny: true)
+    check gate(ownerDeny, actor(owner = true), none(CommunityContext)) == gNotFound
+    check gate(ownerDeny, actor(owner = true), ctx(rAdmin)) == gForbidden
