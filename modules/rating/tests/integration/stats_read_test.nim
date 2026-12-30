@@ -13,6 +13,7 @@ import rating/infrastructure/ingest
 import rating/infrastructure/params
 import rating/read
 import tests/fixtures
+import tests/statement_probe
 
 proc dsn(): string = getEnv("MAJADU_PG_DSN")
 

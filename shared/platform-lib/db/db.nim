@@ -1,7 +1,6 @@
 import std/[locks, options, strutils, tables, times]
 when defined(posix):
   import std/posix
-import std/atomics
 import db_connector/postgres
 
 type
@@ -135,37 +134,33 @@ proc raiseResultError(res: PPGresult) {.noreturn.} =
   raise error
 
 var
-  # The statement counter is a test hook: a suite proves that a batched write
-  # costs a fixed number of round trips instead of one per row. Only a
-  # transaction's own statements are counted, because its body is what a write
-  # holds its row locks for; `BEGIN`/`COMMIT` never reach the executors.
-  countingStatements {.threadvar.}: bool
-  transactionStatements {.threadvar.}: int
   savepointSeq {.threadvar.}: int
-  # Every statement the process has issued, across threads. A read route cannot
-  # use `statementsInTransaction` (it opens no transaction) and a suite cannot
-  # read a threadvar of the worker thread that served the request, so the read
-  # side is counted process-wide.
-  statementsAll: Atomic[int]
-  # Rows the driver materialised, likewise process-wide. A statement count
-  # cannot tell a board-wide read from a one-row read (both are one statement),
-  # so the suites that prove a detail route stays narrow count rows instead.
-  rowsAll: Atomic[int]
-  # Opt-in statement log. A suite turns it on, sends one request and counts the
-  # statements by text, which is how a request-cost contract (one config version
-  # probe, one settings read) is proven. Every other process leaves it off, so
-  # the cost is one atomic load per statement.
-  recordingStatements: Atomic[bool]
-  statementLog = initTable[string, int]()
-  statementLogLock: Lock
 
-initLock(statementLogLock)
+type
+  StatementKind* = enum
+    skStatement  ## a statement is about to run on a connection
+    skRows       ## a statement returned `rows` rows to the driver
+    skTxBegin    ## a transaction's BEGIN succeeded; its body follows
+    skTxEnd      ## the transaction ended, after COMMIT or ROLLBACK
+  StatementEvent* = object
+    kind*: StatementKind
+    sql*: string
+    rows*: int
+  StatementObserver* = proc (event: StatementEvent) {.nimcall.}
+
+var statementObserver: StatementObserver
+
+proc setStatementObserver*(observer: StatementObserver) =
+  ## Test hook. The observer runs on the thread that executes the statement, so
+  ## per-thread state belongs in the observer's own threadvars. Set it before any
+  ## connection is used. Nil, the default, costs one comparison per event.
+  statementObserver = observer
 
 proc resultToRows(res: PPGresult): seq[Row] =
   let columns = pqnfields(res)
   let rows = pqntuples(res)
-  if rows > 0:
-    discard rowsAll.fetchAdd(rows)
+  if rows > 0 and statementObserver != nil:
+    statementObserver(StatementEvent(kind: skRows, rows: rows))
   # Every row of a result shares the same column names, so they are read once
   # and handed to each row instead of being re-read and re-allocated per row.
   var names = newSeq[string](columns)
@@ -192,69 +187,17 @@ type BoundParams = object
   lengths: ptr UncheckedArray[int32]
   formats: ptr UncheckedArray[int32]
 
-proc countStatement(sql: string) =
-  discard statementsAll.fetchAdd(1)
-  if countingStatements:
-    inc transactionStatements
-  if recordingStatements.load(moRelaxed):
-    acquire(statementLogLock)
-    try:
-      let key = sql.strip()
-      statementLog[key] = statementLog.getOrDefault(key) + 1
-    finally:
-      release(statementLogLock)
+proc announceStatement(sql: string) =
+  if statementObserver != nil:
+    statementObserver(StatementEvent(kind: skStatement, sql: sql))
 
-proc recordStatements*(on: bool) =
-  ## Test hook: clears the log and starts or stops recording. A suite turns it
-  ## on around one request, so the count it asserts is that request's rather
-  ## than the process's.
-  acquire(statementLogLock)
-  try:
-    statementLog.clear()
-  finally:
-    release(statementLogLock)
-  recordingStatements.store(on, moRelaxed)
+proc announceTxBegin() =
+  if statementObserver != nil:
+    statementObserver(StatementEvent(kind: skTxBegin))
 
-proc statementsMatching*(needle: string): int =
-  ## Recorded statements whose text contains `needle`, since the last
-  ## `recordStatements(true)`. Zero in a process that never enabled the log.
-  acquire(statementLogLock)
-  try:
-    for sql, count in statementLog.pairs:
-      if needle in sql:
-        result += count
-  finally:
-    release(statementLogLock)
-
-proc statementsIssued*(): int =
-  ## Statements executed since the process started, over every thread. A suite
-  ## reads the delta around one call to prove a read costs a fixed number of
-  ## round trips regardless of how many rows it returns.
-  statementsAll.load()
-
-proc rowsReturned*(): int =
-  ## Rows returned to the driver since the process started, over every thread.
-  ## A suite reads the delta around one call to prove a detail read fetches one
-  ## row instead of materialising the whole board.
-  rowsAll.load()
-
-proc statementsInTransaction*(): int =
-  ## How many statements the most recent transaction sent, `BEGIN`/`COMMIT`
-  ## excluded. The suites read it to keep a batched write from growing with its
-  ## row count.
-  transactionStatements
-
-proc measureStatements*(body: proc()): int =
-  ## Test hook: statements `body` sends, whatever connections it checks out.
-  ## A read that costs one statement per row must fail this without wrapping the
-  ## body in a transaction, which would change which connection it uses.
-  countingStatements = true
-  transactionStatements = 0
-  try:
-    body()
-    transactionStatements
-  finally:
-    countingStatements = false
+proc announceTxEnd() =
+  if statementObserver != nil:
+    statementObserver(StatementEvent(kind: skTxEnd))
 
 proc bindValues(params: seq[DbParam]): BoundParams =
   result.values = cast[cstringArray](alloc0(params.len * sizeof(cstring)))
@@ -304,7 +247,7 @@ proc freeValues(bound: BoundParams) =
 proc executeRows(conn: PPGconn, sql: string, params: seq[DbParam]): seq[Row] =
   ## The SQL string is passed verbatim with $1..$n placeholders, so a jsonb `?`
   ## operator is never rewritten or rejected.
-  countStatement(sql)
+  announceStatement(sql)
   let bound = bindValues(params)
   try:
     let res = pqexecParams(
@@ -322,7 +265,7 @@ proc executeRows(conn: PPGconn, sql: string, params: seq[DbParam]): seq[Row] =
     freeValues(bound)
 
 proc executeCommand(conn: PPGconn, sql: string, params: seq[DbParam]): int =
-  countStatement(sql)
+  announceStatement(sql)
   let bound = bindValues(params)
   try:
     let res = pqexecParams(
@@ -355,7 +298,7 @@ proc execUpdate*(conn: DbConn, sql: string, params: seq[DbParam] = @[]): int =
 proc execScript*(conn: DbConn, sql: string) =
   ## Runs a multi-statement SQL file. Used by dbtools migrations and seeds;
   ## regular application queries must use `query`/`execUpdate`.
-  countStatement(sql)
+  announceStatement(sql)
   let res = pqexec(conn.conn, sql.cstring)
   if res == nil:
     raise newException(DbError, $pqerrorMessage(conn.conn))
@@ -811,8 +754,7 @@ proc txRet*[T](db: Db, body: proc(conn: DbConn): T): T =
     finally:
       pqclear(beginRes)
     var committed = false
-    countingStatements = true
-    transactionStatements = 0
+    announceTxBegin()
     try:
       result = body(conn)
       let commitRes = pqexec(conn.conn, "COMMIT")
@@ -823,7 +765,7 @@ proc txRet*[T](db: Db, body: proc(conn: DbConn): T): T =
         pqclear(commitRes)
       committed = true
     finally:
-      countingStatements = false
+      announceTxEnd()
       # Every exit path, `Defect` included, must release the transaction before
       # `withConn` hands the connection back to the pool.
       if not committed:

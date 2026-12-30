@@ -1,5 +1,6 @@
 import std/[options, os, strutils, unittest]
 import db/db
+import tests/statement_probe
 import ../../schedule
 
 proc dsn(): string = getEnv("MAJADU_PG_DSN")

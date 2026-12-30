@@ -11,6 +11,7 @@ import std/unittest
 import db/db
 import community/infrastructure/community_store
 import tests/fixtures
+import tests/statement_probe
 import ../http_support
 
 let

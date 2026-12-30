@@ -10,6 +10,7 @@ import std/[options, os, unittest]
 import db/db
 import session/application/detail
 import tests/fixtures
+import tests/statement_probe
 
 proc dsn(): string = getEnv("MAJADU_PG_DSN")
 

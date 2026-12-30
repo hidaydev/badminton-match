@@ -1,5 +1,6 @@
 import std/[json, math, options, os, strutils, tables, unittest]
 import db/db
+import tests/statement_probe
 import community_time
 import ../../read
 import ../../domain/rating
