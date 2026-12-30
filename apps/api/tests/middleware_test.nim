@@ -14,6 +14,10 @@ suite "authorization gate":
   test "public routes never need a session":
     check gate(Access(isPublic: true), none(Actor), none(CommunityContext)) == gAllowed
 
+  test "public routes do not depend on membership for a signed-in caller":
+    check gate(Access(isPublic: true), actor(), none(CommunityContext)) == gAllowed
+    check gate(Access(isPublic: true), actor(), ctx(rMember)) == gAllowed
+
   test "missing session is 401 before any membership lookup":
     check gate(Access(isSession: true, roles: @[rMember]), none(Actor),
       none(CommunityContext)) == gUnauthenticated
