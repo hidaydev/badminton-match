@@ -5,6 +5,11 @@ All notable changes to Majadu are documented here. The format follows
 [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html). Entries are
 generated from Conventional Commits by `./task release`.
 
+## [2.9.1] - 2026-12-30
+
+### Fixed
+- fix(web): draw team group matches on the saved team ids (ee69132; apps/web/src/legacy/pages/TeamTournamentPage.tsx, apps/web/src/legacy/utils/__tests__/teamTournament.test.ts, apps/web/src/legacy/utils/teamTournament.ts)
+
 ## [2.9.0] - 2026-12-30
 
 ### Added
