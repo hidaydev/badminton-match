@@ -224,3 +224,17 @@ suite "healthz":
     let outcome = route("/healthz", testRoutes = true)
     check outcome.status == 200
     check parseJson(outcome.body)["status"].getStr() == "stub"
+
+  test "a deadline from the environment falls back when unset, empty, malformed or negative":
+    let name = "MAJADU_TEST_DEADLINE_SECS"
+    delEnv(name)
+    check timeoutFromEnv(name, 7) == 7
+    putEnv(name, "")
+    check timeoutFromEnv(name, 7) == 7
+    putEnv(name, "soon")
+    check timeoutFromEnv(name, 7) == 7
+    putEnv(name, "-3")
+    check timeoutFromEnv(name, 7) == 7
+    putEnv(name, "12")
+    check timeoutFromEnv(name, 7) == 12
+    delEnv(name)

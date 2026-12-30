@@ -2,6 +2,7 @@
 ## database: which statuses a link may serve, and how long a draft's link lives.
 
 import std/unittest
+import db/db
 import ../store
 
 suite "share gate":
@@ -23,3 +24,9 @@ suite "share gate":
     # The cap is a ceiling, never a floor: a community that lowered its own TTL
     # keeps the number it chose.
     check linkTtlDays("draft", 7) == 2
+
+  test "a legacy retirement window below one day is refused before any query":
+    # `retireLegacy` checks its window before it touches the database, so a
+    # placeholder handle is enough to prove the refusal.
+    expect ValueError:
+      discard retireLegacy(Db(), 0)
